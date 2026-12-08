@@ -21,9 +21,9 @@ python -m http.server 8000
 
 ### 방법 3: GitHub Pages 배포
 
-`.github/workflows/pages.yml`은 `main` 또는 `master` 브랜치에 변경사항이 올라오면 GitHub Pages를 활성화하고 정적 사이트를 배포합니다.
+`.github/workflows/pages.yml`은 GitHub Pages가 활성화된 저장소에서 `main` 또는 `master` 브랜치에 변경사항이 올라오면 정적 사이트를 배포합니다.
 
-`main` 또는 `master` 브랜치에 변경사항을 푸시하거나 Actions에서 워크플로를 직접 실행하세요. 워크플로가 Pages를 활성화하지 못하면 저장소의 **Settings → Pages → Build and deployment → Source**를 **GitHub Actions**로 설정한 뒤 다시 실행하세요.
+처음 배포하기 전에 저장소의 **Settings → Pages → Build and deployment → Source**를 **GitHub Actions**로 설정하세요. 이후 `main` 또는 `master` 브랜치에 변경사항을 푸시하거나 Actions에서 워크플로를 직접 실행하면 됩니다.
 
 저장소 이름을 `genshin-tracker`로 변경하면 사이트 주소는 `https://jsnwiw.github.io/genshin-tracker/`가 됩니다.
 정적 배포에서는 브라우저에서 직접 동작하는 기능을 사용할 수 있으며, PC 자동 URL 추출 기능은 로컬 PowerShell 서버로 실행해야 합니다.
