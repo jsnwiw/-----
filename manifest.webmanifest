@@ -1,0 +1,26 @@
+{
+  "name": "티바트 스테이션 — 원신 기원 트래커",
+  "short_name": "티바트 스테이션",
+  "description": "원신 기원 기록 통계, 배너별 천장, 50/50 승률 및 캐릭터 도감 앱",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#182d49",
+  "theme_color": "#182d49",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

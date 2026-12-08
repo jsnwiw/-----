@@ -4,6 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#182d49" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="티바트 스테이션" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
     <title>티바트 스테이션 — 기원 기록 &amp; 캐릭터 도감</title>
     <link rel="preconnect" href="https://gi.yatta.moe" />
     <link rel="preconnect" href="https://genshin-db-api.vercel.app" />
@@ -37,6 +44,9 @@
 
         <div class="topbar-actions">
           <span class="api-status" title="도감 API 연결 상태"><span class="status-dot"></span><span id="api-status">연결 준비 중</span></span>
+          <button id="install-app-btn" class="cream-pill-btn compact-pill" type="button" hidden title="기기 홈 화면 또는 바탕화면에 앱으로 설치">
+            <span aria-hidden="true">📲</span> 앱 설치
+          </button>
           <button id="open-cloud-btn" class="cream-pill-btn compact-pill" type="button" title="본인 클라우드에 저장/복원">
             <span aria-hidden="true">☁</span> 클라우드
           </button>

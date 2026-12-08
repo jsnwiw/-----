@@ -164,6 +164,7 @@ const ownedShowAllBtn = document.querySelector("#owned-show-all-btn");
 
 // DOM references — Cloud Backup Modal
 const openCloudBtn = document.querySelector("#open-cloud-btn");
+const installAppBtn = document.querySelector("#install-app-btn");
 const cloudDialog = document.querySelector("#cloud-dialog");
 const cloudDialogClose = document.querySelector("#cloud-dialog-close");
 const cloudLocalSummary = document.querySelector("#cloud-local-summary");
@@ -285,6 +286,7 @@ let selectedRankFilter = "";
 let pulledViewMode = "five";
 let wishCurrentPage = 1;
 let activeImportAbortController = null;
+let deferredInstallPrompt = null;
 
 /* ---------------- Favorites & Storage ---------------- */
 
@@ -2217,7 +2219,7 @@ async function checkLocalServerSupport() {
     const res = await fetch("/api/health", { cache: "no-store" });
     if (!res.ok) return;
     const data = await res.json();
-    if (data?.ok && data.mode === "local-ps") {
+    if (data?.ok && (data.mode === "local-ps" || data.mode === "desktop-app")) {
       localServerBox.hidden = false;
     }
   } catch {
@@ -3659,8 +3661,66 @@ accountForm.addEventListener("submit", (event) => {
 
 window.addEventListener("hashchange", handleHashRoute);
 
+/* ---------------- PWA Install & Service Worker ---------------- */
+
+function isStandaloneApp() {
+  return window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
+}
+
+function isIosSafariBrowser() {
+  const ua = navigator.userAgent || "";
+  return /iphone|ipad|ipod/i.test(ua) && !window.MSStream;
+}
+
+function initPwaSupport() {
+  if ("serviceWorker" in navigator &&
+      (window.location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(window.location.hostname))) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch((err) => {
+        console.warn("Service Worker 등록 생략:", err);
+      });
+    });
+  }
+
+  if (!installAppBtn || isStandaloneApp()) return;
+
+  if (isIosSafariBrowser()) {
+    installAppBtn.hidden = false;
+  }
+
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    installAppBtn.hidden = false;
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    installAppBtn.hidden = true;
+    setWishFeedback("앱이 기기에 설치되었습니다!", "success");
+  });
+
+  installAppBtn.addEventListener("click", async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice?.outcome === "accepted") {
+        installAppBtn.hidden = true;
+      }
+      deferredInstallPrompt = null;
+      return;
+    }
+    if (isIosSafariBrowser()) {
+      setWishFeedback("Safari 하단 공유 버튼(□↑)을 누른 뒤 '홈 화면에 추가'를 선택하면 앱으로 설치됩니다.", "success");
+    } else {
+      setWishFeedback("브라우저 주소창 우측의 '앱 설치(⊕)' 아이콘을 눌러 설치할 수 있습니다.", "");
+    }
+  });
+}
+
 /* ---------------- Init ---------------- */
 
+initPwaSupport();
 refreshWishPowerShellCommands();
 checkLocalServerSupport();
 renderActiveAccountWishes();
