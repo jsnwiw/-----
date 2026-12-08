@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0d111d" />
-    <title>티바트 스테이션 — 원신 기원 트래커 & 도감</title>
+    <meta name="theme-color" content="#182d49" />
+    <title>티바트 스테이션 — 기원 기록 &amp; 캐릭터 도감</title>
     <link rel="preconnect" href="https://gi.yatta.moe" />
     <link rel="preconnect" href="https://genshin-db-api.vercel.app" />
     <link rel="preconnect" href="https://enka.network" />
@@ -13,34 +13,47 @@
   </head>
   <body>
     <div class="page-shell">
+      <!-- 상단 탐색 (Figma 4:3) -->
       <header class="topbar">
         <a class="brand" href="#wishes" aria-label="티바트 스테이션 홈">
           <span class="brand-mark" aria-hidden="true">✦</span>
-          <span>TEYVAT<span class="brand-light"> STATION</span></span>
+          <span class="brand-titles">
+            <span class="brand-title">기원 기록</span>
+            <span class="brand-sub">티바트 스테이션</span>
+          </span>
         </a>
 
         <nav class="view-tabs" role="tablist" aria-label="메인 메뉴">
-          <button id="wishes-tab" class="view-tab" type="button" role="tab" aria-selected="true" aria-controls="wishes-view" data-view="wishes">기원 트래커</button>
-          <button id="characters-tab" class="view-tab" type="button" role="tab" aria-selected="false" aria-controls="characters-view" data-view="characters">캐릭터 도감</button>
-          <button id="account-tab" class="view-tab" type="button" role="tab" aria-selected="false" aria-controls="account-view" data-view="account">계정 캐릭터</button>
+          <button id="wishes-tab" class="view-tab" type="button" role="tab" aria-selected="true" aria-controls="wishes-view" data-view="wishes">
+            <span class="tab-star" aria-hidden="true">✦</span> 기원 트래커
+          </button>
+          <button id="characters-tab" class="view-tab" type="button" role="tab" aria-selected="false" aria-controls="characters-view" data-view="characters">
+            <span class="tab-star" aria-hidden="true">✦</span> 캐릭터 도감
+          </button>
+          <button id="account-tab" class="view-tab" type="button" role="tab" aria-selected="false" aria-controls="account-view" data-view="account">
+            <span class="tab-star" aria-hidden="true">✦</span> 계정 캐릭터
+          </button>
         </nav>
 
         <div class="topbar-actions">
           <span class="api-status" title="도감 API 연결 상태"><span class="status-dot"></span><span id="api-status">연결 준비 중</span></span>
-          <button id="header-import-btn" class="primary-button compact-btn" type="button">
-            <span aria-hidden="true">+</span> 기록 가져오기
+          <button id="open-cloud-btn" class="cream-pill-btn compact-pill" type="button" title="본인 클라우드에 저장/복원">
+            <span aria-hidden="true">☁</span> 클라우드
           </button>
+          <button id="topbar-reset-btn" class="close-pill-btn" type="button" title="기원 트래커 홈으로 / 모달 닫기" aria-label="홈으로 돌아가기">×</button>
         </div>
       </header>
 
-      <main>
-        <!-- 기원 트래커 (Star Rail Station Warp Tracker 스타일) -->
+      <!-- 메인 양피지 보드 (Figma 4:4) -->
+      <main class="parchment-board">
+        <!-- 기원 트래커 뷰 -->
         <section id="wishes-view" class="tracker-view" role="tabpanel" aria-labelledby="wishes-tab">
+          <!-- 기원 기록 소개 (Figma 4:5) -->
           <div class="tracker-hero">
-            <div>
-              <p class="eyebrow">GENSHIN IMPACT · WISH TRACKER</p>
-              <h1>원신 기원 트래커</h1>
-              <p id="intro-copy" class="intro-copy">기원 기록을 가져와 배너별 천장, 50/50 승률, 원석 소모량을 한눈에 확인하세요.</p>
+            <div class="hero-intro">
+              <p class="eyebrow">모험의 여정 &nbsp;/&nbsp; 기원</p>
+              <h1>별빛에 새겨진 기원 기록</h1>
+              <p id="intro-copy" class="intro-copy">여행자님의 모든 만남을, 한눈에 확인하세요.</p>
               <div id="wish-profile-bar" class="wish-profile-bar" hidden>
                 <span id="wish-uid-badge" class="uid-badge">UID —</span>
                 <label id="wish-account-select-wrap" class="uid-select-wrap" hidden>
@@ -51,248 +64,281 @@
               </div>
             </div>
 
-            <div class="tracker-actions">
-              <button id="open-import-btn" class="primary-button" type="button">
-                <span aria-hidden="true">↓</span> 기원 기록 가져오기
-              </button>
-              <button id="load-sample-wishes" class="secondary-button" type="button">샘플 미리보기</button>
-              <button id="export-uigf-btn" class="secondary-button" type="button" hidden>UIGF 내보내기</button>
-              <button id="clear-wishes" class="danger-ghost-button" type="button" hidden>기록 지우기</button>
+            <div class="tracker-manage">
+              <div class="tracker-actions">
+                <button id="export-uigf-btn" class="cream-pill-btn" type="button" hidden>
+                  <span aria-hidden="true">↓</span> UIGF 내보내기
+                </button>
+                <button id="open-import-btn" class="navy-pill-btn" type="button">
+                  <span aria-hidden="true">+</span> 기원 기록 가져오기
+                </button>
+              </div>
+              <p id="wish-status-caption" class="manage-caption">가져온 기원 기록은 브라우저에만 안전하게 보관됩니다</p>
             </div>
           </div>
 
           <p id="wish-feedback" class="wish-feedback" role="status" aria-live="polite"></p>
 
-          <!-- 빈 상태 -->
+          <!-- 빈 상태 안내 -->
           <div id="wish-empty-state" class="tracker-empty-card">
             <div class="tracker-empty-icon" aria-hidden="true">✦</div>
             <h2>아직 불러온 기원 기록이 없습니다</h2>
             <p>
-              PC PowerShell 명령어로 기원 URL을 추출하거나, UIGF JSON 파일을 불러와 천장과 확률 통계를 확인해 보세요.<br />
-              가져온 기록은 외부 서버에 저장되지 않고 <strong>현재 브라우저 로컬 저장소에만 보관</strong>됩니다.
+              PC PowerShell, 모바일(iOS·Android), Mac, UIGF JSON 또는 본인 클라우드 백업에서 기원 기록을 가져올 수 있습니다.<br />
+              모든 기록은 여행자님의 브라우저에만 안전하게 보관됩니다.
             </p>
             <div class="tracker-empty-actions">
-              <button id="empty-import-btn" class="primary-button" type="button">기원 기록 가져오기 (#import)</button>
-              <button id="empty-sample-btn" class="secondary-button" type="button">샘플 데이터로 화면 보기</button>
-            </div>
-            <div class="supported-chips">
-              <span>캐릭터 이벤트 (90천장)</span>
-              <span>무기 이벤트 (80천장)</span>
-              <span>상시 기원 (90천장)</span>
-              <span>묶음 기원 (90천장)</span>
-              <span>UIGF v2~v4 호환</span>
+              <button id="empty-import-btn" class="navy-pill-btn" type="button">+ 기원 기록 가져오기</button>
             </div>
           </div>
 
           <!-- 대시보드 본문 -->
           <div id="wish-content" hidden>
-            <!-- 요약 KPI -->
-            <div class="kpi-grid" aria-live="polite">
-              <article class="kpi-card">
-                <span class="kpi-label">총 기원 횟수</span>
-                <strong id="wish-total-pulls" class="kpi-value">0회</strong>
-                <span id="wish-total-primogems" class="kpi-sub">소모 원석 0개</span>
+            <!-- 전체 기원 통계 (Figma 4:6) -->
+            <div class="stats-strip" aria-live="polite">
+              <article class="stat-cell">
+                <span class="stat-label">총 기원 횟수</span>
+                <div class="stat-value-row">
+                  <strong id="wish-total-pulls" class="stat-num">0</strong>
+                  <span class="stat-unit">회</span>
+                </div>
+                <span id="wish-total-primogems" class="stat-sub">소모 원석 0개</span>
               </article>
-              <article class="kpi-card kpi-gold">
-                <span class="kpi-label">5성 획득</span>
-                <strong id="wish-five" class="kpi-value">0개</strong>
-                <span id="wish-five-meta" class="kpi-sub">획득률 0.00% · 평균 —회</span>
+              <div class="stat-divider" aria-hidden="true"></div>
+              <article class="stat-cell">
+                <span class="stat-label">5성 획득</span>
+                <div class="stat-value-row">
+                  <strong id="wish-five" class="stat-num">0</strong>
+                  <span class="stat-unit">개</span>
+                </div>
+                <span id="wish-five-meta" class="stat-sub">획득률 0.00% · 평균 —회</span>
               </article>
-              <article class="kpi-card kpi-purple">
-                <span class="kpi-label">4성 획득</span>
-                <strong id="wish-four" class="kpi-value">0개</strong>
-                <span id="wish-four-meta" class="kpi-sub">획득률 0.00% · 평균 —회</span>
+              <div class="stat-divider" aria-hidden="true"></div>
+              <article class="stat-cell">
+                <span class="stat-label">4성 획득</span>
+                <div class="stat-value-row">
+                  <strong id="wish-four" class="stat-num">0</strong>
+                  <span class="stat-unit">개</span>
+                </div>
+                <span id="wish-four-meta" class="stat-sub">획득률 0.00% · 평균 —회</span>
               </article>
-              <article class="kpi-card kpi-emerald">
-                <span class="kpi-label">캐릭터 50/50 승률</span>
-                <strong id="wish-winrate" class="kpi-value">—</strong>
-                <span id="wish-guarantee-status" class="kpi-sub">기록 대기 중</span>
+              <div class="stat-divider" aria-hidden="true"></div>
+              <article class="stat-cell">
+                <span class="stat-label">캐릭터 50/50 승률</span>
+                <div class="stat-value-row">
+                  <strong id="wish-winrate" class="stat-num">—</strong>
+                  <span id="wish-winrate-unit" class="stat-unit" hidden>%</span>
+                </div>
+                <span id="wish-guarantee-status" class="stat-sub">기록 대기 중</span>
               </article>
             </div>
 
-            <!-- 배너별 천장 카드 -->
-            <section class="tracker-section" aria-label="배너별 천장 현황">
-              <div class="section-heading compact-heading">
-                <div>
-                  <p class="eyebrow">BANNER PITY TRACKER</p>
-                  <h2>배너별 천장 &amp; 5성 히스토리</h2>
+            <!-- 배너별 천장 (Figma 4:7) -->
+            <section class="tracker-section" aria-label="배너별 천장">
+              <div class="figma-section-head">
+                <div class="head-title-group">
+                  <span class="head-star" aria-hidden="true">✦</span>
+                  <h2>배너별 천장</h2>
                 </div>
-                <span class="section-hint">배너 카드를 클릭하면 아래 목록이 해당 기원으로 필터링됩니다</span>
+                <span class="head-hint">카드를 선택하면 해당 기원 기록을 볼 수 있어요</span>
               </div>
               <div id="wish-pool-summary" class="banner-grid"></div>
             </section>
 
-            <!-- 5성 천장 구간 분포 -->
-            <section class="tracker-section" aria-label="5성 천장 분포">
-              <div class="pity-dist-card">
-                <div class="pity-dist-header">
-                  <div>
-                    <p class="eyebrow">PITY DISTRIBUTION</p>
-                    <h3>5성 천장 구간 분포</h3>
+            <!-- 기원 내역과 분포 2단 레이아웃 (Figma 4:8) -->
+            <section class="history-dist-layout" aria-label="상세 기원 내역 및 분포">
+              <!-- 좌측: 상세 기원 내역 (Figma 4:158) -->
+              <div class="history-column">
+                <div class="figma-section-head">
+                  <div class="head-title-group">
+                    <span class="head-star gold" aria-hidden="true">✦</span>
+                    <h2>상세 기원 내역</h2>
                   </div>
-                  <span id="wish-latest-summary" class="section-hint">마지막 기록: —</span>
+                  <span id="wish-filtered-count" class="head-count">0</span>
                 </div>
-                <div id="wish-pity-dist" class="pity-dist-bars"></div>
+
+                <div class="wish-toolbar">
+                  <label class="cream-select-wrap">
+                    <span class="sr-only">기원 종류 필터</span>
+                    <select id="wish-pool-filter">
+                      <option value="">모든 기원</option>
+                    </select>
+                  </label>
+                  <div class="rarity-pills" role="group" aria-label="등급 필터">
+                    <button class="rarity-pill" type="button" data-rank="" aria-pressed="true">전체</button>
+                    <button class="rarity-pill" type="button" data-rank="5" aria-pressed="false">5★</button>
+                    <button class="rarity-pill" type="button" data-rank="4" aria-pressed="false">4★</button>
+                    <button class="rarity-pill" type="button" data-rank="3" aria-pressed="false">3★</button>
+                  </div>
+                  <label class="cream-select-wrap type-select">
+                    <span class="sr-only">아이템 종류 필터</span>
+                    <select id="wish-type-filter">
+                      <option value="">모든 종류</option>
+                      <option value="캐릭터">캐릭터</option>
+                      <option value="무기">무기</option>
+                    </select>
+                  </label>
+                  <label class="cream-search-box">
+                    <input id="wish-search" type="search" placeholder="이름 검색" autocomplete="off" />
+                    <span aria-hidden="true">⌕</span>
+                  </label>
+                </div>
+
+                <div class="wish-table-wrap">
+                  <table class="wish-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">등급</th>
+                        <th scope="col">이름</th>
+                        <th scope="col">종류</th>
+                        <th scope="col">기원</th>
+                        <th scope="col">획득 일자</th>
+                        <th scope="col" class="num-col">천장</th>
+                      </tr>
+                    </thead>
+                    <tbody id="wish-rows"></tbody>
+                  </table>
+                </div>
+                <p id="wish-empty-results" class="empty-state wish-empty-results" hidden>검색 조건에 맞는 기원 기록이 없습니다.</p>
+
+                <div id="wish-pagination" class="wish-pagination" hidden>
+                  <button id="wish-prev-page" class="page-arrow-btn" type="button" aria-label="이전 페이지">〈</button>
+                  <span id="wish-page-info" class="page-info">1 / 1</span>
+                  <button id="wish-next-page" class="page-arrow-btn" type="button" aria-label="다음 페이지">〉</button>
+                </div>
               </div>
+
+              <!-- 우측: 5성 천장 구간 분포 (Figma 4:218) -->
+              <aside class="dist-column" aria-label="5성 천장 구간 분포">
+                <div class="figma-section-head">
+                  <div class="head-title-group">
+                    <span class="head-star gold" aria-hidden="true">✦</span>
+                    <h2>5성 천장 구간 분포</h2>
+                  </div>
+                </div>
+
+                <div class="dist-chart-card">
+                  <div class="dist-avg-row">
+                    <strong id="wish-dist-avg">0.0</strong>
+                    <span>회 &nbsp;평균 천장</span>
+                  </div>
+                  <div id="wish-pity-dist" class="dist-bars-9"></div>
+                  <div class="dist-legend-row">
+                    <span>천장 횟수</span>
+                    <strong id="wish-dist-peak">최다 구간 —</strong>
+                  </div>
+                </div>
+
+                <div class="dist-note">
+                  <p>기록은 여행자님의 브라우저에만 보관됩니다.</p>
+                  <p>기원 기록을 가져오면 천장과 획득 확률이 자동으로 갱신됩니다.</p>
+                </div>
+              </aside>
             </section>
+          </div>
 
-            <!-- 상세 기록 테이블 -->
-            <section class="tracker-section" aria-label="상세 기원 기록">
-              <div class="section-heading compact-heading">
-                <div>
-                  <p class="eyebrow">PULL HISTORY</p>
-                  <h2>상세 기원 내역 <span id="wish-filtered-count" class="count-pill">0</span></h2>
-                </div>
-              </div>
-
-              <div class="wish-toolbar">
-                <label class="select-wrap">
-                  <span class="sr-only">기원 종류 필터</span>
-                  <select id="wish-pool-filter">
-                    <option value="">모든 기원</option>
-                  </select>
-                </label>
-                <div class="rarity-pills" role="group" aria-label="등급 필터">
-                  <button class="rarity-pill" type="button" data-rank="" aria-pressed="true">전체</button>
-                  <button class="rarity-pill star-5" type="button" data-rank="5" aria-pressed="false">5★</button>
-                  <button class="rarity-pill star-4" type="button" data-rank="4" aria-pressed="false">4★</button>
-                  <button class="rarity-pill star-3" type="button" data-rank="3" aria-pressed="false">3★</button>
-                </div>
-                <label class="select-wrap">
-                  <span class="sr-only">아이템 종류 필터</span>
-                  <select id="wish-type-filter">
-                    <option value="">모든 종류</option>
-                    <option value="캐릭터">캐릭터</option>
-                    <option value="무기">무기</option>
-                  </select>
-                </label>
-                <label class="search-box">
-                  <span aria-hidden="true">⌕</span>
-                  <input id="wish-search" type="search" placeholder="캐릭터 / 무기 이름 검색" autocomplete="off" />
-                </label>
-              </div>
-
-              <div class="wish-table-wrap">
-                <table class="wish-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">#</th>
-                      <th scope="col">등급</th>
-                      <th scope="col">이름</th>
-                      <th scope="col">종류</th>
-                      <th scope="col">기원</th>
-                      <th scope="col">일시</th>
-                      <th scope="col">천장</th>
-                    </tr>
-                  </thead>
-                  <tbody id="wish-rows"></tbody>
-                </table>
-              </div>
-              <p id="wish-empty-results" class="empty-state wish-empty-results" hidden>검색 조건에 맞는 기원 기록이 없습니다.</p>
-
-              <div id="wish-pagination" class="wish-pagination" hidden>
-                <button id="wish-prev-page" class="secondary-button compact-btn" type="button">이전</button>
-                <span id="wish-page-info" class="page-info">1 / 1</span>
-                <button id="wish-next-page" class="secondary-button compact-btn" type="button">다음</button>
-              </div>
-            </section>
+          <!-- 보드 하단 안내 (Figma 4:9) -->
+          <div class="board-footer">
+            <span>비공식 팬 프로젝트 · HoYoverse와 제휴되지 않았습니다.</span>
+            <div class="board-footer-links">
+              <button id="clear-wishes" class="text-action-btn" type="button" hidden>기록 지우기</button>
+              <span id="footer-sep" aria-hidden="true" hidden>·</span>
+              <span>UIGF v2–v4 지원</span>
+            </div>
           </div>
         </section>
 
-        <!-- 캐릭터 도감 -->
-        <div id="characters-view" role="tabpanel" aria-labelledby="characters-tab" hidden>
-          <section class="intro">
-            <p class="eyebrow">GENSHIN IMPACT · CHARACTER DATABASE</p>
-            <h1>티바트 캐릭터 도감</h1>
-            <p class="intro-copy">원소와 무기별로 캐릭터를 살펴보고 나만의 모험 명단을 관리하세요.</p>
-            <div class="stats" aria-live="polite">
-              <div class="stat"><strong id="total-count">—</strong><span>도감 캐릭터</span></div>
-              <div class="stat"><strong id="favorite-count">0</strong><span>내 명단</span></div>
+        <!-- 캐릭터 도감 뷰 -->
+        <section id="characters-view" class="board-subview" role="tabpanel" aria-labelledby="characters-tab" hidden>
+          <div class="tracker-hero">
+            <div class="hero-intro">
+              <p class="eyebrow">TEYVAT ARCHIVE &nbsp;/&nbsp; CHARACTERS</p>
+              <h1>티바트 캐릭터 도감</h1>
+              <p class="intro-copy">원소와 무기별로 캐릭터를 살펴보고 나만의 모험 명단을 관리하세요.</p>
             </div>
-          </section>
-
-          <section class="collection" aria-label="캐릭터 도감">
-            <div class="section-heading">
-              <div>
-                <p class="eyebrow">YOUR COLLECTION</p>
-                <h2>캐릭터 목록</h2>
+            <div class="tracker-manage">
+              <div class="tracker-actions">
+                <div class="mini-stat-pill"><strong id="total-count">—</strong><span>도감</span></div>
+                <div class="mini-stat-pill"><strong id="favorite-count">0</strong><span>내 명단</span></div>
+                <button id="favorites-toggle" class="cream-pill-btn" type="button" aria-pressed="false">
+                  <span aria-hidden="true">♡</span> 내 명단만 보기
+                </button>
               </div>
-              <button id="favorites-toggle" class="filter-toggle" type="button" aria-pressed="false">
-                <span aria-hidden="true">♡</span> 내 명단만 보기
-              </button>
-            </div>
-
-            <div class="toolbar">
-              <label class="search-box">
-                <span aria-hidden="true">⌕</span>
-                <input id="search" type="search" placeholder="캐릭터 이름 검색" autocomplete="off" />
-              </label>
-              <label class="select-wrap">
-                <span class="sr-only">원소 필터</span>
-                <select id="element-filter">
-                  <option value="">모든 원소</option>
-                </select>
-              </label>
-              <label class="select-wrap">
-                <span class="sr-only">무기 필터</span>
-                <select id="weapon-filter">
-                  <option value="">모든 무기</option>
-                </select>
-              </label>
-            </div>
-
-            <p id="results-label" class="results-label" aria-live="polite">캐릭터 데이터를 불러오고 있어요...</p>
-            <div id="character-grid" class="character-grid" aria-live="polite"></div>
-            <div id="empty-state" class="empty-state" hidden>
-              <span class="empty-icon" aria-hidden="true">✧</span>
-              <h3 id="empty-title">캐릭터가 없습니다</h3>
-              <p id="empty-copy">검색어나 필터를 바꿔 다시 찾아보세요.</p>
-              <button id="retry-button" class="retry-button" type="button" hidden>다시 연결하기</button>
-            </div>
-          </section>
-        </div>
-
-        <!-- 계정 캐릭터 -->
-        <section id="account-view" class="collection account-view" role="tabpanel" aria-labelledby="account-tab" hidden>
-          <div class="section-heading">
-            <div>
-              <p class="eyebrow">MY ACCOUNT ROSTER</p>
-              <h2>계정 보유 캐릭터</h2>
-            </div>
-            <div class="tracker-actions">
-              <button id="sync-owned-from-wishes" class="primary-button compact-btn" type="button">기원 기록에서 동기화</button>
-              <label class="secondary-button compact-btn file-btn-label">
-                GOOD JSON 가져오기
-                <input id="good-import-file" type="file" accept=".json,application/json" />
-              </label>
-              <button id="clear-owned-btn" class="danger-ghost-button compact-btn" type="button">보유 목록 초기화</button>
             </div>
           </div>
 
-          <p class="privacy-note">
-            원신은 게임 UID만으로 전체 보유 캐릭터를 조회하는 공개 API가 없어(진열장만 공개), <strong>가져온 기원 기록 · Enka 진열장 · GOOD JSON · 직접 체크</strong>를 통합해 계정 보유 캐릭터와 돌파(별자리)를 관리합니다. 비밀번호나 쿠키는 요구하지 않습니다.
-          </p>
+          <div class="toolbar">
+            <label class="cream-search-box">
+              <input id="search" type="search" placeholder="캐릭터 이름 검색" autocomplete="off" />
+              <span aria-hidden="true">⌕</span>
+            </label>
+            <label class="cream-select-wrap">
+              <span class="sr-only">원소 필터</span>
+              <select id="element-filter">
+                <option value="">모든 원소</option>
+              </select>
+            </label>
+            <label class="cream-select-wrap">
+              <span class="sr-only">무기 필터</span>
+              <select id="weapon-filter">
+                <option value="">모든 무기</option>
+              </select>
+            </label>
+          </div>
 
-          <div class="kpi-grid owned-kpi-grid" aria-live="polite">
-            <article class="kpi-card">
-              <span class="kpi-label">보유 캐릭터</span>
-              <strong id="owned-total-count" class="kpi-value">0명</strong>
-              <span id="owned-coverage" class="kpi-sub">도감 수집률 0.0%</span>
+          <p id="results-label" class="results-label" aria-live="polite">캐릭터 데이터를 불러오고 있어요...</p>
+          <div id="character-grid" class="character-grid" aria-live="polite"></div>
+          <div id="empty-state" class="empty-state" hidden>
+            <span class="empty-icon" aria-hidden="true">✧</span>
+            <h3 id="empty-title">캐릭터가 없습니다</h3>
+            <p id="empty-copy">검색어나 필터를 바꿔 다시 찾아보세요.</p>
+            <button id="retry-button" class="navy-pill-btn" type="button" hidden>다시 연결하기</button>
+          </div>
+        </section>
+
+        <!-- 계정 캐릭터 뷰 -->
+        <section id="account-view" class="board-subview" role="tabpanel" aria-labelledby="account-tab" hidden>
+          <div class="tracker-hero">
+            <div class="hero-intro">
+              <p class="eyebrow">MY ACCOUNT &nbsp;/&nbsp; ROSTER</p>
+              <h1>계정 보유 캐릭터</h1>
+              <p class="intro-copy">기원 기록, Enka 진열장, GOOD JSON 및 직접 체크를 통합해 보유 캐릭터와 돌파를 관리합니다.</p>
+            </div>
+            <div class="tracker-manage">
+              <div class="tracker-actions">
+                <button id="sync-owned-from-wishes" class="navy-pill-btn" type="button">기원 기록에서 동기화</button>
+                <label class="cream-pill-btn file-btn-label">
+                  GOOD JSON 가져오기
+                  <input id="good-import-file" type="file" accept=".json,application/json" />
+                </label>
+                <button id="clear-owned-btn" class="cream-pill-btn danger-pill" type="button">보유 초기화</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-strip owned-stats-strip" aria-live="polite">
+            <article class="stat-cell">
+              <span class="stat-label">보유 캐릭터</span>
+              <div class="stat-value-row"><strong id="owned-total-count" class="stat-num">0명</strong></div>
+              <span id="owned-coverage" class="stat-sub">도감 수집률 0.0%</span>
             </article>
-            <article class="kpi-card kpi-gold">
-              <span class="kpi-label">5성 보유</span>
-              <strong id="owned-five-count" class="kpi-value">0명</strong>
-              <span id="owned-five-const" class="kpi-sub">총 돌파 합계 0돌</span>
+            <div class="stat-divider" aria-hidden="true"></div>
+            <article class="stat-cell">
+              <span class="stat-label">5성 보유</span>
+              <div class="stat-value-row"><strong id="owned-five-count" class="stat-num">0명</strong></div>
+              <span id="owned-five-const" class="stat-sub">총 돌파 합계 0돌</span>
             </article>
-            <article class="kpi-card kpi-purple">
-              <span class="kpi-label">4성 보유</span>
-              <strong id="owned-four-count" class="kpi-value">0명</strong>
-              <span id="owned-four-c6" class="kpi-sub">6돌 달성 0명</span>
+            <div class="stat-divider" aria-hidden="true"></div>
+            <article class="stat-cell">
+              <span class="stat-label">4성 보유</span>
+              <div class="stat-value-row"><strong id="owned-four-count" class="stat-num">0명</strong></div>
+              <span id="owned-four-c6" class="stat-sub">6돌 달성 0명</span>
             </article>
-            <article class="kpi-card kpi-emerald">
-              <span class="kpi-label">미보유 캐릭터</span>
-              <strong id="owned-missing-count" class="kpi-value">0명</strong>
-              <span class="kpi-sub">아래 탭에서 바로 체크 가능</span>
+            <div class="stat-divider" aria-hidden="true"></div>
+            <article class="stat-cell">
+              <span class="stat-label">미보유 캐릭터</span>
+              <div class="stat-value-row"><strong id="owned-missing-count" class="stat-num">0명</strong></div>
+              <span class="stat-sub">아래 탭에서 바로 체크 가능</span>
             </article>
           </div>
 
@@ -306,18 +352,18 @@
             </div>
             <div class="rarity-pills" role="group" aria-label="보유 등급 필터">
               <button class="owned-rank-pill" type="button" data-owned-rank="" aria-pressed="true">전체</button>
-              <button class="owned-rank-pill star-5" type="button" data-owned-rank="5" aria-pressed="false">5★</button>
-              <button class="owned-rank-pill star-4" type="button" data-owned-rank="4" aria-pressed="false">4★</button>
+              <button class="owned-rank-pill" type="button" data-owned-rank="5" aria-pressed="false">5★</button>
+              <button class="owned-rank-pill" type="button" data-owned-rank="4" aria-pressed="false">4★</button>
             </div>
-            <label class="select-wrap">
+            <label class="cream-select-wrap">
               <span class="sr-only">원소 필터</span>
               <select id="owned-element-filter">
                 <option value="">모든 원소</option>
               </select>
             </label>
-            <label class="search-box">
-              <span aria-hidden="true">⌕</span>
+            <label class="cream-search-box">
               <input id="owned-search" type="search" placeholder="보유 캐릭터 이름 검색" autocomplete="off" />
+              <span aria-hidden="true">⌕</span>
             </label>
           </div>
 
@@ -330,24 +376,24 @@
               또는 상단의 <strong>전체 보기 / 미보유</strong> 탭에서 보유 중인 캐릭터를 직접 체크해 추가할 수 있습니다.
             </p>
             <div class="tracker-empty-actions">
-              <button id="owned-goto-import-btn" class="primary-button" type="button">기원 기록 가져오기</button>
-              <button id="owned-show-all-btn" class="secondary-button" type="button">전체 캐릭터에서 직접 체크하기</button>
+              <button id="owned-goto-import-btn" class="navy-pill-btn" type="button">+ 기원 기록 가져오기</button>
+              <button id="owned-show-all-btn" class="cream-pill-btn" type="button">전체 캐릭터에서 직접 체크하기</button>
             </div>
           </div>
 
           <div class="showcase-divider">
-            <div class="section-heading compact-heading">
-              <div>
-                <p class="eyebrow">ENKA.NETWORK · PUBLIC SHOWCASE</p>
-                <h3>UID 공개 진열장 조회</h3>
+            <div class="figma-section-head">
+              <div class="head-title-group">
+                <span class="head-star gold" aria-hidden="true">✦</span>
+                <h2>UID 공개 진열장 조회 (Enka.Network)</h2>
               </div>
-              <a class="section-hint" href="https://enka.network/?info" target="_blank" rel="noreferrer">Enka.Network 안내 ↗</a>
+              <a class="head-hint" href="https://enka.network/?info" target="_blank" rel="noreferrer">Enka.Network 안내 ↗</a>
             </div>
-            <p class="privacy-note">게임 내 캐릭터 쇼케이스(최대 12명)와 상세 정보 공개가 켜져 있으면 UID만으로 레벨·별자리를 불러와 위 보유 목록에 자동 합산합니다.</p>
+            <p class="privacy-note">게임 내 캐릭터 쇼케이스와 상세 정보 공개가 켜져 있으면 UID만으로 레벨·별자리를 불러와 보유 목록에 자동 합산합니다.</p>
             <form id="account-form" class="account-form">
               <label for="account-uid">게임 UID</label>
               <input id="account-uid" name="uid" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="예: 800000000" required />
-              <button id="account-submit" class="primary-button" type="submit">진열장 조회</button>
+              <button id="account-submit" class="navy-pill-btn" type="submit">진열장 조회</button>
             </form>
             <p id="account-feedback" class="wish-feedback" role="status" aria-live="polite">UID를 입력하면 공개 쇼케이스의 캐릭터를 불러옵니다.</p>
             <div id="account-profile" class="account-profile" hidden>
@@ -370,34 +416,41 @@
         </section>
       </main>
 
-      <footer>
-        <span>비공식 팬 프로젝트 · HoYoverse와 제휴되지 않았습니다</span>
-        <span>데이터: <a href="https://github.com/genshindev/api" target="_blank" rel="noreferrer">genshin.dev</a> · <a href="https://github.com/theBowja/genshin-db" target="_blank" rel="noreferrer">genshin-db</a> · <a href="https://enka.network/?info" target="_blank" rel="noreferrer">Enka.Network</a></span>
+      <!-- 화면 하단 조작 안내 (Figma 4:271) -->
+      <footer class="bottom-bar">
+        <span class="esc-hint">Esc &nbsp;닫기</span>
+        <span class="bottom-quote">✧ &nbsp;만남의 순간을, 별빛처럼 오래도록</span>
       </footer>
     </div>
 
-    <!-- #import 모달 (Star Rail Station /kr/warp#import 스타일) -->
+    <!-- #import 모달 (모든 기기 지원: Windows / iOS / Android / Mac / UIGF / Cloud) -->
     <dialog id="import-dialog" class="import-dialog" aria-labelledby="import-dialog-title">
       <div class="import-modal-head">
         <div>
-          <p class="eyebrow">IMPORT WISH HISTORY</p>
+          <p class="eyebrow">IMPORT WISH HISTORY · ALL DEVICES</p>
           <h2 id="import-dialog-title">기원 기록 가져오기</h2>
         </div>
-        <button id="import-dialog-close" class="dialog-close modal-close" type="button" aria-label="가져오기 창 닫기">×</button>
+        <button id="import-dialog-close" class="close-pill-btn" type="button" aria-label="가져오기 창 닫기">×</button>
       </div>
 
-      <div class="import-tabs" role="tablist" aria-label="가져오기 방식 선택">
-        <button class="import-tab" type="button" role="tab" aria-selected="true" data-import-tab="pc">
-          PC (PowerShell) <span class="badge-rec">추천</span>
-        </button>
-        <button class="import-tab" type="button" role="tab" aria-selected="false" data-import-tab="url">URL 직접 입력</button>
-        <button class="import-tab" type="button" role="tab" aria-selected="false" data-import-tab="file">UIGF 파일 · JSON</button>
-        <button class="import-tab" type="button" role="tab" aria-selected="false" data-import-tab="mobile">모바일 (iOS / Android)</button>
+      <div class="import-tabs" role="tablist" aria-label="기기 및 가져오기 방식 선택">
+        <button class="import-tab" type="button" role="tab" aria-selected="true" data-import-tab="pc">Windows PC</button>
+        <button class="import-tab" type="button" role="tab" aria-selected="false" data-import-tab="ios">iOS</button>
+        <button class="import-tab" type="button" role="tab" aria-selected="false" data-import-tab="android">Android</button>
+        <button class="import-tab" type="button" role="tab" aria-selected="false" data-import-tab="mac">Mac · 콘솔</button>
+        <button class="import-tab" type="button" role="tab" aria-selected="false" data-import-tab="url">URL만 입력</button>
+        <button class="import-tab" type="button" role="tab" aria-selected="false" data-import-tab="file">UIGF 파일 · 클라우드</button>
       </div>
 
       <div id="file-origin-notice" class="origin-notice" hidden>
         <strong>로컬 파일(file://)로 열려 있습니다.</strong> 브라우저 보안 정책(CORS) 때문에 URL 직접 가져오기가 차단될 수 있습니다.
-        폴더의 <strong><code>실행하기.bat</code></strong>을 더블클릭해 실행하거나, 아래 <strong>UIGF 파일 · JSON</strong> 탭의 PowerShell 파일 저장 방식을 이용해 주세요.
+        폴더의 <strong><code>실행하기.bat</code></strong>을 실행하거나, <strong>UIGF 파일 · 클라우드</strong> 탭을 이용해 주세요.
+      </div>
+
+      <div id="https-cors-notice" class="origin-notice" hidden>
+        <strong>외부 HTTPS 도메인(GitHub Pages 등)에서 접속 중입니다.</strong>
+        HoYoverse 기원 API는 보안상 <code>localhost</code>가 아닌 외부 웹 도메인의 직접 요청(CORS)을 차단할 수 있습니다.
+        모바일·웹에서 URL로 바로 가져오려면 아래 <strong>개인 CORS 프록시(Cloudflare Worker)</strong>를 1회 설정하거나, PC에서 가져온 뒤 <strong>☁ 클라우드</strong>로 동기화해 보세요.
       </div>
 
       <div id="local-server-box" class="local-auto-box" hidden>
@@ -405,154 +458,328 @@
           <strong>원클릭 자동 가져오기 (로컬 서버 모드)</strong>
           <p>게임에서 <strong>기원 → 기록</strong> 화면을 연 뒤 버튼을 누르면 PowerShell을 직접 열지 않아도 자동으로 URL을 찾아 기록을 불러옵니다.</p>
         </div>
-        <button id="auto-extract-import-btn" class="primary-button" type="button">자동 추출 &amp; 가져오기</button>
+        <button id="auto-extract-import-btn" class="navy-pill-btn" type="button">자동 추출 &amp; 가져오기</button>
       </div>
 
-      <!-- PC PowerShell 탭 -->
       <div class="import-panel" data-import-panel="pc">
         <ol class="import-steps">
           <li class="import-step">
             <span class="step-num">1</span>
             <div class="step-body">
               <h3>원신 게임에서 [기원 기록] 화면 열기</h3>
-              <p>PC에서 원신을 실행하고 <strong>기원(F3) → 기록(상세보기)</strong> 화면을 열어 주세요. 기록 페이지를 1~2번 넘겨 두면 최신 캐시가 생성됩니다.</p>
+              <p>PC에서 원신을 실행하고 <strong>기원(F3) → 기록(상세보기)</strong> 화면을 열어 주세요. 페이지를 1~2번 넘겨 두면 최신 캐시가 생성됩니다.</p>
             </div>
           </li>
-
           <li class="import-step">
             <span class="step-num">2</span>
             <div class="step-body">
-              <h3>Windows PowerShell에서 명령어 실행</h3>
-              <p>시작 메뉴에서 <strong>Windows PowerShell</strong>을 실행하고 아래 명령어를 붙여넣은 뒤 <kbd>Enter</kbd>를 누르세요. 자동으로 기원 URL이 클립보드에 복사됩니다.</p>
+              <h3>Windows PowerShell에서 1줄 명령어 실행</h3>
+              <p>시작 메뉴에서 <strong>Windows PowerShell</strong>을 실행하고 아래 명령어를 붙여넣은 뒤 <kbd>Enter</kbd>를 누르세요. 추출된 URL이 자동으로 클립보드에 복사됩니다.</p>
               <div class="code-copy-box">
                 <textarea id="wish-url-powershell-command" rows="2" readonly spellcheck="false" aria-label="인증 URL 복사용 PowerShell 명령"></textarea>
-                <button id="copy-wish-url-powershell" class="secondary-button copy-btn" type="button">복사</button>
+                <button id="copy-wish-url-powershell" class="cream-pill-btn copy-btn" type="button">복사</button>
               </div>
               <p id="wish-url-copy-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
-
               <details class="advanced-options">
                 <summary>고급 설정: 원신 설치 위치 직접 지정 (자동 탐색 실패 시)</summary>
                 <div class="wish-install-location">
                   <label for="wish-install-path">원신 설치 폴더 또는 GenshinImpact_Data 경로</label>
-                  <input id="wish-install-path" type="text" autocomplete="off" spellcheck="false" placeholder="예: C:\Program Files\HoYoPlay\games\Genshin Impact game\GenshinImpact_Data" />
+                  <input id="wish-install-path" type="text" autocomplete="off" spellcheck="false" placeholder="예: D:\HoYoPlay\games\Genshin Impact game\GenshinImpact_Data" />
                   <p>비워두면 게임 로그(output_log.txt)에서 자동으로 경로를 찾습니다.</p>
                 </div>
               </details>
             </div>
           </li>
+        </ol>
+      </div>
 
+      <div class="import-panel" data-import-panel="ios" hidden>
+        <ol class="import-steps">
           <li class="import-step">
-            <span class="step-num">3</span>
+            <span class="step-num">1</span>
             <div class="step-body">
-              <h3>복사된 URL을 아래에 붙여넣고 가져오기</h3>
-              <p>클립보드에 복사된 URL을 붙여넣으세요. 최근 6개월(또는 1년) 내의 공식 기원 기록을 배너별로 자동으로 불러옵니다.</p>
-              <label class="sr-only" for="wish-url">기원 기록 인증 URL</label>
-              <textarea id="wish-url" class="url-input" rows="3" spellcheck="false" autocomplete="off" placeholder="https://hk4e-api-os.hoyoverse.com/event/gacha_info/api/getGachaLog?..."></textarea>
-
-              <div class="import-options-row">
-                <label class="checkbox-label">
-                  <input id="wish-merge-toggle" type="checkbox" checked />
-                  <span>기존 저장된 기록과 병합하기 (기간이 지난 과거 기록 유지)</span>
-                </label>
-              </div>
-
-              <div class="import-action-row">
-                <button id="import-wish-url" class="primary-button" type="button">기원 기록 가져오기</button>
-                <button id="cancel-wish-url" class="danger-ghost-button" type="button" hidden>중단</button>
-              </div>
-
-              <div id="wish-import-progress" class="import-progress" hidden>
-                <div class="import-progress-head">
-                  <span id="wish-progress-label">공식 API 연결 중...</span>
-                  <span id="wish-progress-count">0개</span>
-                </div>
-                <div class="progress-track"><div id="wish-progress-bar" class="progress-fill" style="width: 0%"></div></div>
-              </div>
-
-              <p id="wish-url-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
+              <h3>HTTPS 패킷 캡처 앱(Stream 등)으로 기록 요청 잡기</h3>
+              <p>App Store에서 <strong>Stream</strong>(또는 Surge / Shadowrocket)을 설치하고 HTTPS 복호화 인증서 신뢰 설정을 마친 뒤 <strong>Sniff Now</strong>를 누르세요.</p>
+            </div>
+          </li>
+          <li class="import-step">
+            <span class="step-num">2</span>
+            <div class="step-body">
+              <h3>원신 앱 → [기원 → 기록] 열기</h3>
+              <p>원신 앱에서 <strong>기원 → 기록</strong>을 한 번 연 뒤 Stream에서 <code>getGachaLog</code> 또는 <code>gs.hoyoverse.com</code> 요청 URL을 복사해 아래에 붙여넣으세요.</p>
             </div>
           </li>
         </ol>
-        <p class="privacy-note modal-privacy">
-          인증 URL(authkey)은 브라우저 메모리에서 HoYoverse 공식 API 호출에만 사용되며 외부 서버로 전송되거나 저장되지 않습니다. 가져오기 완료 후 입력란은 자동 초기화됩니다.
-        </p>
       </div>
 
-      <!-- URL 직접 입력 탭 -->
+      <div class="import-panel" data-import-panel="android" hidden>
+        <ol class="import-steps">
+          <li class="import-step">
+            <span class="step-num">1</span>
+            <div class="step-body">
+              <h3>패킷 캡처 앱(PCAPdroid 등)으로 URL 복사</h3>
+              <p><strong>PCAPdroid</strong>에서 대상 앱을 <strong>원신</strong>으로 선택해 캡처를 켠 뒤, 게임에서 <strong>기원 → 기록</strong>을 열어 <code>getGachaLog</code> / <code>gs.hoyoverse.com</code> URL을 복사하세요.</p>
+            </div>
+          </li>
+          <li class="import-step">
+            <span class="step-num">2</span>
+            <div class="step-body">
+              <h3>PC 기록을 모바일과 공유하기</h3>
+              <p>PC에서 한 번 가져와 <strong>☁ 클라우드</strong>(GitHub Gist)에 저장하면 모바일에서도 바로 동기화할 수 있습니다.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      <div class="import-panel" data-import-panel="mac" hidden>
+        <ol class="import-steps">
+          <li class="import-step">
+            <span class="step-num">1</span>
+            <div class="step-body">
+              <h3>macOS (PlayCover / Wine / Crossover)</h3>
+              <p>게임에서 <strong>기원 → 기록</strong>을 연 뒤 터미널에서 아래 명령으로 캐시(<code>data_2</code>)의 최신 URL을 추출하세요.</p>
+              <div class="code-copy-box">
+                <textarea id="mac-wish-command" rows="2" readonly spellcheck="false" aria-label="macOS URL 추출 명령">grep -aoE 'https://[^"'\'' <>]+gacha_info/api/getGachaLog\?[^"'\'' <>]+' ~/Library/Containers/io.playcover.PlayCover/Applications/*/GenshinImpact_Data/webCaches/*/Cache/Cache_Data/data_2 2>/dev/null | tail -n 1 | pbcopy && echo "클립보드에 복사됨"</textarea>
+                <button id="copy-mac-command" class="cream-pill-btn copy-btn" type="button">복사</button>
+              </div>
+              <p id="mac-copy-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
+            </div>
+          </li>
+          <li class="import-step">
+            <span class="step-num">2</span>
+            <div class="step-body">
+              <h3>PlayStation · Xbox · 클라우드 게이밍</h3>
+              <p>콘솔 계정은 PC/모바일에서 동일 호요버스 계정으로 로그인해 가져온 뒤 <strong>☁ 클라우드</strong>에 저장하면 어느 기기에서나 확인할 수 있습니다.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+
       <div class="import-panel" data-import-panel="url" hidden>
         <div class="direct-url-box">
-          <h3>이미 기원 기록 URL이 있다면 바로 붙여넣으세요</h3>
-          <p><code>https://.../event/gacha_info/api/getGachaLog?...</code> 형식의 공식 URL을 지원합니다. (해외/아시아, 중국 서버 모두 지원)</p>
-          <textarea id="wish-direct-url" class="url-input" rows="4" spellcheck="false" autocomplete="off" placeholder="https://public-operation-hk4e-sg.hoyoverse.com/event/gacha_info/api/getGachaLog?..."></textarea>
-          <div class="import-action-row">
-            <button id="import-direct-url-btn" class="primary-button" type="button">URL에서 가져오기</button>
-          </div>
-          <p id="wish-direct-url-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
+          <h3>기원 기록 API URL 또는 웹뷰 URL 붙여넣기</h3>
+          <p><code>getGachaLog?...</code> API 주소뿐 아니라 <code>gs.hoyoverse.com/.../index.html?...</code> 웹뷰 주소나 패킷 캡처 로그 전체를 붙여넣어도 자동으로 <code>authkey</code> URL을 추출합니다.</p>
         </div>
       </div>
 
-      <!-- UIGF 파일 / JSON 탭 -->
+      <div id="wish-url-shared-box" class="shared-url-import-box">
+        <div class="import-step shared-step-card">
+          <span class="step-num">✓</span>
+          <div class="step-body">
+            <h3>추출된 기원 URL 붙여넣기</h3>
+            <p>API URL, 웹뷰 URL, 또는 캡처 로그를 붙여넣고 가져오기를 누르세요.</p>
+            <label class="sr-only" for="wish-url">기원 기록 인증 URL</label>
+            <textarea id="wish-url" class="url-input" rows="3" spellcheck="false" autocomplete="off" placeholder="https://public-operation-hk4e-sg.hoyoverse.com/gacha_info/api/getGachaLog?... 또는 https://gs.hoyoverse.com/..."></textarea>
+
+            <details id="cors-proxy-details" class="advanced-options">
+              <summary>외부 웹(GitHub Pages) / 모바일 직접 호출용 개인 CORS 프록시 설정 (선택)</summary>
+              <div class="paste-box-inner">
+                <p class="step-note">외부 HTTPS 도메인에서는 HoYoverse가 직접 CORS를 막기 때문에, 본인 Cloudflare Worker 프록시 주소를 입력하면 모든 기기에서 바로 가져올 수 있습니다.</p>
+                <label class="cloud-field">
+                  <span>내 CORS 프록시 URL (비워두면 직접 연결)</span>
+                  <input id="wish-proxy-url" type="url" autocomplete="off" spellcheck="false" placeholder="예: https://my-genshin-proxy.username.workers.dev" />
+                </label>
+                <details class="advanced-options">
+                  <summary>무료 Cloudflare Worker 프록시 코드 보기 (1분 배포)</summary>
+                  <div class="paste-box-inner">
+                    <textarea id="cf-worker-code" rows="8" readonly spellcheck="false">export default {
+  async fetch(req) {
+    const h = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS" };
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
+    const t = new URL(req.url).searchParams.get("url");
+    if (!t) return new Response("Missing url", { status: 400, headers: h });
+    const u = new URL(t);
+    const ok = ["public-operation-hk4e-sg.hoyoverse.com", "public-operation-hk4e.mihoyo.com", "hk4e-api-os.hoyoverse.com", "hk4e-api.mihoyo.com"];
+    if (u.protocol !== "https:" || !ok.includes(u.hostname)) return new Response("Forbidden", { status: 403, headers: h });
+    const r = await fetch(u.toString());
+    return new Response(await r.text(), { status: r.status, headers: { ...h, "Content-Type": "application/json; charset=utf-8" } });
+  }
+};</textarea>
+                    <button id="copy-cf-worker" class="cream-pill-btn compact-pill" type="button">Worker 코드 복사</button>
+                    <p id="cf-worker-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
+                  </div>
+                </details>
+              </div>
+            </details>
+
+            <div class="import-options-row">
+              <label class="checkbox-label">
+                <input id="wish-merge-toggle" type="checkbox" checked />
+                <span>기존 저장된 기록과 병합하기 (기간이 지난 과거 기록 유지)</span>
+              </label>
+            </div>
+
+            <div class="import-action-row">
+              <button id="import-wish-url" class="navy-pill-btn" type="button">기원 기록 가져오기</button>
+              <button id="cancel-wish-url" class="cream-pill-btn danger-pill" type="button" hidden>중단</button>
+            </div>
+
+            <div id="wish-import-progress" class="import-progress" hidden>
+              <div class="import-progress-head">
+                <span id="wish-progress-label">공식 API 연결 중...</span>
+                <span id="wish-progress-count">0개</span>
+              </div>
+              <div class="progress-track"><div id="wish-progress-bar" class="progress-fill" style="width: 0%"></div></div>
+            </div>
+
+            <p id="wish-url-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+        <p class="privacy-note modal-privacy">
+          인증 URL(authkey)은 브라우저 메모리에서만 HoYoverse 공식 API 호출에 사용되며 저장되지 않습니다. 가져오기 완료 후 입력란은 자동 초기화됩니다.
+        </p>
+      </div>
+
       <div class="import-panel" data-import-panel="file" hidden>
         <div id="wish-dropzone" class="file-dropzone">
           <span class="dropzone-icon" aria-hidden="true">↑</span>
           <strong>UIGF JSON 파일을 여기에 끌어다 놓거나 클릭해서 선택하세요</strong>
-          <p>UIGF v2 / v3 / v4 (<code>hk4e</code>) 및 Paimon.moe 내보내기 JSON 형식을 지원합니다.</p>
-          <label class="primary-button compact-btn">
+          <p>PC/모바일에서 내보낸 UIGF v2 / v3 / v4 (<code>hk4e</code>) 및 Paimon.moe JSON을 지원합니다.</p>
+          <label class="navy-pill-btn">
             파일 선택
             <input id="wish-file" type="file" accept=".json,application/json" />
           </label>
         </div>
         <p id="wish-file-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
 
+        <div class="cloud-shortcut-row">
+          <span>이미 다른 기기에서 클라우드에 백업해 두셨나요?</span>
+          <button id="import-goto-cloud-btn" class="cream-pill-btn compact-pill" type="button">☁ 본인 클라우드에서 불러오기</button>
+        </div>
+
         <details class="advanced-options" open>
           <summary>JSON 텍스트 직접 붙여넣기</summary>
           <div class="paste-box-inner">
             <textarea id="wish-json" class="url-input" rows="5" spellcheck="false" placeholder='{"info": {...}, "hk4e": [...]} 또는 {"list": [...]} 형식의 JSON을 붙여넣으세요.'></textarea>
-            <button id="import-paste" class="secondary-button" type="button">JSON으로 기록 불러오기</button>
+            <button id="import-paste" class="cream-pill-btn" type="button">JSON으로 기록 불러오기</button>
           </div>
         </details>
 
         <details class="advanced-options">
-          <summary>PowerShell로 바탕화면에 UIGF JSON 파일 직접 저장하기 (오프라인/CORS 우회용)</summary>
+          <summary>Windows PowerShell로 바탕화면에 UIGF JSON 파일 직접 저장하기 (CORS 우회용)</summary>
           <div class="paste-box-inner">
-            <p class="step-note">브라우저 CORS 제한이 있거나 파일로 보관하고 싶을 때 아래 스크립트를 Windows PowerShell에서 실행하면 바탕화면에 <code>genshin-wish-history-*.json</code> 파일이 생성됩니다.</p>
+            <p class="step-note">생성된 파일을 위 <strong>파일 선택</strong>에 넣으면 어느 기기에서도 열립니다.</p>
             <textarea id="wish-powershell-command" rows="8" readonly spellcheck="false" aria-label="파일 저장용 PowerShell 명령"></textarea>
             <div class="import-action-row">
-              <button id="copy-wish-powershell" class="secondary-button" type="button">파일 저장 스크립트 복사</button>
+              <button id="copy-wish-powershell" class="cream-pill-btn" type="button">파일 저장 스크립트 복사</button>
             </div>
             <p id="powershell-copy-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
           </div>
         </details>
       </div>
+    </dialog>
 
-      <!-- 모바일 안내 탭 -->
-      <div class="import-panel" data-import-panel="mobile" hidden>
-        <div class="mobile-guide-grid">
-          <article class="mobile-card">
-            <h3>iOS (iPhone / iPad)</h3>
-            <ol>
-              <li>App Store에서 <strong>Stream</strong> 등 HTTPS 네트워크 기록 도구를 설치합니다.</li>
-              <li>HTTPS 복호화(신뢰할 수 있는 인증서 설치)를 설정한 뒤 스니핑(Sniff Now)을 시작합니다.</li>
-              <li>원신 앱을 열고 <strong>기원 → 기록</strong> 화면에 들어갑니다.</li>
-              <li>Stream으로 돌아와 <code>hk4e-api-os.hoyoverse.com</code> 또는 <code>getGachaLog</code> 요청을 찾습니다.</li>
-              <li>전체 URL(Request URL)을 복사해 본 화면의 <strong>URL 직접 입력</strong> 탭에 붙여넣으세요.</li>
-            </ol>
-          </article>
-          <article class="mobile-card">
-            <h3>Android</h3>
-            <ol>
-              <li>로컬 VPN 기반 패킷 캡처 앱(예: PCAPdroid 등)을 실행하고 원신 앱을 대상으로 캡처를 시작합니다.</li>
-              <li>원신에서 <strong>기원 → 기록</strong> 화면을 열어 요청을 발생시킵니다.</li>
-              <li>캡처 목록에서 <code>getGachaLog</code>가 포함된 HTTPS URL을 복사합니다.</li>
-              <li><strong>URL 직접 입력</strong> 탭에 붙여넣고 가져오기를 누르세요.</li>
-            </ol>
-          </article>
+    <!-- #cloud 백업/동기화 모달 -->
+    <dialog id="cloud-dialog" class="import-dialog" aria-labelledby="cloud-dialog-title">
+      <div class="import-modal-head">
+        <div>
+          <p class="eyebrow">PERSONAL CLOUD SYNC</p>
+          <h2 id="cloud-dialog-title">본인 클라우드 백업 &amp; 동기화</h2>
+        </div>
+        <button id="cloud-dialog-close" class="close-pill-btn" type="button" aria-label="클라우드 백업 창 닫기">×</button>
+      </div>
+
+      <div class="cloud-summary-strip">
+        <span id="cloud-local-summary">로컬 데이터 확인 중...</span>
+        <label class="checkbox-label">
+          <input id="cloud-merge-toggle" type="checkbox" checked />
+          <span>불러올 때 기존 기록과 병합</span>
+        </label>
+      </div>
+
+      <div class="import-tabs" role="tablist" aria-label="클라우드 저장소 선택">
+        <button class="cloud-tab import-tab" type="button" role="tab" aria-selected="true" data-cloud-tab="github">
+          GitHub 비공개 Gist <span class="badge-rec">추천</span>
+        </button>
+        <button class="cloud-tab import-tab" type="button" role="tab" aria-selected="false" data-cloud-tab="gdrive">Google Drive</button>
+        <button class="cloud-tab import-tab" type="button" role="tab" aria-selected="false" data-cloud-tab="localfile">클라우드 폴더 · 파일</button>
+      </div>
+
+      <div class="cloud-panel import-panel" data-cloud-panel="github">
+        <div class="cloud-card">
+          <div class="cloud-card-head">
+            <div>
+              <h3>내 GitHub 비공개(Secret) Gist에 저장</h3>
+              <p>기원 기록, 보유 캐릭터(돌파), 내 명단을 본인 계정의 비공개 Gist 파일(<code>teyvat-station-backup.json</code>)에 저장합니다.</p>
+            </div>
+            <a class="cream-pill-btn compact-pill" href="https://github.com/settings/tokens/new?scopes=gist&description=Teyvat%20Station%20Cloud%20Backup" target="_blank" rel="noreferrer">토큰 발급 ↗</a>
+          </div>
+          <div class="cloud-form-grid">
+            <label class="cloud-field">
+              <span>GitHub Personal Access Token (<code>gist</code> 권한)</span>
+              <div class="token-input-row">
+                <input id="gh-token" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_... 또는 github_pat_..." />
+                <button id="gh-token-toggle" class="cream-pill-btn compact-pill" type="button">보기</button>
+              </div>
+            </label>
+            <label class="cloud-field">
+              <span>Gist ID (비워두면 자동 생성 및 탐색)</span>
+              <input id="gh-gist-id" type="text" autocomplete="off" spellcheck="false" placeholder="자동 생성됨 (예: a1b2c3d4...)" />
+            </label>
+          </div>
+          <div class="cloud-options-col">
+            <label class="checkbox-label">
+              <input id="gh-remember-token" type="checkbox" checked />
+              <span>이 브라우저에 GitHub 토큰 및 Gist ID 기억하기</span>
+            </label>
+            <label class="checkbox-label">
+              <input id="gh-auto-sync" type="checkbox" />
+              <span>기원 기록·보유 캐릭터 변경 시 자동으로 GitHub 클라우드 업데이트</span>
+            </label>
+          </div>
+          <div class="import-action-row">
+            <button id="gh-save-btn" class="navy-pill-btn" type="button">☁ GitHub 클라우드에 저장</button>
+            <button id="gh-load-btn" class="cream-pill-btn" type="button">↓ GitHub 클라우드에서 불러오기</button>
+            <button id="gh-disconnect-btn" class="cream-pill-btn danger-pill compact-pill" type="button">토큰 지우기</button>
+          </div>
+          <p id="gh-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="cloud-panel import-panel" data-cloud-panel="gdrive" hidden>
+        <div class="cloud-card">
+          <h3>내 Google Drive (<code>drive.file</code>)에 직접 저장</h3>
+          <p>본인의 Google Cloud OAuth Client ID를 입력하면 내 Google Drive에 <code>teyvat-station-backup.json</code> 파일을 직접 저장·복원할 수 있습니다.</p>
+          <label class="cloud-field">
+            <span>Google OAuth 2.0 Client ID</span>
+            <input id="gd-client-id" type="text" autocomplete="off" spellcheck="false" placeholder="예: 1234567890-abcdefg.apps.googleusercontent.com" />
+          </label>
+          <details class="advanced-options">
+            <summary>Google Client ID 발급 방법 보기 (1회 설정)</summary>
+            <div class="paste-box-inner">
+              <ol class="cloud-guide-list">
+                <li><a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noreferrer">Google Cloud Console</a>에서 <strong>Google Drive API</strong>를 사용 설정합니다.</li>
+                <li><strong>OAuth 클라이언트 ID (웹 애플리케이션)</strong>를 만들고 승인된 원본에 <code id="gd-current-origin"></code>을 추가하세요.</li>
+              </ol>
+            </div>
+          </details>
+          <div class="import-action-row">
+            <button id="gd-connect-btn" class="cream-pill-btn" type="button">Google 계정 연결</button>
+            <button id="gd-save-btn" class="navy-pill-btn" type="button" disabled>☁ Google Drive에 저장</button>
+            <button id="gd-load-btn" class="cream-pill-btn" type="button" disabled>↓ Google Drive에서 불러오기</button>
+          </div>
+          <p id="gd-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="cloud-panel import-panel" data-cloud-panel="localfile" hidden>
+        <div class="cloud-card">
+          <h3>OneDrive · Google Drive 폴더 · 로컬 통합 백업</h3>
+          <p>기원 기록 + 계정 보유 캐릭터 + 내 명단을 하나의 파일(<code>teyvat-station-backup.json</code>)로 묶어 클라우드 동기화 폴더에 저장하거나 복원합니다.</p>
+          <div class="import-action-row">
+            <button id="cloud-file-save-btn" class="navy-pill-btn" type="button">📁 클라우드 폴더에 백업 저장</button>
+            <label class="cream-pill-btn file-btn-label">
+              ↑ 통합 백업 파일 불러오기
+              <input id="cloud-file-load-input" type="file" accept=".json,application/json" />
+            </label>
+          </div>
+          <p id="cloud-file-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
         </div>
       </div>
     </dialog>
 
     <dialog id="character-dialog" class="character-dialog" aria-label="캐릭터 상세 정보">
-      <button id="dialog-close" class="dialog-close" type="button" aria-label="닫기">×</button>
+      <button id="dialog-close" class="close-pill-btn dialog-close" type="button" aria-label="닫기">×</button>
       <div id="dialog-content"></div>
     </dialog>
   </body>

@@ -43,12 +43,16 @@ const YATTA_REGIONS = {
 const FAVORITES_KEY = "teyvat-archive-favorites";
 const WISHES_STORAGE_KEY = "teyvat-station-wishes-v1";
 const OWNED_STORAGE_KEY = "teyvat-station-owned-v1";
-const PAGE_SIZE = 50;
+const CLOUD_STORAGE_KEY = "teyvat-station-cloud-v1";
+const CLOUD_BACKUP_FILENAME = "teyvat-station-backup.json";
+const PAGE_SIZE = 10;
 
 const WISH_POOLS = {
   "301": {
     label: "캐릭터 이벤트 기원",
-    sub: "한정 5★ 캐릭터 (제1·제2 이벤트 통합)",
+    shortLabel: "캐릭터 이벤트",
+    sub: "캐릭터 이벤트 기원",
+    bannerImage: "./assets/banner-char.png",
     hardPity: 90,
     softPity: 74,
     costPerPull: 160,
@@ -56,7 +60,9 @@ const WISH_POOLS = {
   },
   "302": {
     label: "무기 이벤트 기원",
-    sub: "신의 주조 · 5★ 무기",
+    shortLabel: "무기 이벤트",
+    sub: "신의 주조",
+    bannerImage: "./assets/banner-weapon.png",
     hardPity: 80,
     softPity: 63,
     costPerPull: 160,
@@ -64,7 +70,9 @@ const WISH_POOLS = {
   },
   "200": {
     label: "상시 기원",
-    sub: "여정의 시작 · 상시 5★",
+    shortLabel: "상시 기원",
+    sub: "세상 여행",
+    bannerImage: "./assets/banner-standard.png",
     hardPity: 90,
     softPity: 74,
     costPerPull: 160,
@@ -72,7 +80,9 @@ const WISH_POOLS = {
   },
   "500": {
     label: "묶음 기원",
-    sub: "지정 픽업 묶음 기원",
+    shortLabel: "묶음 기원",
+    sub: "아득한 바람의 시",
+    bannerImage: "./assets/banner-chronicled.png",
     hardPity: 90,
     softPity: 74,
     costPerPull: 160,
@@ -80,7 +90,9 @@ const WISH_POOLS = {
   },
   "100": {
     label: "초보자 기원",
-    sub: "초행자의 추천 (20회 한정)",
+    shortLabel: "초보자 기원",
+    sub: "초행자의 추천",
+    bannerImage: "./assets/banner-standard.png",
     hardPity: 20,
     softPity: 10,
     costPerPull: 128,
@@ -95,10 +107,19 @@ const STANDARD_5STAR_NAMES = new Set([
 
 const WISH_API_HOSTS = {
   "hk4e-api-os.hoyoverse.com": "https://public-operation-hk4e-sg.hoyoverse.com/",
+  "hk4e-api-os.mihoyo.com": "https://public-operation-hk4e-sg.hoyoverse.com/",
   "public-operation-hk4e-sg.hoyoverse.com": "https://public-operation-hk4e-sg.hoyoverse.com/",
   "hk4e-api.mihoyo.com": "https://public-operation-hk4e.mihoyo.com/",
   "public-operation-hk4e.mihoyo.com": "https://public-operation-hk4e.mihoyo.com/"
 };
+
+const WISH_WEBVIEW_HOSTS = new Set([
+  "gs.hoyoverse.com",
+  "webstatic-sea.hoyoverse.com",
+  "webstatic.hoyoverse.com",
+  "webstatic.mihoyo.com",
+  "webstatic-sea.mihoyo.com"
+]);
 
 const WISH_API_QUERY_KEYS = [
   "authkey", "authkey_ver", "sign_type", "auth_appid", "game_biz", "region",
@@ -141,13 +162,39 @@ const ownedEmptyState = document.querySelector("#owned-empty-state");
 const ownedGotoImportBtn = document.querySelector("#owned-goto-import-btn");
 const ownedShowAllBtn = document.querySelector("#owned-show-all-btn");
 
+// DOM references — Cloud Backup Modal
+const openCloudBtn = document.querySelector("#open-cloud-btn");
+const cloudDialog = document.querySelector("#cloud-dialog");
+const cloudDialogClose = document.querySelector("#cloud-dialog-close");
+const cloudLocalSummary = document.querySelector("#cloud-local-summary");
+const cloudMergeToggle = document.querySelector("#cloud-merge-toggle");
+const ghTokenInput = document.querySelector("#gh-token");
+const ghTokenToggleBtn = document.querySelector("#gh-token-toggle");
+const ghGistIdInput = document.querySelector("#gh-gist-id");
+const ghRememberToken = document.querySelector("#gh-remember-token");
+const ghAutoSync = document.querySelector("#gh-auto-sync");
+const ghSaveBtn = document.querySelector("#gh-save-btn");
+const ghLoadBtn = document.querySelector("#gh-load-btn");
+const ghDisconnectBtn = document.querySelector("#gh-disconnect-btn");
+const ghFeedback = document.querySelector("#gh-feedback");
+const gdClientIdInput = document.querySelector("#gd-client-id");
+const gdCurrentOrigin = document.querySelector("#gd-current-origin");
+const gdConnectBtn = document.querySelector("#gd-connect-btn");
+const gdSaveBtn = document.querySelector("#gd-save-btn");
+const gdLoadBtn = document.querySelector("#gd-load-btn");
+const gdFeedback = document.querySelector("#gd-feedback");
+const cloudFileSaveBtn = document.querySelector("#cloud-file-save-btn");
+const cloudFileLoadInput = document.querySelector("#cloud-file-load-input");
+const cloudFileFeedback = document.querySelector("#cloud-file-feedback");
+
 // DOM references — Wish Tracker & #import Modal
 const importDialog = document.querySelector("#import-dialog");
 const importDialogClose = document.querySelector("#import-dialog-close");
-const headerImportBtn = document.querySelector("#header-import-btn");
+const topbarResetBtn = document.querySelector("#topbar-reset-btn");
 const openImportBtn = document.querySelector("#open-import-btn");
 const emptyImportBtn = document.querySelector("#empty-import-btn");
 const fileOriginNotice = document.querySelector("#file-origin-notice");
+const httpsCorsNotice = document.querySelector("#https-cors-notice");
 const localServerBox = document.querySelector("#local-server-box");
 const autoExtractImportBtn = document.querySelector("#auto-extract-import-btn");
 
@@ -156,17 +203,18 @@ const wishUidBadge = document.querySelector("#wish-uid-badge");
 const wishAccountSelectWrap = document.querySelector("#wish-account-select-wrap");
 const wishAccountSelect = document.querySelector("#wish-account-select");
 const wishLastUpdated = document.querySelector("#wish-last-updated");
+const wishStatusCaption = document.querySelector("#wish-status-caption");
 const wishFeedback = document.querySelector("#wish-feedback");
 const wishEmptyState = document.querySelector("#wish-empty-state");
 const wishContent = document.querySelector("#wish-content");
 const exportUigfBtn = document.querySelector("#export-uigf-btn");
 const clearWishesBtn = document.querySelector("#clear-wishes");
-const loadSampleWishesBtn = document.querySelector("#load-sample-wishes");
-const emptySampleBtn = document.querySelector("#empty-sample-btn");
+const footerSep = document.querySelector("#footer-sep");
 
 const wishPoolSummary = document.querySelector("#wish-pool-summary");
 const wishPityDist = document.querySelector("#wish-pity-dist");
-const wishLatestSummary = document.querySelector("#wish-latest-summary");
+const wishDistAvg = document.querySelector("#wish-dist-avg");
+const wishDistPeak = document.querySelector("#wish-dist-peak");
 const wishPoolFilter = document.querySelector("#wish-pool-filter");
 const wishTypeFilter = document.querySelector("#wish-type-filter");
 const wishSearch = document.querySelector("#wish-search");
@@ -188,6 +236,16 @@ const copyWishPowerShellButton = document.querySelector("#copy-wish-powershell")
 const powerShellCopyFeedback = document.querySelector("#powershell-copy-feedback");
 
 const wishUrl = document.querySelector("#wish-url");
+const wishUrlSharedBox = document.querySelector("#wish-url-shared-box");
+const wishProxyUrlInput = document.querySelector("#wish-proxy-url");
+const corsProxyDetails = document.querySelector("#cors-proxy-details");
+const cfWorkerCode = document.querySelector("#cf-worker-code");
+const copyCfWorkerBtn = document.querySelector("#copy-cf-worker");
+const cfWorkerFeedback = document.querySelector("#cf-worker-feedback");
+const macWishCommand = document.querySelector("#mac-wish-command");
+const copyMacCommandBtn = document.querySelector("#copy-mac-command");
+const macCopyFeedback = document.querySelector("#mac-copy-feedback");
+const importGotoCloudBtn = document.querySelector("#import-goto-cloud-btn");
 const wishMergeToggle = document.querySelector("#wish-merge-toggle");
 const importWishUrlButton = document.querySelector("#import-wish-url");
 const cancelWishUrlButton = document.querySelector("#cancel-wish-url");
@@ -196,10 +254,6 @@ const wishImportProgress = document.querySelector("#wish-import-progress");
 const wishProgressLabel = document.querySelector("#wish-progress-label");
 const wishProgressCount = document.querySelector("#wish-progress-count");
 const wishProgressBar = document.querySelector("#wish-progress-bar");
-
-const wishDirectUrl = document.querySelector("#wish-direct-url");
-const importDirectUrlBtn = document.querySelector("#import-direct-url-btn");
-const wishDirectUrlFeedback = document.querySelector("#wish-direct-url-feedback");
 
 const wishDropzone = document.querySelector("#wish-dropzone");
 const wishFile = document.querySelector("#wish-file");
@@ -216,6 +270,9 @@ let showFavoritesOnly = false;
 
 let wishStore = loadWishStore();
 let ownedStore = loadOwnedStore();
+let cloudSettings = loadCloudSettings();
+let gdAccessToken = "";
+let autoCloudSyncTimer = null;
 let ownedViewMode = "owned";
 let ownedRankFilter = "";
 let enAvatarKeyMap = null;
@@ -238,6 +295,7 @@ function loadFavorites() {
 function saveFavorites() {
   try {
     localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favorites]));
+    scheduleAutoCloudSync();
   } catch (error) {
     console.error("명단 저장 실패", error);
   }
@@ -251,6 +309,13 @@ function loadWishStore() {
     if (!parsed || typeof parsed !== "object" || !parsed.accounts) {
       return { activeUid: "", accounts: {} };
     }
+    if (parsed.accounts.sample) {
+      delete parsed.accounts.sample;
+      if (parsed.activeUid === "sample") {
+        parsed.activeUid = Object.keys(parsed.accounts)[0] || "";
+      }
+      localStorage.setItem(WISHES_STORAGE_KEY, JSON.stringify(parsed));
+    }
     return parsed;
   } catch {
     return { activeUid: "", accounts: {} };
@@ -260,6 +325,7 @@ function loadWishStore() {
 function saveWishStore() {
   try {
     localStorage.setItem(WISHES_STORAGE_KEY, JSON.stringify(wishStore));
+    scheduleAutoCloudSync();
   } catch (error) {
     console.error("기원 기록 로컬 저장 실패", error);
     setWishFeedback("브라우저 저장 공간이 부족하여 일부 기록을 저장하지 못했습니다.", "error");
@@ -280,8 +346,43 @@ function loadOwnedStore() {
 function saveOwnedStore() {
   try {
     localStorage.setItem(OWNED_STORAGE_KEY, JSON.stringify(ownedStore));
+    scheduleAutoCloudSync();
   } catch (error) {
     console.error("보유 캐릭터 저장 실패", error);
+  }
+}
+
+function loadCloudSettings() {
+  try {
+    const raw = localStorage.getItem(CLOUD_STORAGE_KEY);
+    if (!raw) return { ghToken: "", ghGistId: "", ghAutoSync: false, gdClientId: "", wishProxyUrl: "", lastSyncAt: "" };
+    const parsed = JSON.parse(raw);
+    return {
+      ghToken: String(parsed?.ghToken || ""),
+      ghGistId: String(parsed?.ghGistId || ""),
+      ghAutoSync: Boolean(parsed?.ghAutoSync),
+      gdClientId: String(parsed?.gdClientId || ""),
+      wishProxyUrl: String(parsed?.wishProxyUrl || ""),
+      lastSyncAt: String(parsed?.lastSyncAt || "")
+    };
+  } catch {
+    return { ghToken: "", ghGistId: "", ghAutoSync: false, gdClientId: "", wishProxyUrl: "", lastSyncAt: "" };
+  }
+}
+
+function saveCloudSettings() {
+  try {
+    const toStore = {
+      ghToken: ghRememberToken?.checked ? cloudSettings.ghToken : "",
+      ghGistId: cloudSettings.ghGistId,
+      ghAutoSync: cloudSettings.ghAutoSync,
+      gdClientId: cloudSettings.gdClientId,
+      wishProxyUrl: cloudSettings.wishProxyUrl,
+      lastSyncAt: cloudSettings.lastSyncAt
+    };
+    localStorage.setItem(CLOUD_STORAGE_KEY, JSON.stringify(toStore));
+  } catch {
+    // Ignore storage error for optional settings
   }
 }
 
@@ -898,11 +999,15 @@ function analyzeWishRecords(rawItems) {
   const fivePitiesAll = [];
   const fourPitiesAll = [];
   const buckets = [
-    { key: "1-30", label: "1 ~ 30회 (조기)", count: 0, tone: "early" },
-    { key: "31-60", label: "31 ~ 60회", count: 0, tone: "mid" },
-    { key: "61-73", label: "61 ~ 73회", count: 0, tone: "mid" },
-    { key: "74-80", label: "74 ~ 80회 (반천장)", count: 0, tone: "mid" },
-    { key: "81+", label: "81 ~ 90회 (하드)", count: 0, tone: "late" }
+    { label: "10", rangeLabel: "1–10회", min: 1, max: 10, count: 0 },
+    { label: "20", rangeLabel: "11–20회", min: 11, max: 20, count: 0 },
+    { label: "30", rangeLabel: "21–30회", min: 21, max: 30, count: 0 },
+    { label: "40", rangeLabel: "31–40회", min: 31, max: 40, count: 0 },
+    { label: "50", rangeLabel: "41–50회", min: 41, max: 50, count: 0 },
+    { label: "60", rangeLabel: "51–60회", min: 51, max: 60, count: 0 },
+    { label: "70", rangeLabel: "61–70회", min: 61, max: 70, count: 0 },
+    { label: "80", rangeLabel: "71–80회", min: 71, max: 80, count: 0 },
+    { label: "90", rangeLabel: "81–90회", min: 81, max: 90, count: 0 }
   ];
 
   chronological.forEach((record) => {
@@ -938,11 +1043,8 @@ function analyzeWishRecords(rawItems) {
       totalFive += 1;
       fivePitiesAll.push(record.pity5);
 
-      if (record.pity5 <= 30) buckets[0].count += 1;
-      else if (record.pity5 <= 60) buckets[1].count += 1;
-      else if (record.pity5 <= 73) buckets[2].count += 1;
-      else if (record.pity5 <= 80) buckets[3].count += 1;
-      else buckets[4].count += 1;
+      const bIdx = Math.min(8, Math.max(0, Math.floor((record.pity5 - 1) / 10)));
+      buckets[bIdx].count += 1;
 
       if (poolKey === "301") {
         if (isStandard5Star(record.name)) {
@@ -986,11 +1088,12 @@ function analyzeWishRecords(rawItems) {
 
   const charPool = poolStateMap.get("301");
   const fiftyTotal = fiftyWins + fiftyLosses;
-  const winRate = fiftyTotal ? `${((fiftyWins / fiftyTotal) * 100).toFixed(1)}%` : "—";
+  const winRate = fiftyTotal ? ((fiftyWins / fiftyTotal) * 100).toFixed(1) : "—";
 
   return {
     records: chronological.reverse(),
     poolStats,
+    poolStateMap,
     buckets,
     global: {
       totalPulls: chronological.length,
@@ -1072,6 +1175,8 @@ function renderActiveAccountWishes() {
     wishContent.hidden = true;
     exportUigfBtn.hidden = true;
     clearWishesBtn.hidden = true;
+    if (footerSep) footerSep.hidden = true;
+    if (wishStatusCaption) wishStatusCaption.textContent = "가져온 기원 기록은 브라우저에만 안전하게 보관됩니다";
     return;
   }
 
@@ -1086,6 +1191,7 @@ function renderActiveAccountWishes() {
     wishContent.hidden = true;
     exportUigfBtn.hidden = true;
     clearWishesBtn.hidden = true;
+    if (footerSep) footerSep.hidden = true;
     return;
   }
 
@@ -1094,6 +1200,13 @@ function renderActiveAccountWishes() {
   wishContent.hidden = false;
   exportUigfBtn.hidden = false;
   clearWishesBtn.hidden = false;
+  if (footerSep) footerSep.hidden = false;
+
+  if (wishStatusCaption) {
+    wishStatusCaption.textContent = account.uid === "default"
+      ? "브라우저 로컬 저장소에 안전하게 보관 중"
+      : `UID ${account.uid} · 브라우저 로컬 저장소에 안전하게 보관 중`;
+  }
 
   // Profile bar
   wishProfileBar.hidden = false;
@@ -1108,9 +1221,7 @@ function renderActiveAccountWishes() {
     wishAccountSelect.replaceChildren(
       ...accountKeys.map((uid) => {
         const count = wishStore.accounts[uid]?.items?.length || 0;
-        const label = uid === "sample"
-          ? `샘플 데이터 (${count}개)`
-          : `${uid === "default" ? "기본 계정" : `UID ${uid}`} (${count}개)`;
+        const label = `${uid === "default" ? "기본 계정" : `UID ${uid}`} (${count}개)`;
         return new Option(label, uid);
       })
     );
@@ -1119,26 +1230,27 @@ function renderActiveAccountWishes() {
     wishAccountSelectWrap.hidden = true;
   }
 
-  // Global KPIs
+  // Global KPIs (Figma 4:6)
   const g = currentAnalysis.global;
-  document.querySelector("#wish-total-pulls").textContent = `${formatNumber(g.totalPulls)}회`;
-  document.querySelector("#wish-total-primogems").textContent = `소모 원석 ${formatNumber(g.totalPrimogems)}개 (인연 ${formatNumber(g.totalPulls)}개)`;
-  document.querySelector("#wish-five").textContent = `${formatNumber(g.totalFive)}개`;
+  document.querySelector("#wish-total-pulls").textContent = formatNumber(g.totalPulls);
+  document.querySelector("#wish-total-primogems").textContent = `소모 원석 ${formatNumber(g.totalPrimogems)}개`;
+  document.querySelector("#wish-five").textContent = formatNumber(g.totalFive);
   document.querySelector("#wish-five-meta").textContent = `획득률 ${g.fiveRate}% · 평균 ${g.avgFivePity}회`;
-  document.querySelector("#wish-four").textContent = `${formatNumber(g.totalFour)}개`;
+  document.querySelector("#wish-four").textContent = formatNumber(g.totalFour);
   document.querySelector("#wish-four-meta").textContent = `획득률 ${g.fourRate}% · 평균 ${g.avgFourPity}회`;
   document.querySelector("#wish-winrate").textContent = g.winRate;
-  document.querySelector("#wish-guarantee-status").textContent = g.fiftyWins + g.fiftyLosses > 0
-    ? `${g.fiftyWins}승 ${g.fiftyLosses}패 · 다음 5성: ${g.charGuaranteed ? "확정 천장!" : "50/50"}`
+  const winrateUnit = document.querySelector("#wish-winrate-unit");
+  if (winrateUnit) winrateUnit.hidden = g.winRate === "—";
+  const fiftyTotal = g.fiftyWins + g.fiftyLosses;
+  document.querySelector("#wish-guarantee-status").textContent = fiftyTotal > 0
+    ? `${fiftyTotal}번 중 ${g.fiftyWins}번 픽업 획득${g.charGuaranteed ? " · 다음 확정" : ""}`
     : "캐릭터 이벤트 5성 기록 없음";
-
-  wishLatestSummary.textContent = `마지막 기록: ${g.latestTime}`;
 
   // Update pool filter options
   const prevPool = wishPoolFilter.value;
   wishPoolFilter.replaceChildren(new Option("모든 기원", ""));
   currentAnalysis.poolStats.forEach((ps) => {
-    wishPoolFilter.add(new Option(`${ps.meta.label} (${ps.totalPulls})`, ps.poolKey));
+    wishPoolFilter.add(new Option(`${ps.meta.shortLabel || ps.meta.label} (${ps.totalPulls})`, ps.poolKey));
   });
   if ([...wishPoolFilter.options].some((o) => o.value === prevPool)) {
     wishPoolFilter.value = prevPool;
@@ -1153,114 +1265,79 @@ function renderActiveAccountWishes() {
 function renderBannerCards() {
   if (!currentAnalysis) return;
   const activePoolFilter = wishPoolFilter.value;
+  const coreKeys = ["301", "302", "200", "500"];
+  const extraKeys = currentAnalysis.poolStats.map((p) => p.poolKey).filter((k) => !coreKeys.includes(k));
+  const displayKeys = [...coreKeys, ...extraKeys];
 
   wishPoolSummary.replaceChildren(
-    ...currentAnalysis.poolStats.map((ps) => {
+    ...displayKeys.map((poolKey) => {
+      const meta = getPoolMeta(poolKey);
+      const ps = currentAnalysis.poolStateMap.get(poolKey) || {
+        poolKey,
+        meta,
+        totalPulls: 0,
+        currentPity5: 0,
+        currentPity4: 0,
+        fiveStars: [],
+        fourCount: 0,
+        guaranteed: false
+      };
+
       const card = document.createElement("article");
-      card.className = `banner-card${activePoolFilter === ps.poolKey ? " active-filter" : ""}`;
+      card.className = `banner-card${activePoolFilter === poolKey ? " active-filter" : ""}`;
       card.tabIndex = 0;
       card.setAttribute("role", "button");
-      card.setAttribute("aria-label", `${ps.meta.label} 필터 전환`);
+      card.setAttribute("aria-label", `${meta.shortLabel || meta.label} 필터 전환`);
 
-      // Header
-      const head = detailElement("div", "banner-card-head");
-      const titleWrap = document.createElement("div");
-      titleWrap.append(
-        detailElement("h3", "", ps.meta.label),
-        detailElement("p", "banner-sub", `${formatNumber(ps.totalPulls)}회 · 원석 ${formatNumber(ps.totalPulls * ps.meta.costPerPull)}개`)
+      // Visual header (Figma 4:74)
+      const visual = detailElement("div", `banner-visual theme-${poolKey}`);
+      if (meta.bannerImage) {
+        const img = document.createElement("img");
+        img.src = meta.bannerImage;
+        img.alt = "";
+        img.className = "banner-visual-img";
+        visual.append(img);
+      }
+      const vText = detailElement("div", "banner-visual-text");
+      vText.append(
+        detailElement("h3", "", meta.shortLabel || meta.label),
+        detailElement("p", "", meta.sub)
+      );
+      const stars = detailElement("span", "banner-stars", "✦ ✦ ✦ ✦ ✦");
+      visual.append(vText, stars);
+
+      // Pity body (Figma 4:79)
+      const body = detailElement("div", "banner-body");
+      const pityRow = detailElement("div", "banner-pity-row");
+      const statusText = poolKey === "301"
+        ? (ps.guaranteed ? "확정 픽업" : "50/50 반천장")
+        : "현재 천장";
+      pityRow.append(
+        detailElement("strong", "banner-pity-num", String(ps.currentPity5)),
+        detailElement("span", "banner-pity-cap", `/ ${meta.hardPity}`),
+        detailElement("span", `banner-pity-status${poolKey === "301" && ps.guaranteed ? " guaranteed" : ""}`, statusText)
       );
 
-      const badges = detailElement("div", "banner-badges");
-      if (ps.poolKey === "301") {
-        const pill = detailElement(
-          "span",
-          `status-pill ${ps.guaranteed ? "guaranteed" : "fifty-fifty"}`,
-          ps.guaranteed ? "다음 5★ 확정" : "50/50 반천장"
-        );
-        badges.append(pill);
-      } else {
-        badges.append(detailElement("span", "status-pill", `${ps.meta.hardPity}천장`));
-      }
-      head.append(titleWrap, badges);
+      const pct5 = Math.min(100, (ps.currentPity5 / meta.hardPity) * 100);
+      const gaugeTrack = detailElement("div", "banner-gauge-track");
+      const gaugeFill = detailElement("div", `banner-gauge-fill theme-${poolKey}`);
+      gaugeFill.style.width = `${pct5}%`;
+      gaugeTrack.append(gaugeFill);
 
-      // Pity Meters (5★ and 4★)
-      const meters = detailElement("div", "pity-meters");
+      const remaining = Math.max(0, meta.hardPity - ps.currentPity5);
+      const remRow = detailElement("div", "banner-rem-row");
+      remRow.append(
+        detailElement("span", "", `5성까지 최대 ${remaining}회`),
+        detailElement("span", "view-link", poolKey === "301" || activePoolFilter === poolKey ? "기록 보기 ›" : "›")
+      );
 
-      const pct5 = Math.min(100, (ps.currentPity5 / ps.meta.hardPity) * 100);
-      const isSoft = ps.currentPity5 >= ps.meta.softPity;
-      const meter5 = detailElement("div", "pity-meter-row");
-      const label5 = detailElement("div", "pity-meter-label");
-      const left5 = document.createElement("span");
-      left5.textContent = "5★ 천장 스택";
-      if (isSoft) left5.append(detailElement("span", "soft-hint", "확률 상승 구간!"));
-      const right5 = detailElement("strong", "", `${ps.currentPity5} / ${ps.meta.hardPity}`);
-      label5.append(left5, right5);
-      const track5 = detailElement("div", "pity-bar-track");
-      const fill5 = detailElement("div", `pity-bar-fill ${pityProgressTier(ps.currentPity5, ps.meta.softPity, ps.meta.hardPity)}`);
-      fill5.style.width = `${pct5}%`;
-      track5.append(fill5);
-      meter5.append(label5, track5);
+      const totalRow = detailElement("p", "banner-total-row", `총 ${formatNumber(ps.totalPulls)}회 · 5성 ${ps.fiveStars.length}개`);
 
-      const pct4 = Math.min(100, (ps.currentPity4 / 10) * 100);
-      const meter4 = detailElement("div", "pity-meter-row");
-      const label4 = detailElement("div", "pity-meter-label");
-      label4.append(detailElement("span", "", "4★ 천장 스택"), detailElement("strong", "", `${ps.currentPity4} / 10`));
-      const track4 = detailElement("div", "pity-bar-track");
-      const fill4 = detailElement("div", "pity-bar-fill tier-four");
-      fill4.style.width = `${pct4}%`;
-      track4.append(fill4);
-      meter4.append(label4, track4);
+      body.append(pityRow, gaugeTrack, remRow, totalRow);
+      card.append(visual, body);
 
-      meters.append(meter5, meter4);
-
-      // Mini stats
-      const avg5 = ps.fiveStars.length
-        ? (ps.fiveStars.reduce((s, f) => s + f.pity, 0) / ps.fiveStars.length).toFixed(1)
-        : "—";
-      const statsRow = detailElement("div", "banner-stats-row");
-      statsRow.innerHTML = `
-        <span>5★ <strong>${ps.fiveStars.length}개</strong></span>
-        <span>평균 <strong>${avg5}회</strong></span>
-        <span>4★ <strong>${ps.fourCount}개</strong></span>
-      `;
-      if (ps.poolKey === "301" && ps.fiftyWins + ps.fiftyLosses > 0) {
-        const span = document.createElement("span");
-        span.innerHTML = `픽업 <strong>${ps.fiftyWins}승 ${ps.fiftyLosses}패</strong>`;
-        statsRow.append(span);
-      }
-
-      // 5★ History Chips (newest first)
-      const chips = detailElement("div", "five-star-chips");
-      if (ps.fiveStars.length === 0) {
-        chips.append(detailElement("span", "five-chips-empty", "아직 획득한 5성 기록이 없습니다."));
-      } else {
-        [...ps.fiveStars].reverse().forEach((f) => {
-          const tier = pityLuckTier(f.pity, ps.meta.hardPity);
-          const chip = detailElement("span", `five-chip luck-${tier}`);
-          chip.title = `${f.name} · ${f.pity}회째 (${f.time})`;
-          const avatarUrl = getWishAvatarUrl(f.name);
-          if (avatarUrl) {
-            const avatar = document.createElement("img");
-            avatar.src = avatarUrl;
-            avatar.alt = "";
-            avatar.className = "wish-inline-avatar";
-            avatar.loading = "lazy";
-            avatar.referrerPolicy = "no-referrer";
-            avatar.addEventListener("error", () => avatar.remove(), { once: true });
-            chip.append(avatar);
-          }
-          chip.append(detailElement("span", "", f.name));
-          chip.append(detailElement("span", "chip-pity", String(f.pity)));
-          if (f.winStatus === "win") chip.append(detailElement("span", "chip-tag win", "승리"));
-          else if (f.winStatus === "lose") chip.append(detailElement("span", "chip-tag lose", "픽뚫"));
-          else if (f.winStatus === "guaranteed") chip.append(detailElement("span", "chip-tag guar", "확정"));
-          chips.append(chip);
-        });
-      }
-
-      card.append(head, meters, statsRow, chips);
       const toggleFilter = () => {
-        wishPoolFilter.value = wishPoolFilter.value === ps.poolKey ? "" : ps.poolKey;
+        wishPoolFilter.value = wishPoolFilter.value === poolKey ? "" : poolKey;
         wishCurrentPage = 1;
         renderBannerCards();
         renderWishHistoryTable();
@@ -1282,20 +1359,35 @@ function renderPityDistribution() {
   const maxCount = Math.max(1, ...currentAnalysis.buckets.map((b) => b.count));
   const totalFives = currentAnalysis.global.totalFive;
 
+  wishDistAvg.textContent = currentAnalysis.global.avgFivePity === "—" ? "0.0" : currentAnalysis.global.avgFivePity;
+
+  let peakBucket = null;
+  currentAnalysis.buckets.forEach((b) => {
+    if (b.count > 0 && (!peakBucket || b.count >= peakBucket.count)) {
+      peakBucket = b;
+    }
+  });
+  wishDistPeak.textContent = peakBucket ? `최다 구간 ${peakBucket.rangeLabel}` : "데이터 없음";
+
   wishPityDist.replaceChildren(
     ...currentAnalysis.buckets.map((b) => {
-      const box = detailElement("div", "dist-bucket");
-      const top = detailElement("div", "dist-bucket-top");
-      const pct = totalFives ? Math.round((b.count / totalFives) * 100) : 0;
-      top.append(detailElement("span", "", b.label), detailElement("strong", "", `${b.count}개 (${pct}%)`));
-      const track = detailElement("div", "dist-track");
-      const fill = detailElement("div", `dist-fill ${b.tone}`);
-      fill.style.width = `${totalFives ? (b.count / maxCount) * 100 : 0}%`;
-      track.append(fill);
-      box.append(top, track);
-      return box;
+      const col = detailElement("div", "dist-col");
+      col.title = `${b.rangeLabel}: ${b.count}회`;
+      const track = detailElement("div", "dist-col-track");
+      const barHeight = totalFives === 0 || b.count === 0 ? 2 : Math.max(6, Math.round((b.count / maxCount) * 105));
+      const isPeak = Boolean(peakBucket && b === peakBucket && b.count > 0);
+      const bar = detailElement("div", `dist-col-bar${isPeak ? " peak" : ""}`);
+      bar.style.height = `${barHeight}px`;
+      track.append(bar);
+      col.append(track, detailElement("span", "dist-col-label", b.label));
+      return col;
     })
   );
+}
+
+function formatWishDateShort(timeStr) {
+  const datePart = String(timeStr || "").split(" ")[0];
+  return datePart ? datePart.replace(/-/g, ".") : "—";
 }
 
 function getFilteredWishRecords() {
@@ -1329,15 +1421,13 @@ function renderWishHistoryTable() {
   wishRows.replaceChildren(
     ...slice.map((record) => {
       const row = document.createElement("tr");
-      if (record.rank === 5) row.className = "row-five";
-      else if (record.rank === 4) row.className = "row-four";
-
       const meta = getPoolMeta(record.poolKey);
 
-      const idxTd = detailElement("td", "", String(record.pullIndex));
-      const rankTd = detailElement("td", `star-${record.rank}`, `${record.rank}★`);
+      const rankTd = detailElement("td", `stars-${record.rank}`, "★".repeat(record.rank));
 
       const nameTd = document.createElement("td");
+      if (record.rank === 5) nameTd.className = "name-5";
+      else if (record.rank === 4) nameTd.className = "name-4";
       const nameWrap = detailElement("span", "wish-name-cell");
       const avatarUrl = getWishAvatarUrl(record.name);
       if (avatarUrl) {
@@ -1351,33 +1441,27 @@ function renderWishHistoryTable() {
         nameWrap.append(avatar);
       }
       nameWrap.append(detailElement("span", "", record.name));
-      if (record.winStatus === "win") nameWrap.append(detailElement("span", "chip-tag win", "50/50 승리"));
+      if (record.winStatus === "win") nameWrap.append(detailElement("span", "chip-tag win", "승리"));
       else if (record.winStatus === "lose") nameWrap.append(detailElement("span", "chip-tag lose", "픽뚫"));
       else if (record.winStatus === "guaranteed") nameWrap.append(detailElement("span", "chip-tag guar", "확정"));
       nameTd.append(nameWrap);
 
       const typeTd = detailElement("td", "", record.itemType || "—");
-      const poolTd = detailElement("td", "", meta.label);
-      const timeTd = detailElement("td", "", record.time);
+      const poolTd = detailElement("td", "", meta.shortLabel || meta.label);
+      const timeTd = detailElement("td", "", formatWishDateShort(record.time));
+      timeTd.title = record.time;
 
-      const pityTd = document.createElement("td");
-      if (record.rank === 5) {
-        const tier = pityLuckTier(record.pity5, meta.hardPity);
-        pityTd.append(detailElement("span", `pity-pill ${tier}`, `${record.pity5} / ${meta.hardPity}`));
-      } else if (record.rank === 4) {
-        pityTd.append(detailElement("span", "pity-pill four", `${record.pity4} / 10`));
-      } else {
-        pityTd.textContent = "—";
-      }
+      const pityText = record.rank === 5 ? String(record.pity5) : record.rank === 4 ? String(record.pity4) : "—";
+      const pityTd = detailElement("td", "num-col", pityText);
 
-      row.append(idxTd, rankTd, nameTd, typeTd, poolTd, timeTd, pityTd);
+      row.append(rankTd, nameTd, typeTd, poolTd, timeTd, pityTd);
       return row;
     })
   );
 
   wishEmptyResults.hidden = filtered.length > 0;
   wishPagination.hidden = filtered.length <= PAGE_SIZE;
-  wishPageInfo.textContent = `${wishCurrentPage} / ${totalPages} 페이지 (총 ${formatNumber(filtered.length)}개)`;
+  wishPageInfo.textContent = `${wishCurrentPage}  /  ${totalPages}`;
   wishPrevPage.disabled = wishCurrentPage <= 1;
   wishNextPage.disabled = wishCurrentPage >= totalPages;
 }
@@ -1610,47 +1694,92 @@ async function copyTextFromTextarea(textarea, button, feedback, successMessage) 
   }
 }
 
-/* ---------------- Direct HoYoverse API Import ---------------- */
+/* ---------------- Direct HoYoverse API Import (All Devices) ---------------- */
 
-function buildWishApiRequest(rawUrl, gachaType, page, endId) {
+function extractWishUrlFromText(rawText) {
+  const cleaned = String(rawText || "").replace(/\\u0026/gi, "&");
+  const candidates = cleaned.match(/https?:\/\/[^\s"'<>()[\]{}]+/gi) || [];
+  const preferred = candidates.find((u) => /authkey=/i.test(u)) || candidates[0] || cleaned.trim();
+  const qIndex = preferred.indexOf("?");
+  if (qIndex === -1) return preferred;
+  const hashIndex = preferred.indexOf("#", qIndex);
+  const head = preferred.slice(0, qIndex + 1);
+  const queryPart = hashIndex === -1 ? preferred.slice(qIndex + 1) : preferred.slice(qIndex + 1, hashIndex);
+  const tail = hashIndex === -1 ? "" : preferred.slice(hashIndex);
+  // Preserve literal '+' characters in base64 authkeys when copied across mobile apps
+  return head + queryPart.replace(/\+/g, "%2B") + tail;
+}
+
+function resolveWishApiBase(sourceUrl) {
+  const host = sourceUrl.hostname.toLowerCase();
+  if (WISH_API_HOSTS[host]) {
+    if (!/^\/(?:event\/)?gacha_info\/api\/getGachaLog\/?$/.test(sourceUrl.pathname)) {
+      throw new Error("공식 기원 API 경로(/gacha_info/api/getGachaLog)가 아닙니다.");
+    }
+    return WISH_API_HOSTS[host];
+  }
+  if (WISH_WEBVIEW_HOSTS.has(host)) {
+    const gameBiz = (sourceUrl.searchParams.get("game_biz") || "").toLowerCase();
+    return gameBiz === "hk4e_cn" || host.endsWith(".mihoyo.com")
+      ? "https://public-operation-hk4e.mihoyo.com/"
+      : "https://public-operation-hk4e-sg.hoyoverse.com/";
+  }
+  throw new Error("HTTPS HoYoverse 공식 기원 API 또는 웹뷰 URL만 사용할 수 있습니다.");
+}
+
+function resolveCorsProxyUrl() {
+  const raw = (wishProxyUrlInput?.value || cloudSettings.wishProxyUrl || "").trim();
+  if (!raw) return "";
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error("입력한 CORS 프록시 URL 형식을 확인해 주세요.");
+  }
+  if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") {
+    throw new Error("CORS 프록시 URL은 HTTPS 또는 localhost 주소만 사용할 수 있습니다.");
+  }
+  return parsed.href;
+}
+
+function buildWishApiRequest(rawInput, gachaType, page, endId) {
+  const normalizedInput = extractWishUrlFromText(rawInput);
   let sourceUrl;
   try {
-    sourceUrl = new URL(rawUrl);
+    sourceUrl = new URL(normalizedInput);
   } catch {
     throw new Error("기원 기록 URL 형식을 확인해 주세요.");
   }
 
-  if (
-    sourceUrl.protocol !== "https:" ||
-    sourceUrl.username ||
-    sourceUrl.password ||
-    sourceUrl.port ||
-    !WISH_API_HOSTS[sourceUrl.hostname.toLowerCase()] ||
-    !/^\/(?:event\/)?gacha_info\/api\/getGachaLog\/?$/.test(sourceUrl.pathname)
-  ) {
+  if (sourceUrl.protocol !== "https:" || sourceUrl.username || sourceUrl.password || sourceUrl.port) {
     throw new Error("HTTPS HoYoverse 공식 기원 URL만 사용할 수 있습니다.");
   }
 
+  const apiBase = resolveWishApiBase(sourceUrl);
   const sourceParams = sourceUrl.searchParams;
-  if (
-    !sourceParams.get("authkey") ||
-    sourceParams.get("auth_appid") !== "webview_gacha" ||
-    !/^hk4e_[a-z0-9_]+$/i.test(sourceParams.get("game_biz") || "")
-  ) {
-    throw new Error("URL에 기원 인증 정보가 없습니다. 게임에서 기원 기록 화면을 다시 여세요.");
+  if (!sourceParams.get("authkey") || !/^hk4e_[a-z0-9_]+$/i.test(sourceParams.get("game_biz") || "")) {
+    throw new Error("URL에 기원 인증 정보(authkey, game_biz)가 없습니다. 게임에서 기원 기록 화면을 다시 여세요.");
   }
 
-  const requestUrl = new URL("gacha_info/api/getGachaLog", WISH_API_HOSTS[sourceUrl.hostname.toLowerCase()]);
+  const requestUrl = new URL("gacha_info/api/getGachaLog", apiBase);
   const requestParams = requestUrl.searchParams;
   WISH_API_QUERY_KEYS.forEach((key) => {
     const value = sourceParams.get(key);
     if (value) requestParams.set(key, value);
   });
+  if (!requestParams.has("auth_appid")) requestParams.set("auth_appid", "webview_gacha");
   requestParams.set("gacha_type", gachaType);
   requestParams.set("page", String(page));
   requestParams.set("size", "20");
   if (!requestParams.has("lang")) requestParams.set("lang", "ko-kr");
   if (endId) requestParams.set("end_id", endId);
+
+  const proxyUrl = resolveCorsProxyUrl();
+  if (proxyUrl) {
+    const proxied = new URL(proxyUrl);
+    proxied.searchParams.set("url", requestUrl.href);
+    return proxied;
+  }
   return requestUrl;
 }
 
@@ -1702,10 +1831,14 @@ async function fetchWishHistoryFromUrl(rawUrl, { onProgress, signal } = {}) {
           });
         } catch (err) {
           if (err?.name === "AbortError") throw err;
+          const isLocalhost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+          const hasProxy = Boolean((wishProxyUrlInput?.value || cloudSettings.wishProxyUrl || "").trim());
           throw new Error(
             window.location.protocol === "file:"
-              ? "file:// 환경에서 브라우저 CORS 제한으로 차단되었습니다. python -m http.server 로 열거나 'UIGF 파일 · JSON' 탭의 PowerShell 파일 저장 스크립트를 사용해 주세요."
-              : "HoYoverse 공식 API에 연결하지 못했습니다. 네트워크 상태 또는 브라우저 CORS/확장 프로그램을 확인해 주세요."
+              ? "file:// 환경에서 브라우저 CORS 제한으로 차단되었습니다. 실행하기.bat으로 열거나 'UIGF 파일 · 클라우드' 탭을 사용해 주세요."
+              : !isLocalhost && !hasProxy
+                ? "외부 웹 도메인에서는 HoYoverse가 직접 CORS를 차단합니다. 위 '개인 CORS 프록시 설정'에 Cloudflare Worker 주소를 입력하거나, PC에서 가져온 뒤 '☁ 클라우드 백업'으로 불러와 주세요."
+                : "HoYoverse 공식 API(또는 프록시)에 연결하지 못했습니다. URL/프록시 주소와 네트워크 상태를 확인해 주세요."
           );
         }
 
@@ -1773,7 +1906,6 @@ async function startUrlImport(rawUrl, feedbackEl, clearInputEl) {
 
   activeImportAbortController = new AbortController();
   importWishUrlButton.disabled = true;
-  importDirectUrlBtn.disabled = true;
   cancelWishUrlButton.hidden = false;
   wishImportProgress.hidden = false;
   wishProgressBar.style.width = "8%";
@@ -1817,7 +1949,6 @@ async function startUrlImport(rawUrl, feedbackEl, clearInputEl) {
   } finally {
     activeImportAbortController = null;
     importWishUrlButton.disabled = false;
-    importDirectUrlBtn.disabled = false;
     if (autoExtractImportBtn) autoExtractImportBtn.disabled = false;
     cancelWishUrlButton.hidden = true;
     setTimeout(() => {
@@ -1927,69 +2058,6 @@ function exportActiveUigf() {
   link.click();
   URL.revokeObjectURL(url);
   setWishFeedback("UIGF v4.1 JSON 파일로 내보냈습니다.", "success");
-}
-
-function loadSampleWishes() {
-  const sampleItems = [
-    // Character Event (301) — mixes early win, 50/50 loss, guarantee, and current pity 34
-    ...createSampleBatch("301", "2026-08-10 19:00:00", 54, "푸리나", "캐릭터", 5),
-    ...createSampleBatch("301", "2026-09-02 21:15:00", 23, "각청", "캐릭터", 5),
-    ...createSampleBatch("301", "2026-10-05 20:30:00", 78, "느비예트", "캐릭터", 5),
-    ...createSampleBatch("301", "2026-11-18 18:10:00", 67, "아를레키노", "캐릭터", 5),
-    ...createSampleBatch("301", "2026-12-01 22:00:00", 34, "베넷", "캐릭터", 4),
-    // Weapon Event (302)
-    ...createSampleBatch("302", "2026-10-06 20:45:00", 65, "고요한 빛의 호수", "무기", 5),
-    ...createSampleBatch("302", "2026-11-20 19:20:00", 28, "페보니우스 검", "무기", 4),
-    // Standard (200)
-    ...createSampleBatch("200", "2026-09-15 14:10:00", 76, "천공의 날개", "무기", 5),
-    ...createSampleBatch("200", "2026-11-25 15:00:00", 19, "행추", "캐릭터", 4)
-  ];
-
-  saveAndDisplayWishGroups([{ uid: "sample", list: sampleItems }], {
-    merge: false,
-    sourceLabel: "샘플 데이터"
-  });
-}
-
-function createSampleBatch(poolKey, endTimeStr, count, finalName, finalType, finalRank) {
-  const threePool = ["여명신검", "까마귀 깃활", "드래곤 슬레이어 영웅담", "탄궁", "비천어검"];
-  const fourChars = ["향릉", "베넷", "피슬", "행추", "설탕", "시노부"];
-  const fourWeaps = ["제례검", "페보니우스 비전", "용학살창", "절현"];
-  const baseMs = Date.parse(endTimeStr.replace(" ", "T"));
-  const items = [];
-
-  for (let i = 1; i <= count; i += 1) {
-    const t = new Date(baseMs - (count - i) * 60000);
-    const pad = (n) => String(n).padStart(2, "0");
-    const time = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())} ${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`;
-    const isFinal = i === count;
-    const isFour = !isFinal && i % 9 === 0;
-    const rank = isFinal ? finalRank : isFour ? 4 : 3;
-    let name;
-    let itemType;
-    if (isFinal) {
-      name = finalName;
-      itemType = finalType;
-    } else if (isFour) {
-      const useChar = i % 2 === 0;
-      name = useChar ? fourChars[i % fourChars.length] : fourWeaps[i % fourWeaps.length];
-      itemType = useChar ? "캐릭터" : "무기";
-    } else {
-      name = threePool[i % threePool.length];
-      itemType = "무기";
-    }
-    items.push({
-      id: `sample-${poolKey}-${baseMs}-${String(i).padStart(4, "0")}`,
-      uid: "sample",
-      gacha_type: poolKey,
-      uigf_gacha_type: poolKey,
-      time,
-      name,
-      item_type: itemType,
-      rank_type: String(rank)
-    });
-  }
-  return items;
 }
 
 function clearActiveWishHistory() {
@@ -2449,7 +2517,468 @@ async function lookupAccount(uid) {
   }
 }
 
-/* ---------------- Navigation, Hash Routing & Import Modal ---------------- */
+/* ---------------- Personal Cloud Backup & Sync ---------------- */
+
+function buildCloudBackupPayload() {
+  const realAccounts = {};
+  Object.entries(wishStore.accounts || {}).forEach(([uid, acc]) => {
+    if (uid !== "sample" && acc && Array.isArray(acc.items)) {
+      realAccounts[uid] = acc;
+    }
+  });
+  const activeUid = wishStore.activeUid && wishStore.activeUid !== "sample"
+    ? wishStore.activeUid
+    : Object.keys(realAccounts)[0] || "";
+
+  return {
+    app: "Teyvat Station",
+    backupVersion: 1,
+    exportedAt: new Date().toISOString(),
+    wishes: { activeUid, accounts: realAccounts },
+    owned: ownedStore,
+    favorites: [...favorites]
+  };
+}
+
+function applyCloudBackupPayload(payload, { merge = true } = {}) {
+  if (!payload || typeof payload !== "object") {
+    throw new Error("백업 JSON 형식이 올바르지 않습니다.");
+  }
+  const hasAny = payload.wishes || payload.owned || Array.isArray(payload.favorites);
+  if (!hasAny) {
+    throw new Error("기원 기록, 보유 캐릭터 또는 명단 데이터가 없는 파일입니다.");
+  }
+
+  if (merge) {
+    // Merge wishes
+    const incomingAccounts = payload.wishes?.accounts || {};
+    Object.entries(incomingAccounts).forEach(([uid, acc]) => {
+      if (uid === "sample" || !Array.isArray(acc?.items)) return;
+      const existing = wishStore.accounts[uid]?.items || [];
+      const merged = dedupeWishItems([...existing, ...acc.items]);
+      wishStore.accounts[uid] = {
+        uid,
+        updatedAt: acc.updatedAt || new Date().toISOString(),
+        items: merged
+      };
+    });
+    if (!wishStore.activeUid || wishStore.activeUid === "sample") {
+      wishStore.activeUid = payload.wishes?.activeUid || Object.keys(wishStore.accounts)[0] || "";
+    }
+
+    // Merge owned characters
+    const incomingOwned = payload.owned || {};
+    Object.entries(incomingOwned).forEach(([accountKey, roster]) => {
+      if (!roster || typeof roster !== "object") return;
+      const target = getOwnedRosterMap(accountKey);
+      Object.entries(roster).forEach(([charKey, entry]) => {
+        if (entry && typeof entry === "object") mergeOwnedCharacter(target, charKey, entry);
+      });
+    });
+
+    // Merge favorites
+    if (Array.isArray(payload.favorites)) {
+      payload.favorites.forEach((id) => {
+        if (typeof id === "string") favorites.add(id);
+      });
+    }
+  } else {
+    wishStore = payload.wishes?.accounts
+      ? { activeUid: payload.wishes.activeUid || "", accounts: payload.wishes.accounts }
+      : { activeUid: "", accounts: {} };
+    ownedStore = payload.owned && typeof payload.owned === "object" ? payload.owned : {};
+    favorites = new Set(Array.isArray(payload.favorites) ? payload.favorites.filter((id) => typeof id === "string") : []);
+  }
+
+  localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favorites]));
+  localStorage.setItem(WISHES_STORAGE_KEY, JSON.stringify(wishStore));
+  localStorage.setItem(OWNED_STORAGE_KEY, JSON.stringify(ownedStore));
+
+  renderActiveAccountWishes();
+  renderOwnedRoster();
+  render();
+  updateCloudLocalSummary();
+}
+
+function updateCloudLocalSummary() {
+  const wishCount = Object.entries(wishStore.accounts || {})
+    .filter(([uid]) => uid !== "sample")
+    .reduce((sum, [, acc]) => sum + (acc?.items?.length || 0), 0);
+  const ownedCount = Object.keys(getOwnedRosterMap()).length;
+  const syncNote = cloudSettings.lastSyncAt
+    ? ` · 마지막 동기화: ${new Date(cloudSettings.lastSyncAt).toLocaleString("ko-KR")}`
+    : "";
+  cloudLocalSummary.textContent = `로컬 현황: 기원 ${formatNumber(wishCount)}개 · 보유 ${ownedCount}명 · 명단 ${favorites.size}명${syncNote}`;
+}
+
+function setCloudFeedback(el, message, type = "") {
+  el.textContent = message;
+  el.className = type ? `wish-feedback compact-feedback ${type}` : "wish-feedback compact-feedback";
+}
+
+function syncCloudInputsFromState() {
+  ghTokenInput.value = cloudSettings.ghToken || "";
+  ghGistIdInput.value = cloudSettings.ghGistId || "";
+  ghAutoSync.checked = Boolean(cloudSettings.ghAutoSync);
+  gdClientIdInput.value = cloudSettings.gdClientId || "";
+  gdCurrentOrigin.textContent = window.location.origin === "null" ? "http://localhost:8765 (file:// 미지원)" : window.location.origin;
+  updateCloudLocalSummary();
+}
+
+async function githubGistRequest(path, token, { method = "GET", body } = {}) {
+  const headers = {
+    Accept: "application/vnd.github+json",
+    Authorization: `Bearer ${token}`
+  };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+
+  const res = await fetch(`https://api.github.com${path}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined
+  });
+  if (!res.ok) {
+    let detail = "";
+    try { detail = (await res.json())?.message || ""; } catch {}
+    if (res.status === 401) throw new Error("GitHub 토큰이 유효하지 않습니다. 토큰을 확인해 주세요.");
+    if (res.status === 403) throw new Error(`GitHub 권한 부족 또는 API 제한 (${detail || "403"}). gist 권한이 있는지 확인하세요.`);
+    if (res.status === 404) {
+      const err = new Error("해당 GitHub Gist를 찾지 못했습니다.");
+      err.status = 404;
+      throw err;
+    }
+    throw new Error(`GitHub API 오류 (HTTP ${res.status}): ${detail}`);
+  }
+  return res.json();
+}
+
+async function findExistingBackupGistId(token) {
+  const gists = await githubGistRequest("/gists?per_page=50", token);
+  const match = Array.isArray(gists)
+    ? gists.find((g) => g?.files && Boolean(g.files[CLOUD_BACKUP_FILENAME]))
+    : null;
+  return match?.id || "";
+}
+
+async function saveToGitHubGist({ silent = false } = {}) {
+  const token = (ghTokenInput.value || cloudSettings.ghToken || "").trim();
+  if (!token) {
+    if (!silent) setCloudFeedback(ghFeedback, "먼저 GitHub Personal Access Token을 입력해 주세요.", "error");
+    return;
+  }
+
+  cloudSettings.ghToken = token;
+  cloudSettings.ghAutoSync = ghAutoSync.checked;
+  let gistId = (ghGistIdInput.value || cloudSettings.ghGistId || "").trim();
+
+  if (!silent) {
+    ghSaveBtn.disabled = true;
+    ghLoadBtn.disabled = true;
+    setCloudFeedback(ghFeedback, "GitHub 비공개 Gist에 저장하는 중...", "");
+  }
+
+  try {
+    const payload = buildCloudBackupPayload();
+    const filesBody = {
+      description: "Teyvat Station - 원신 기원 & 보유 캐릭터 비공개 백업",
+      files: {
+        [CLOUD_BACKUP_FILENAME]: {
+          content: JSON.stringify(payload, null, 2)
+        }
+      }
+    };
+
+    if (!gistId) {
+      gistId = await findExistingBackupGistId(token);
+    }
+
+    let result;
+    if (gistId) {
+      try {
+        result = await githubGistRequest(`/gists/${encodeURIComponent(gistId)}`, token, {
+          method: "PATCH",
+          body: filesBody
+        });
+      } catch (err) {
+        if (err?.status === 404) {
+          result = await githubGistRequest("/gists", token, {
+            method: "POST",
+            body: { ...filesBody, public: false }
+          });
+        } else {
+          throw err;
+        }
+      }
+    } else {
+      result = await githubGistRequest("/gists", token, {
+        method: "POST",
+        body: { ...filesBody, public: false }
+      });
+    }
+
+    cloudSettings.ghGistId = result.id;
+    cloudSettings.lastSyncAt = new Date().toISOString();
+    ghGistIdInput.value = result.id;
+    saveCloudSettings();
+    updateCloudLocalSummary();
+
+    if (!silent) {
+      setCloudFeedback(ghFeedback, `비공개 Gist(${result.id})에 안전하게 저장했습니다!`, "success");
+    }
+  } catch (error) {
+    if (!silent) {
+      setCloudFeedback(ghFeedback, error instanceof Error ? error.message : "GitHub 클라우드 저장에 실패했습니다.", "error");
+    }
+  } finally {
+    ghSaveBtn.disabled = false;
+    ghLoadBtn.disabled = false;
+  }
+}
+
+async function loadFromGitHubGist() {
+  const token = ghTokenInput.value.trim();
+  if (!token) {
+    setCloudFeedback(ghFeedback, "먼저 GitHub Personal Access Token을 입력해 주세요.", "error");
+    return;
+  }
+
+  cloudSettings.ghToken = token;
+  let gistId = ghGistIdInput.value.trim();
+
+  ghSaveBtn.disabled = true;
+  ghLoadBtn.disabled = true;
+  setCloudFeedback(ghFeedback, "GitHub 클라우드에서 백업을 찾는 중...", "");
+
+  try {
+    if (!gistId) {
+      gistId = await findExistingBackupGistId(token);
+      if (!gistId) throw new Error("이 GitHub 계정에서 'teyvat-station-backup.json' 비공개 Gist를 찾지 못했습니다.");
+    }
+
+    const gist = await githubGistRequest(`/gists/${encodeURIComponent(gistId)}`, token);
+    const file = gist?.files?.[CLOUD_BACKUP_FILENAME];
+    if (!file) throw new Error("Gist 안에 백업 파일이 없습니다.");
+
+    let contentText = file.content || "";
+    if (file.truncated && file.raw_url) {
+      const rawRes = await fetch(file.raw_url);
+      if (!rawRes.ok) throw new Error("대용량 Gist 원문을 불러오지 못했습니다.");
+      contentText = await rawRes.text();
+    }
+
+    const parsed = JSON.parse(contentText);
+    applyCloudBackupPayload(parsed, { merge: cloudMergeToggle.checked });
+
+    cloudSettings.ghGistId = gist.id;
+    cloudSettings.lastSyncAt = new Date().toISOString();
+    ghGistIdInput.value = gist.id;
+    saveCloudSettings();
+    updateCloudLocalSummary();
+    setCloudFeedback(ghFeedback, `GitHub Gist(${gist.id})에서 데이터를 불러와 반영했습니다!`, "success");
+  } catch (error) {
+    setCloudFeedback(ghFeedback, error instanceof Error ? error.message : "GitHub 백업을 불러오지 못했습니다.", "error");
+  } finally {
+    ghSaveBtn.disabled = false;
+    ghLoadBtn.disabled = false;
+  }
+}
+
+function scheduleAutoCloudSync() {
+  if (!cloudSettings.ghAutoSync || !cloudSettings.ghToken) return;
+  clearTimeout(autoCloudSyncTimer);
+  autoCloudSyncTimer = setTimeout(() => {
+    saveToGitHubGist({ silent: true });
+  }, 1500);
+}
+
+/* Google Drive OAuth (drive.file) */
+let gsiScriptPromise = null;
+function loadGoogleIdentityScript() {
+  if (window.google?.accounts?.oauth2) return Promise.resolve();
+  if (gsiScriptPromise) return gsiScriptPromise;
+  gsiScriptPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error("Google 로그인 스크립트를 불러오지 못했습니다."));
+    document.head.append(script);
+  });
+  return gsiScriptPromise;
+}
+
+async function connectGoogleDrive() {
+  const clientId = gdClientIdInput.value.trim();
+  if (!clientId) {
+    setCloudFeedback(gdFeedback, "먼저 Google OAuth 2.0 Client ID를 입력해 주세요.", "error");
+    return;
+  }
+  if (window.location.protocol === "file:") {
+    setCloudFeedback(gdFeedback, "Google Drive OAuth는 file:// 에서 동작하지 않습니다. 실행하기.bat 또는 GitHub Pages에서 열어주세요.", "error");
+    return;
+  }
+
+  cloudSettings.gdClientId = clientId;
+  saveCloudSettings();
+  gdConnectBtn.disabled = true;
+  setCloudFeedback(gdFeedback, "Google 로그인 창을 준비하는 중...", "");
+
+  try {
+    await loadGoogleIdentityScript();
+    const tokenClient = window.google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: "https://www.googleapis.com/auth/drive.file",
+      callback: (response) => {
+        gdConnectBtn.disabled = false;
+        if (response?.error) {
+          setCloudFeedback(gdFeedback, `Google 인증 실패: ${response.error}`, "error");
+          return;
+        }
+        gdAccessToken = response.access_token;
+        gdSaveBtn.disabled = false;
+        gdLoadBtn.disabled = false;
+        setCloudFeedback(gdFeedback, "Google Drive에 연결되었습니다! 저장 또는 불러오기를 진행하세요.", "success");
+      }
+    });
+    tokenClient.requestAccessToken({ prompt: "consent" });
+  } catch (error) {
+    gdConnectBtn.disabled = false;
+    setCloudFeedback(gdFeedback, error instanceof Error ? error.message : "Google 연결에 실패했습니다.", "error");
+  }
+}
+
+async function findGoogleDriveBackupFileId() {
+  const q = encodeURIComponent(`name='${CLOUD_BACKUP_FILENAME}' and trashed=false`);
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`, {
+    headers: { Authorization: `Bearer ${gdAccessToken}` }
+  });
+  if (!res.ok) throw new Error(`Google Drive 목록 조회 실패 (HTTP ${res.status})`);
+  const data = await res.json();
+  return data?.files?.[0]?.id || "";
+}
+
+async function saveToGoogleDrive() {
+  if (!gdAccessToken) return;
+  gdSaveBtn.disabled = true;
+  gdLoadBtn.disabled = true;
+  setCloudFeedback(gdFeedback, "Google Drive에 저장하는 중...", "");
+
+  try {
+    const existingId = await findGoogleDriveBackupFileId();
+    const payload = buildCloudBackupPayload();
+    const boundary = "teyvat_station_boundary_" + Date.now();
+    const metadata = existingId
+      ? { name: CLOUD_BACKUP_FILENAME }
+      : { name: CLOUD_BACKUP_FILENAME, mimeType: "application/json" };
+    const multipartBody =
+      `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+      JSON.stringify(metadata) +
+      `\r\n--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+      JSON.stringify(payload, null, 2) +
+      `\r\n--${boundary}--`;
+
+    const endpoint = existingId
+      ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existingId)}?uploadType=multipart`
+      : "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart";
+
+    const res = await fetch(endpoint, {
+      method: existingId ? "PATCH" : "POST",
+      headers: {
+        Authorization: `Bearer ${gdAccessToken}`,
+        "Content-Type": `multipart/related; boundary=${boundary}`
+      },
+      body: multipartBody
+    });
+    if (!res.ok) throw new Error(`Google Drive 저장 실패 (HTTP ${res.status})`);
+
+    cloudSettings.lastSyncAt = new Date().toISOString();
+    saveCloudSettings();
+    updateCloudLocalSummary();
+    setCloudFeedback(gdFeedback, "내 Google Drive에 백업 파일을 저장했습니다!", "success");
+  } catch (error) {
+    setCloudFeedback(gdFeedback, error instanceof Error ? error.message : "Google Drive 저장 실패", "error");
+  } finally {
+    gdSaveBtn.disabled = false;
+    gdLoadBtn.disabled = false;
+  }
+}
+
+async function loadFromGoogleDrive() {
+  if (!gdAccessToken) return;
+  gdSaveBtn.disabled = true;
+  gdLoadBtn.disabled = true;
+  setCloudFeedback(gdFeedback, "Google Drive에서 백업 파일을 찾는 중...", "");
+
+  try {
+    const fileId = await findGoogleDriveBackupFileId();
+    if (!fileId) throw new Error("Google Drive에 저장된 백업 파일이 없습니다.");
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`, {
+      headers: { Authorization: `Bearer ${gdAccessToken}` }
+    });
+    if (!res.ok) throw new Error(`Google Drive 다운로드 실패 (HTTP ${res.status})`);
+    const parsed = await res.json();
+    applyCloudBackupPayload(parsed, { merge: cloudMergeToggle.checked });
+    cloudSettings.lastSyncAt = new Date().toISOString();
+    saveCloudSettings();
+    updateCloudLocalSummary();
+    setCloudFeedback(gdFeedback, "Google Drive 백업을 불러와 반영했습니다!", "success");
+  } catch (error) {
+    setCloudFeedback(gdFeedback, error instanceof Error ? error.message : "Google Drive 불러오기 실패", "error");
+  } finally {
+    gdSaveBtn.disabled = false;
+    gdLoadBtn.disabled = false;
+  }
+}
+
+/* Cloud Sync Folder / Integrated Backup File */
+async function saveIntegratedBackupFile() {
+  const payload = buildCloudBackupPayload();
+  const jsonText = JSON.stringify(payload, null, 2);
+
+  try {
+    if (typeof window.showSaveFilePicker === "function") {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: CLOUD_BACKUP_FILENAME,
+        types: [{ description: "Teyvat Station Backup JSON", accept: { "application/json": [".json"] } }]
+      });
+      const writable = await handle.createWritable();
+      await writable.write(jsonText);
+      await writable.close();
+      setCloudFeedback(cloudFileFeedback, "선택한 폴더(클라우드 드라이브 포함)에 통합 백업을 저장했습니다!", "success");
+      return;
+    }
+  } catch (err) {
+    if (err?.name === "AbortError") return;
+  }
+
+  const blob = new Blob([jsonText], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = CLOUD_BACKUP_FILENAME;
+  link.click();
+  URL.revokeObjectURL(url);
+  setCloudFeedback(cloudFileFeedback, "통합 백업 파일(teyvat-station-backup.json)을 다운로드했습니다.", "success");
+}
+
+async function loadIntegratedBackupFile(file) {
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    applyCloudBackupPayload(parsed, { merge: cloudMergeToggle.checked });
+    setCloudFeedback(cloudFileFeedback, `${file.name} 백업을 성공적으로 복원했습니다!`, "success");
+  } catch (error) {
+    setCloudFeedback(
+      cloudFileFeedback,
+      error instanceof SyntaxError ? "JSON 파일을 읽지 못했습니다." : error.message,
+      "error"
+    );
+  } finally {
+    cloudFileLoadInput.value = "";
+  }
+}
+
+/* ---------------- Navigation, Hash Routing & Modals ---------------- */
 
 function switchView(view, { updateHash = true } = {}) {
   const showWishes = view === "wishes";
@@ -2469,10 +2998,31 @@ function switchView(view, { updateHash = true } = {}) {
   }
 }
 
+function detectPreferredImportTab() {
+  const ua = navigator.userAgent || "";
+  if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+    return "ios";
+  }
+  if (/Android/i.test(ua)) return "android";
+  if (/Mac|Linux/i.test(ua) && !/Windows/i.test(ua)) return "mac";
+  return "pc";
+}
+
 function openImportDialog({ updateHash = true } = {}) {
   switchView("wishes", { updateHash: false });
   refreshWishPowerShellCommands();
-  fileOriginNotice.hidden = window.location.protocol !== "file:";
+  if (wishProxyUrlInput) wishProxyUrlInput.value = cloudSettings.wishProxyUrl || "";
+
+  const isFile = window.location.protocol === "file:";
+  const isLocalhost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+  fileOriginNotice.hidden = !isFile;
+  httpsCorsNotice.hidden = isFile || isLocalhost;
+  if (!isFile && !isLocalhost && !cloudSettings.wishProxyUrl && corsProxyDetails) {
+    corsProxyDetails.open = true;
+  }
+
+  switchImportTab(detectPreferredImportTab());
+
   if (!importDialog.open) {
     importDialog.showModal();
   }
@@ -2493,6 +3043,35 @@ function closeImportDialog() {
   }
 }
 
+function openCloudDialog({ updateHash = true } = {}) {
+  if (importDialog.open) importDialog.close();
+  syncCloudInputsFromState();
+  if (!cloudDialog.open) {
+    cloudDialog.showModal();
+  }
+  if (updateHash && window.location.hash !== "#cloud") {
+    history.replaceState(null, "", "#cloud");
+  }
+}
+
+function closeCloudDialog() {
+  if (cloudDialog.open) {
+    cloudDialog.close();
+  }
+  if (window.location.hash === "#cloud") {
+    history.replaceState(null, "", "#wishes");
+  }
+}
+
+function switchCloudTab(tabName) {
+  document.querySelectorAll(".cloud-tab").forEach((btn) => {
+    btn.setAttribute("aria-selected", String(btn.dataset.cloudTab === tabName));
+  });
+  document.querySelectorAll(".cloud-panel").forEach((panel) => {
+    panel.hidden = panel.dataset.cloudPanel !== tabName;
+  });
+}
+
 function switchImportTab(tabName) {
   document.querySelectorAll(".import-tab").forEach((btn) => {
     btn.setAttribute("aria-selected", String(btn.dataset.importTab === tabName));
@@ -2500,20 +3079,30 @@ function switchImportTab(tabName) {
   document.querySelectorAll(".import-panel").forEach((panel) => {
     panel.hidden = panel.dataset.importPanel !== tabName;
   });
+  if (wishUrlSharedBox) {
+    wishUrlSharedBox.hidden = tabName === "file";
+  }
 }
 
 function handleHashRoute() {
   const hash = window.location.hash.replace(/^#/, "").toLowerCase();
   if (hash === "import") {
+    if (cloudDialog.open) cloudDialog.close();
     openImportDialog({ updateHash: false });
+  } else if (hash === "cloud") {
+    if (importDialog.open) importDialog.close();
+    openCloudDialog({ updateHash: false });
   } else if (hash === "characters") {
     if (importDialog.open) importDialog.close();
+    if (cloudDialog.open) cloudDialog.close();
     switchView("characters", { updateHash: false });
   } else if (hash === "account") {
     if (importDialog.open) importDialog.close();
+    if (cloudDialog.open) cloudDialog.close();
     switchView("account", { updateHash: false });
   } else {
     if (importDialog.open) importDialog.close();
+    if (cloudDialog.open) cloudDialog.close();
     switchView("wishes", { updateHash: false });
   }
 }
@@ -2542,8 +3131,19 @@ document.querySelectorAll(".view-tab").forEach((tab) => {
   tab.addEventListener("click", () => switchView(tab.dataset.view));
 });
 
-[headerImportBtn, openImportBtn, emptyImportBtn].forEach((btn) => {
+[openImportBtn, emptyImportBtn].forEach((btn) => {
   btn.addEventListener("click", () => openImportDialog());
+});
+topbarResetBtn.addEventListener("click", () => {
+  if (importDialog.open) closeImportDialog();
+  else if (cloudDialog.open) closeCloudDialog();
+  else if (dialog.open) dialog.close();
+  else {
+    wishPoolFilter.value = "";
+    switchView("wishes");
+    renderBannerCards();
+    renderWishHistoryTable();
+  }
 });
 importDialogClose.addEventListener("click", closeImportDialog);
 importDialog.addEventListener("click", (event) => {
@@ -2553,6 +3153,50 @@ importDialog.addEventListener("cancel", (event) => {
   event.preventDefault();
   closeImportDialog();
 });
+
+openCloudBtn.addEventListener("click", () => openCloudDialog());
+cloudDialogClose.addEventListener("click", closeCloudDialog);
+cloudDialog.addEventListener("click", (event) => {
+  if (event.target === cloudDialog) closeCloudDialog();
+});
+cloudDialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeCloudDialog();
+});
+document.querySelectorAll(".cloud-tab").forEach((tab) => {
+  tab.addEventListener("click", () => switchCloudTab(tab.dataset.cloudTab));
+});
+ghTokenToggleBtn.addEventListener("click", () => {
+  const hidden = ghTokenInput.type === "password";
+  ghTokenInput.type = hidden ? "text" : "password";
+  ghTokenToggleBtn.textContent = hidden ? "숨기기" : "보기";
+});
+ghRememberToken.addEventListener("change", () => {
+  cloudSettings.ghToken = ghTokenInput.value.trim();
+  saveCloudSettings();
+});
+ghAutoSync.addEventListener("change", () => {
+  cloudSettings.ghAutoSync = ghAutoSync.checked;
+  cloudSettings.ghToken = ghTokenInput.value.trim();
+  saveCloudSettings();
+});
+ghSaveBtn.addEventListener("click", () => saveToGitHubGist());
+ghLoadBtn.addEventListener("click", loadFromGitHubGist);
+ghDisconnectBtn.addEventListener("click", () => {
+  cloudSettings.ghToken = "";
+  cloudSettings.ghGistId = "";
+  cloudSettings.ghAutoSync = false;
+  ghTokenInput.value = "";
+  ghGistIdInput.value = "";
+  ghAutoSync.checked = false;
+  saveCloudSettings();
+  setCloudFeedback(ghFeedback, "저장된 GitHub 토큰과 Gist 연결 정보를 지웠습니다.", "");
+});
+gdConnectBtn.addEventListener("click", connectGoogleDrive);
+gdSaveBtn.addEventListener("click", saveToGoogleDrive);
+gdLoadBtn.addEventListener("click", loadFromGoogleDrive);
+cloudFileSaveBtn.addEventListener("click", saveIntegratedBackupFile);
+cloudFileLoadInput.addEventListener("change", () => loadIntegratedBackupFile(cloudFileLoadInput.files[0]));
 
 document.querySelectorAll(".import-tab").forEach((tab) => {
   tab.addEventListener("click", () => switchImportTab(tab.dataset.importTab));
@@ -2577,7 +3221,27 @@ copyWishPowerShellButton.addEventListener("click", () => {
 });
 
 importWishUrlButton.addEventListener("click", () => startUrlImport(wishUrl.value, wishUrlFeedback, wishUrl));
-importDirectUrlBtn.addEventListener("click", () => startUrlImport(wishDirectUrl.value, wishDirectUrlFeedback, wishDirectUrl));
+wishProxyUrlInput.addEventListener("input", () => {
+  cloudSettings.wishProxyUrl = wishProxyUrlInput.value.trim();
+  saveCloudSettings();
+});
+copyCfWorkerBtn.addEventListener("click", () => {
+  copyTextFromTextarea(
+    cfWorkerCode,
+    copyCfWorkerBtn,
+    cfWorkerFeedback,
+    "Cloudflare Worker 프록시 코드를 복사했습니다."
+  );
+});
+copyMacCommandBtn.addEventListener("click", () => {
+  copyTextFromTextarea(
+    macWishCommand,
+    copyMacCommandBtn,
+    macCopyFeedback,
+    "macOS 터미널 명령어를 복사했습니다."
+  );
+});
+importGotoCloudBtn.addEventListener("click", () => openCloudDialog());
 autoExtractImportBtn.addEventListener("click", autoExtractAndImport);
 cancelWishUrlButton.addEventListener("click", () => {
   if (activeImportAbortController) activeImportAbortController.abort();
@@ -2662,9 +3326,6 @@ wishNextPage.addEventListener("click", () => {
 
 exportUigfBtn.addEventListener("click", exportActiveUigf);
 clearWishesBtn.addEventListener("click", clearActiveWishHistory);
-[loadSampleWishesBtn, emptySampleBtn].forEach((btn) => {
-  btn.addEventListener("click", loadSampleWishes);
-});
 
 syncOwnedFromWishesBtn.addEventListener("click", () => syncOwnedFromWishes({ silent: false }));
 goodImportFile.addEventListener("change", () => handleGoodImportFile(goodImportFile.files[0]));

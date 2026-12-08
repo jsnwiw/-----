@@ -30,16 +30,20 @@ python -m http.server 8000
 
 ## 주요 기능
 
-- **Star Rail Station 스타일 `#import` 가져오기 흐름**
-  - **PC (PowerShell)**: 게임 내 `기원 → 기록` 화면을 연 뒤, 1줄 PowerShell 명령으로 인증 URL 자동 추출 및 클립보드 복사 (`get-genshin-wish-url.ps1`)
-  - **URL 직접 입력**: `getGachaLog` URL 붙여넣기 및 실시간 진행률 표시, 중단 지원, rate-limit(`-110`) 자동 재시도
-  - **UIGF 파일 · JSON**: UIGF v2 / v3 / v4 (`hk4e`) JSON 드래그 앤 드롭, 붙여넣기, UIGF v4.1 내보내기, 오프라인 PowerShell 파일 저장 스크립트
-  - **모바일 안내**: iOS / Android에서 `getGachaLog` URL 추출 방법 안내
+- **Star Rail Station 스타일 `#import` (모든 기기 지원)**
+  - **기기 자동 감지**: 접속한 기기에 따라 `Windows PC` · `iOS` · `Android` · `Mac · 콘솔` 탭 자동 선택
+  - **Windows PC**: `실행하기.bat` 원클릭 자동 추출 또는 1줄 PowerShell 명령 (`get-genshin-wish-url.ps1`)
+  - **iOS / Android / Mac**: Stream / PCAPdroid / PlayCover 추출 안내 + 패킷 로그 전체 텍스트·`gs.hoyoverse.com` 웹뷰 URL·`getGachaLog` API URL 모두 자동 파싱(`+` 기호 보존)
+  - **외부 웹(GitHub Pages) / 모바일 CORS 대응**: 개인 Cloudflare Worker 프록시 설정, UIGF v2~v4 파일, 클라우드 백업(`#cloud`) 복원 지원
 - **배너별 천장 & 통계 대시보드**
   - 캐릭터 이벤트 기원(`301`/`400` 통합 90천장), 무기 이벤트 기원(`302` 80천장), 상시 기원(`200` 90천장), 묶음 기원(`500` 90천장), 초보자 기원(`100`)
   - 5성 / 4성 천장 게이지, 캐릭터 이벤트 50/50 승률 및 다음 5성 확정 천장 표시
   - 5성 천장 히스토리 칩(조기/보통/하드 색상 및 픽뚫/승리/확정 배지)과 천장 구간 분포 그래프
   - 브라우저 `localStorage` 로컬 저장 및 UID별 기록 병합(6개월 지난 과거 기록 보존)
-- **캐릭터 도감 & 계정 캐릭터 쇼케이스**
-  - 한국어 캐릭터 도감(`genshin.jmp.blue` / `genshin-db-api.vercel.app`) 및 내 명단 즐겨찾기
-  - UID 기반 Enka.Network 공개 캐릭터 쇼케이스 조회
+- **캐릭터 도감 & 계정 보유 캐릭터 쇼케이스**
+  - 최신 원신 한국어 캐릭터 도감(`gi.yatta.moe`, 2048×1024 일러스트, 특성 상세) 및 내 명단 즐겨찾기
+  - 기원 기록 + Enka.Network 공개 진열장 + GOOD JSON + 수동 체크를 통합한 **계정 보유 캐릭터 및 돌파(0~6돌) 관리**
+- **본인 클라우드 백업 & 동기화 (`#cloud`)**
+  - **GitHub 비공개 Gist**: `gist` 권한 토큰만으로 본인 GitHub 비공개 Gist(`teyvat-station-backup.json`)에 저장/복원 및 자동 동기화
+  - **Google Drive**: 본인 Google OAuth Client ID 연동(`drive.file` 범위)으로 내 드라이브에 직접 저장/복원
+  - **클라우드 폴더 · 통합 백업 파일**: OneDrive / Google Drive / iCloud 동기화 폴더에 기원·보유 캐릭터·내 명단을 한 번에 저장 및 복원
