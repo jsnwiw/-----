@@ -212,6 +212,9 @@ const clearWishesBtn = document.querySelector("#clear-wishes");
 const footerSep = document.querySelector("#footer-sep");
 
 const wishPoolSummary = document.querySelector("#wish-pool-summary");
+const wishPulledCount = document.querySelector("#wish-pulled-count");
+const wishPulledGrid = document.querySelector("#wish-pulled-grid");
+const wishPulledEmpty = document.querySelector("#wish-pulled-empty");
 const wishPityDist = document.querySelector("#wish-pity-dist");
 const wishDistAvg = document.querySelector("#wish-dist-avg");
 const wishDistPeak = document.querySelector("#wish-dist-peak");
@@ -279,6 +282,7 @@ let ownedRankFilter = "";
 let enAvatarKeyMap = null;
 let currentAnalysis = null;
 let selectedRankFilter = "";
+let pulledViewMode = "five";
 let wishCurrentPage = 1;
 let activeImportAbortController = null;
 
@@ -352,19 +356,26 @@ function loadWishStore() {
       changed = true;
     }
     Object.values(parsed.accounts).forEach((account) => {
-      if (!Array.isArray(account?.list)) return;
-      account.list.forEach((item) => {
-        if (!item || typeof item !== "object") return;
-        const fixedName = repairMojibakeText(item.name);
-        if (fixedName !== item.name) {
-          item.name = fixedName;
-          changed = true;
-        }
-        const fixedType = repairMojibakeText(item.itemType);
-        if (fixedType !== item.itemType) {
-          item.itemType = fixedType;
-          changed = true;
-        }
+      [account?.items, account?.list].forEach((arr) => {
+        if (!Array.isArray(arr)) return;
+        arr.forEach((item) => {
+          if (!item || typeof item !== "object") return;
+          const fixedName = repairMojibakeText(item.name);
+          if (fixedName !== item.name) {
+            item.name = fixedName;
+            changed = true;
+          }
+          const fixedType = repairMojibakeText(item.itemType);
+          if (fixedType !== item.itemType) {
+            item.itemType = fixedType;
+            changed = true;
+          }
+          const fixedRawType = repairMojibakeText(item.item_type);
+          if (fixedRawType !== item.item_type) {
+            item.item_type = fixedRawType;
+            changed = true;
+          }
+        });
       });
     });
     if (changed) {
@@ -635,6 +646,7 @@ async function loadYattaWeapons() {
     });
     if (currentAnalysis) {
       renderBannerCards();
+      renderPulledShowcase();
       renderWishHistoryTable();
     }
   } catch {
@@ -670,6 +682,7 @@ async function loadCharacters() {
     renderOwnedRoster();
     if (currentAnalysis) {
       renderBannerCards();
+      renderPulledShowcase();
       renderWishHistoryTable();
     }
   } catch (yattaError) {
@@ -686,6 +699,7 @@ async function loadCharacters() {
       renderOwnedRoster();
       if (currentAnalysis) {
         renderBannerCards();
+        renderPulledShowcase();
         renderWishHistoryTable();
       }
     } catch (error) {
@@ -701,6 +715,7 @@ async function loadCharacters() {
         renderOwnedRoster();
         if (currentAnalysis) {
           renderBannerCards();
+          renderPulledShowcase();
           renderWishHistoryTable();
         }
       } catch (fallbackError) {
@@ -1311,9 +1326,160 @@ function renderActiveAccountWishes() {
   }
 
   renderBannerCards();
+  renderPulledShowcase();
   renderPityDistribution();
   wishCurrentPage = 1;
   renderWishHistoryTable();
+}
+
+function isCharacterWishRecord(record) {
+  const t = String(record?.itemType || "");
+  if (/무기|weapon/i.test(t)) return false;
+  if (/캐릭터|character|avatar/i.test(t)) return true;
+  return Boolean(findCharacterByNameOrId(record?.name));
+}
+
+function isWeaponWishRecord(record) {
+  const t = String(record?.itemType || "");
+  if (/무기|weapon/i.test(t)) return true;
+  if (/캐릭터|character|avatar/i.test(t)) return false;
+  return !findCharacterByNameOrId(record?.name);
+}
+
+function createPulledAvatarBox(name, rank) {
+  const wrap = detailElement("div", "pulled-avatar-wrap");
+  const fallback = detailElement("span", "", rank === 5 ? "★" : "✦");
+  wrap.append(fallback);
+  const avatarUrl = getWishAvatarUrl(name);
+  if (avatarUrl) {
+    const img = document.createElement("img");
+    img.src = avatarUrl;
+    img.alt = name;
+    img.loading = "lazy";
+    img.referrerPolicy = "no-referrer";
+    img.addEventListener("load", () => fallback.remove(), { once: true });
+    img.addEventListener("error", () => img.remove(), { once: true });
+    wrap.append(img);
+  }
+  return wrap;
+}
+
+function pulledPityClass(pity, rank) {
+  if (rank === 5) {
+    if (pity <= 40) return "lucky";
+    if (pity >= 74) return "high";
+    return "normal";
+  }
+  if (pity <= 5) return "lucky";
+  if (pity >= 9) return "high";
+  return "normal";
+}
+
+function attachCharacterModalTrigger(card, characterName) {
+  const matched = findCharacterByNameOrId(characterName);
+  if (!matched) return;
+  card.classList.add("is-clickable");
+  card.tabIndex = 0;
+  card.setAttribute("role", "button");
+  card.setAttribute("aria-label", `${matched.name} 상세 정보 보기`);
+  card.addEventListener("click", () => openCharacter(matched));
+  card.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openCharacter(matched);
+    }
+  });
+}
+
+function renderPulledShowcase() {
+  if (!currentAnalysis || !wishPulledGrid || !wishPulledCount || !wishPulledEmpty) return;
+  const activePool = wishPoolFilter.value;
+  const poolRecords = activePool
+    ? currentAnalysis.records.filter((r) => r.poolKey === activePool)
+    : currentAnalysis.records;
+
+  if (pulledViewMode === "five" || pulledViewMode === "four") {
+    const targetRank = pulledViewMode === "five" ? 5 : 4;
+    const list = poolRecords.filter((r) => r.rank === targetRank);
+    wishPulledCount.textContent = formatNumber(list.length);
+    wishPulledEmpty.hidden = list.length > 0;
+    wishPulledGrid.replaceChildren(
+      ...list.map((record) => {
+        const meta = getPoolMeta(record.poolKey);
+        const pity = record.rank === 5 ? record.pity5 : record.pity4;
+        const card = detailElement("article", `pulled-card rank-${record.rank}`);
+        const info = detailElement("div", "pulled-info");
+        const nameRow = detailElement("div", "pulled-name-row");
+        nameRow.append(detailElement("span", "pulled-name", record.name));
+        if (record.winStatus === "win") nameRow.append(detailElement("span", "chip-tag win", "승리"));
+        else if (record.winStatus === "lose") nameRow.append(detailElement("span", "chip-tag lose", "픽뚫"));
+        else if (record.winStatus === "guaranteed") nameRow.append(detailElement("span", "chip-tag guar", "확정"));
+
+        info.append(
+          nameRow,
+          detailElement("span", "pulled-meta", `${meta.shortLabel || meta.label} · ${formatWishDateShort(record.time)}`)
+        );
+        const pityBadge = detailElement("span", `pulled-pity ${pulledPityClass(pity, record.rank)}`, `${pity}뽑`);
+        card.append(createPulledAvatarBox(record.name, record.rank), info, pityBadge);
+        if (isCharacterWishRecord(record)) {
+          attachCharacterModalTrigger(card, record.name);
+        }
+        return card;
+      })
+    );
+    return;
+  }
+
+  const wantChar = pulledViewMode === "char";
+  const grouped = new Map();
+  poolRecords.forEach((record) => {
+    if (record.rank < 4) return;
+    if (wantChar ? !isCharacterWishRecord(record) : !isWeaponWishRecord(record)) return;
+    const key = record.name;
+    const prev = grouped.get(key);
+    if (prev) {
+      prev.count += 1;
+    } else {
+      grouped.set(key, {
+        name: record.name,
+        rank: record.rank,
+        count: 1,
+        latestTime: record.time,
+        latestPool: record.poolKey
+      });
+    }
+  });
+
+  const summaryList = [...grouped.values()].sort((a, b) => {
+    if (b.rank !== a.rank) return b.rank - a.rank;
+    return b.count - a.count;
+  });
+
+  wishPulledCount.textContent = formatNumber(summaryList.length);
+  wishPulledEmpty.hidden = summaryList.length > 0;
+  wishPulledGrid.replaceChildren(
+    ...summaryList.map((entry) => {
+      const card = detailElement("article", `pulled-card rank-${entry.rank}`);
+      const info = detailElement("div", "pulled-info");
+      const nameRow = detailElement("div", "pulled-name-row");
+      nameRow.append(detailElement("span", "pulled-name", entry.name));
+
+      const meta = getPoolMeta(entry.latestPool);
+      const constText = wantChar
+        ? (entry.count === 1 ? "명함" : `${Math.min(6, entry.count - 1)}돌`)
+        : `${entry.rank}★ 무기`;
+      info.append(
+        nameRow,
+        detailElement("span", "pulled-meta", `${constText} · 최근 ${formatWishDateShort(entry.latestTime)} (${meta.shortLabel || meta.label})`)
+      );
+      const countBadge = detailElement("span", "pulled-pity count-badge", `${entry.count}회`);
+      card.append(createPulledAvatarBox(entry.name, entry.rank), info, countBadge);
+      if (wantChar) {
+        attachCharacterModalTrigger(card, entry.name);
+      }
+      return card;
+    })
+  );
 }
 
 function renderBannerCards() {
@@ -1394,6 +1560,7 @@ function renderBannerCards() {
         wishPoolFilter.value = wishPoolFilter.value === poolKey ? "" : poolKey;
         wishCurrentPage = 1;
         renderBannerCards();
+        renderPulledShowcase();
         renderWishHistoryTable();
       };
       card.addEventListener("click", toggleFilter);
@@ -3397,6 +3564,7 @@ wishAccountSelect.addEventListener("change", () => {
 wishPoolFilter.addEventListener("change", () => {
   wishCurrentPage = 1;
   renderBannerCards();
+  renderPulledShowcase();
   renderWishHistoryTable();
 });
 wishTypeFilter.addEventListener("change", () => {
@@ -3416,6 +3584,16 @@ document.querySelectorAll(".rarity-pill").forEach((pill) => {
     });
     wishCurrentPage = 1;
     renderWishHistoryTable();
+  });
+});
+
+document.querySelectorAll(".pulled-mode-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    pulledViewMode = pill.dataset.pulledMode || "five";
+    document.querySelectorAll(".pulled-mode-pill").forEach((p) => {
+      p.setAttribute("aria-pressed", String(p === pill));
+    });
+    renderPulledShowcase();
   });
 });
 

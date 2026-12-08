@@ -145,6 +145,25 @@
               <div id="wish-pool-summary" class="banner-grid"></div>
             </section>
 
+            <!-- 내가 뽑은 캐릭터 · 무기 -->
+            <section id="wish-pulled-section" class="tracker-section" aria-label="내가 뽑은 캐릭터 및 무기">
+              <div class="figma-section-head pulled-head">
+                <div class="head-title-group">
+                  <span class="head-star gold" aria-hidden="true">✦</span>
+                  <h2>내가 뽑은 캐릭터 · 무기</h2>
+                  <span id="wish-pulled-count" class="head-count">0</span>
+                </div>
+                <div class="pulled-mode-pills" role="group" aria-label="획득 목록 보기 전환">
+                  <button class="pulled-mode-pill" type="button" data-pulled-mode="five" aria-pressed="true">5★ 뽑은 순</button>
+                  <button class="pulled-mode-pill" type="button" data-pulled-mode="four" aria-pressed="false">4★ 뽑은 순</button>
+                  <button class="pulled-mode-pill" type="button" data-pulled-mode="char" aria-pressed="false">캐릭터 모아보기</button>
+                  <button class="pulled-mode-pill" type="button" data-pulled-mode="weapon" aria-pressed="false">무기 모아보기</button>
+                </div>
+              </div>
+              <div id="wish-pulled-grid" class="pulled-grid" aria-live="polite"></div>
+              <p id="wish-pulled-empty" class="empty-state wish-empty-results" hidden>해당 조건의 획득 기록이 없습니다.</p>
+            </section>
+
             <!-- 기원 내역과 분포 2단 레이아웃 (Figma 4:8) -->
             <section class="history-dist-layout" aria-label="상세 기원 내역 및 분포">
               <!-- 좌측: 상세 기원 내역 (Figma 4:158) -->
