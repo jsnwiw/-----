@@ -58,13 +58,19 @@ if ($cacheFiles.Count -eq 0) {
 
 $allowedHosts = @(
   'hk4e-api-os.hoyoverse.com',
+  'hk4e-api-os.mihoyo.com',
   'public-operation-hk4e-sg.hoyoverse.com',
   'hk4e-api.mihoyo.com',
-  'public-operation-hk4e.mihoyo.com'
+  'public-operation-hk4e.mihoyo.com',
+  'gs.hoyoverse.com',
+  'webstatic-sea.hoyoverse.com',
+  'webstatic.hoyoverse.com',
+  'webstatic.mihoyo.com'
 )
-$pattern = 'https?://[^\x00-\x20"''<>]+?/(?:event/)?gacha_info/api/getGachaLog\?[^\x00-\x20"''<>]+'
+$pattern = 'https?://[^\x00-\x20"''<>]+?(?:/(?:event/)?gacha_info/api/getGachaLog|/genshin/event/[^\x00-\x20"''<>]+|/hk4e/event/[^\x00-\x20"''<>]+)\?[^\x00-\x20"''<>]+'
 $cacheShare = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
-$links = @()
+$apiLinks = @()
+$webviewLinks = @()
 $readAnyCache = $false
 
 foreach ($cacheFile in $cacheFiles) {
@@ -95,15 +101,18 @@ foreach ($cacheFile in $cacheFiles) {
     }
     if ($parsedUrl.Scheme -eq 'https' -and
         $allowedHosts -contains $parsedUrl.Host.ToLowerInvariant() -and
-        $parsedUrl.AbsolutePath -match '^/(?:event/)?gacha_info/api/getGachaLog/?$' -and
-        $candidateUrl -match '(?i)[?&]auth_appid=webview_gacha(?:&|$)' -and
         $candidateUrl -match '(?i)[?&]authkey=[^&]+' -and
         $candidateUrl -match '(?i)[?&]game_biz=hk4e_[a-z0-9_]+') {
-      $links += $parsedUrl.AbsoluteUri
+      if ($parsedUrl.AbsolutePath -match '^/(?:event/)?gacha_info/api/getGachaLog/?$') {
+        $apiLinks += $parsedUrl.AbsoluteUri
+      } else {
+        $webviewLinks += $parsedUrl.AbsoluteUri
+      }
     }
   }
-  if ($links.Count -gt 0) { break }
+  if ($apiLinks.Count -gt 0 -or $webviewLinks.Count -gt 0) { break }
 }
+$links = if ($apiLinks.Count -gt 0) { $apiLinks } else { $webviewLinks }
 if (-not $readAnyCache) {
   throw '게임 캐시를 읽을 수 없습니다. 게임을 종료한 뒤 다시 시도하세요.'
 }
@@ -132,7 +141,10 @@ if (-not $copied) {
   try {
     $clipExe = Join-Path $env:SystemRoot 'System32\clip.exe'
     if (Test-Path -LiteralPath $clipExe) {
+      $prevEnc = $OutputEncoding
+      $OutputEncoding = [Text.Encoding]::Unicode
       $foundUrl | & $clipExe
+      $OutputEncoding = $prevEnc
       if ($LASTEXITCODE -eq 0) { $copied = $true }
     }
   } catch {

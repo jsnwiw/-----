@@ -236,6 +236,7 @@ const copyWishPowerShellButton = document.querySelector("#copy-wish-powershell")
 const powerShellCopyFeedback = document.querySelector("#powershell-copy-feedback");
 
 const wishUrl = document.querySelector("#wish-url");
+const pcStep2Desc = document.querySelector("#pc-step2-desc");
 const wishUrlSharedBox = document.querySelector("#wish-url-shared-box");
 const wishProxyUrlInput = document.querySelector("#wish-proxy-url");
 const corsProxyDetails = document.querySelector("#cors-proxy-details");
@@ -1643,8 +1644,13 @@ Write-Host ("기원 기록 {0}개를 {1}에 저장했습니다." -f $allItems.Co
   return `& {\n${script}\n} ${quotePowerShellArgument(installPath)}`;
 }
 
+function isExternalHttpsWeb() {
+  return window.location.protocol === "https:" && !["localhost", "127.0.0.1"].includes(window.location.hostname);
+}
+
 function buildWishUrlPowerShellCommand(installPath) {
-  const helperUrl = new URL("get-genshin-wish-url.ps1", window.location.href);
+  const scriptFile = isExternalHttpsWeb() ? "get-genshin-wishes.ps1" : "get-genshin-wish-url.ps1";
+  const helperUrl = new URL(scriptFile, window.location.href);
   let scriptExpression;
   if (helperUrl.protocol === "file:") {
     const helperPath = decodeURIComponent(helperUrl.pathname)
@@ -1837,7 +1843,7 @@ async function fetchWishHistoryFromUrl(rawUrl, { onProgress, signal } = {}) {
             window.location.protocol === "file:"
               ? "file:// 환경에서 브라우저 CORS 제한으로 차단되었습니다. 실행하기.bat으로 열거나 'UIGF 파일 · 클라우드' 탭을 사용해 주세요."
               : !isLocalhost && !hasProxy
-                ? "외부 웹 도메인에서는 HoYoverse가 직접 CORS를 차단합니다. 위 '개인 CORS 프록시 설정'에 Cloudflare Worker 주소를 입력하거나, PC에서 가져온 뒤 '☁ 클라우드 백업'으로 불러와 주세요."
+                ? "외부 웹에서는 HoYoverse가 직접 URL 호출(CORS)을 차단합니다. Windows PC 탭의 1줄 PowerShell 명령어로 기록 데이터를 바로 복사해 붙여넣거나, 개인 CORS 프록시 / UIGF 파일을 이용해 주세요."
                 : "HoYoverse 공식 API(또는 프록시)에 연결하지 못했습니다. URL/프록시 주소와 네트워크 상태를 확인해 주세요."
           );
         }
@@ -1899,9 +1905,32 @@ async function fetchWishHistoryFromUrl(rawUrl, { onProgress, signal } = {}) {
 async function startUrlImport(rawUrl, feedbackEl, clearInputEl) {
   const trimmed = rawUrl.trim();
   if (!trimmed) {
-    feedbackEl.textContent = "먼저 게임에서 추출한 기원 기록 URL을 붙여넣어 주세요.";
+    feedbackEl.textContent = "먼저 PowerShell에서 복사한 기원 데이터나 URL을 붙여넣어 주세요.";
     feedbackEl.className = "wish-feedback compact-feedback error";
     return;
+  }
+
+  // Support direct UIGF/API JSON pasted from get-genshin-wishes.ps1 (works on GitHub Pages with zero CORS!)
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      const groups = extractWishGroups(parsed);
+      saveAndDisplayWishGroups(groups, {
+        merge: wishMergeToggle.checked,
+        sourceLabel: "PowerShell 직접 가져오기"
+      });
+      feedbackEl.textContent = "기원 기록을 성공적으로 불러왔습니다!";
+      feedbackEl.className = "wish-feedback compact-feedback success";
+      if (clearInputEl) clearInputEl.value = "";
+      closeImportDialog();
+      return;
+    } catch (error) {
+      feedbackEl.textContent = error instanceof SyntaxError
+        ? "JSON 데이터 형식을 확인해 주세요."
+        : error.message;
+      feedbackEl.className = "wish-feedback compact-feedback error";
+      return;
+    }
   }
 
   activeImportAbortController = new AbortController();
@@ -2497,7 +2526,14 @@ async function lookupAccount(uid) {
   accountFeedback.className = "wish-feedback";
   accountSubmit.disabled = true;
   try {
-    const response = await fetch(`https://enka.network/api/uid/${encodeURIComponent(uid)}/`);
+    const enkaUrl = `https://enka.network/api/uid/${encodeURIComponent(uid)}/`;
+    const proxyUrl = resolveCorsProxyUrl();
+    const targetUrl = proxyUrl ? (() => {
+      const p = new URL(proxyUrl);
+      p.searchParams.set("url", enkaUrl);
+      return p.href;
+    })() : enkaUrl;
+    const response = await fetch(targetUrl);
     if (!response.ok) {
       throw new Error(accountErrorMessage(response.status));
     }
@@ -2508,8 +2544,12 @@ async function lookupAccount(uid) {
     renderAccountProfile(data);
   } catch (error) {
     console.error("Enka.Network 계정 조회 실패.", error);
+    const isExternal = isExternalHttpsWeb();
+    const hasProxy = Boolean((wishProxyUrlInput?.value || cloudSettings.wishProxyUrl || "").trim());
     accountFeedback.textContent = error instanceof TypeError
-      ? "Enka.Network에 연결하지 못했습니다. 네트워크나 브라우저 연결을 확인해 주세요."
+      ? (isExternal && !hasProxy
+        ? "Enka.Network는 외부 웹 도메인의 직접 CORS 요청을 차단합니다. 로컬 실행(실행하기.bat)이나 개인 CORS 프록시 설정 후 조회할 수 있습니다."
+        : "Enka.Network에 연결하지 못했습니다. 네트워크나 브라우저 연결을 확인해 주세요.")
       : error.message;
     accountFeedback.className = "wish-feedback error";
   } finally {
@@ -3014,14 +3054,22 @@ function openImportDialog({ updateHash = true } = {}) {
   if (wishProxyUrlInput) wishProxyUrlInput.value = cloudSettings.wishProxyUrl || "";
 
   const isFile = window.location.protocol === "file:";
-  const isLocalhost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+  const isExternal = isExternalHttpsWeb();
+  const preferredTab = detectPreferredImportTab();
   fileOriginNotice.hidden = !isFile;
-  httpsCorsNotice.hidden = isFile || isLocalhost;
-  if (!isFile && !isLocalhost && !cloudSettings.wishProxyUrl && corsProxyDetails) {
+  httpsCorsNotice.hidden = !isExternal;
+
+  if (pcStep2Desc) {
+    pcStep2Desc.innerHTML = isExternal
+      ? "시작 메뉴에서 <strong>Windows PowerShell</strong>을 실행하고 아래 명령어를 붙여넣은 뒤 <kbd>Enter</kbd>를 누르세요. 웹에서 CORS 오류 없이 바로 쓸 수 있도록 <strong>전체 기원 기록 데이터</strong>를 불러와 클립보드에 복사합니다."
+      : "시작 메뉴에서 <strong>Windows PowerShell</strong>을 실행하고 아래 명령어를 붙여넣은 뒤 <kbd>Enter</kbd>를 누르세요. 추출된 URL이 자동으로 클립보드에 복사됩니다.";
+  }
+
+  if (isExternal && (preferredTab === "ios" || preferredTab === "android") && !cloudSettings.wishProxyUrl && corsProxyDetails) {
     corsProxyDetails.open = true;
   }
 
-  switchImportTab(detectPreferredImportTab());
+  switchImportTab(preferredTab);
 
   if (!importDialog.open) {
     importDialog.showModal();

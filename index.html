@@ -448,9 +448,7 @@
       </div>
 
       <div id="https-cors-notice" class="origin-notice" hidden>
-        <strong>외부 HTTPS 도메인(GitHub Pages 등)에서 접속 중입니다.</strong>
-        HoYoverse 기원 API는 보안상 <code>localhost</code>가 아닌 외부 웹 도메인의 직접 요청(CORS)을 차단할 수 있습니다.
-        모바일·웹에서 URL로 바로 가져오려면 아래 <strong>개인 CORS 프록시(Cloudflare Worker)</strong>를 1회 설정하거나, PC에서 가져온 뒤 <strong>☁ 클라우드</strong>로 동기화해 보세요.
+        <strong>웹 버전(GitHub Pages) 안내:</strong> HoYoverse가 외부 웹 도메인의 직접 URL 호출(CORS)을 차단하므로, Windows PC에서는 아래 PowerShell 명령어가 <strong>기원 기록 전체를 바로 추출해 클립보드에 복사</strong>합니다. (모바일/URL 직접 호출은 개인 CORS 프록시 또는 UIGF 파일을 이용해 주세요.)
       </div>
 
       <div id="local-server-box" class="local-auto-box" hidden>
@@ -474,7 +472,7 @@
             <span class="step-num">2</span>
             <div class="step-body">
               <h3>Windows PowerShell에서 1줄 명령어 실행</h3>
-              <p>시작 메뉴에서 <strong>Windows PowerShell</strong>을 실행하고 아래 명령어를 붙여넣은 뒤 <kbd>Enter</kbd>를 누르세요. 추출된 URL이 자동으로 클립보드에 복사됩니다.</p>
+              <p id="pc-step2-desc">시작 메뉴에서 <strong>Windows PowerShell</strong>을 실행하고 아래 명령어를 붙여넣은 뒤 <kbd>Enter</kbd>를 누르세요. 추출된 기원 데이터가 자동으로 클립보드에 복사됩니다.</p>
               <div class="code-copy-box">
                 <textarea id="wish-url-powershell-command" rows="2" readonly spellcheck="false" aria-label="인증 URL 복사용 PowerShell 명령"></textarea>
                 <button id="copy-wish-url-powershell" class="cream-pill-btn copy-btn" type="button">복사</button>
@@ -566,10 +564,10 @@
         <div class="import-step shared-step-card">
           <span class="step-num">✓</span>
           <div class="step-body">
-            <h3>추출된 기원 URL 붙여넣기</h3>
-            <p>API URL, 웹뷰 URL, 또는 캡처 로그를 붙여넣고 가져오기를 누르세요.</p>
-            <label class="sr-only" for="wish-url">기원 기록 인증 URL</label>
-            <textarea id="wish-url" class="url-input" rows="3" spellcheck="false" autocomplete="off" placeholder="https://public-operation-hk4e-sg.hoyoverse.com/gacha_info/api/getGachaLog?... 또는 https://gs.hoyoverse.com/..."></textarea>
+            <h3>복사된 기원 데이터 또는 URL 붙여넣기</h3>
+            <p>PowerShell에서 복사된 기원 기록(JSON), API URL, 웹뷰 URL, 또는 캡처 로그를 그대로 붙여넣고 가져오기를 누르세요.</p>
+            <label class="sr-only" for="wish-url">기원 기록 URL 또는 JSON 데이터</label>
+            <textarea id="wish-url" class="url-input" rows="3" spellcheck="false" autocomplete="off" placeholder="PowerShell에서 복사된 데이터(Ctrl+V) 또는 https://.../getGachaLog?..."></textarea>
 
             <details id="cors-proxy-details" class="advanced-options">
               <summary>외부 웹(GitHub Pages) / 모바일 직접 호출용 개인 CORS 프록시 설정 (선택)</summary>
@@ -589,7 +587,7 @@
     const t = new URL(req.url).searchParams.get("url");
     if (!t) return new Response("Missing url", { status: 400, headers: h });
     const u = new URL(t);
-    const ok = ["public-operation-hk4e-sg.hoyoverse.com", "public-operation-hk4e.mihoyo.com", "hk4e-api-os.hoyoverse.com", "hk4e-api.mihoyo.com"];
+    const ok = ["public-operation-hk4e-sg.hoyoverse.com", "public-operation-hk4e.mihoyo.com", "hk4e-api-os.hoyoverse.com", "hk4e-api.mihoyo.com", "enka.network"];
     if (u.protocol !== "https:" || !ok.includes(u.hostname)) return new Response("Forbidden", { status: 403, headers: h });
     const r = await fetch(u.toString());
     return new Response(await r.text(), { status: r.status, headers: { ...h, "Content-Type": "application/json; charset=utf-8" } });

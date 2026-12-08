@@ -1,0 +1,279 @@
+﻿param([string]$providedInstallPath)
+
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Web
+
+$gameDataPath = ''
+if (-not [string]::IsNullOrWhiteSpace($providedInstallPath)) {
+  $providedInstallPath = [Environment]::ExpandEnvironmentVariables($providedInstallPath.Trim().Trim('"'))
+  if (-not (Test-Path -LiteralPath $providedInstallPath -PathType Container)) {
+    throw '입력한 원신 설치 위치를 찾지 못했습니다. 폴더 경로를 확인하세요.'
+  }
+  $resolvedInstallPath = (Resolve-Path -LiteralPath $providedInstallPath).Path
+  if ((Split-Path -Leaf $resolvedInstallPath) -eq 'StarRail_Data') {
+    throw '스타레일 경로입니다. 원신의 GenshinImpact_Data 또는 YuanShen_Data 경로를 입력하세요.'
+  }
+  if ((Split-Path -Leaf $resolvedInstallPath) -in @('GenshinImpact_Data', 'YuanShen_Data')) {
+    $gameDataPath = $resolvedInstallPath
+  } else {
+    $gameDataDirectory = Get-ChildItem -LiteralPath $resolvedInstallPath -Directory -Recurse -Force -ErrorAction SilentlyContinue |
+      Where-Object { $_.Name -in @('GenshinImpact_Data', 'YuanShen_Data') } |
+      Select-Object -First 1
+    if ($gameDataDirectory) { $gameDataPath = $gameDataDirectory.FullName }
+  }
+  if (-not $gameDataPath) {
+    throw '입력한 폴더 안에서 GenshinImpact_Data 또는 YuanShen_Data 폴더를 찾지 못했습니다.'
+  }
+} else {
+  $logPaths = @(
+    (Join-Path $env:USERPROFILE 'AppData\LocalLow\miHoYo\Genshin Impact\output_log.txt'),
+    (Join-Path $env:USERPROFILE 'AppData\LocalLow\HoYoverse\Genshin Impact\output_log.txt'),
+    (Join-Path $env:USERPROFILE 'AppData\LocalLow\miHoYo\Genshin Impact\output_log.txt.last'),
+    (Join-Path $env:USERPROFILE 'AppData\LocalLow\HoYoverse\Genshin Impact\output_log.txt.last'),
+    (Join-Path $env:USERPROFILE 'AppData\LocalLow\miHoYo\原神\output_log.txt'),
+    (Join-Path $env:USERPROFILE 'AppData\LocalLow\HoYoverse\原神\output_log.txt')
+  )
+  $logFile = $logPaths | Where-Object { Test-Path -LiteralPath $_ } |
+    ForEach-Object { Get-Item -LiteralPath $_ -ErrorAction SilentlyContinue } |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  if (-not $logFile) {
+    throw '게임 로그를 찾지 못했습니다. 원신에서 기원 기록 화면을 연 뒤 다시 시도하세요.'
+  }
+  $logText = Get-Content -LiteralPath $logFile.FullName -Raw
+  $gamePaths = [regex]::Matches($logText, '(?i)[A-Z]:[\\/][^\r\n"]*?[\\/](?:GenshinImpact_Data|YuanShen_Data)(?=[\\/])')
+  if ($gamePaths.Count -eq 0) {
+    throw '로그에서 게임 설치 위치를 찾지 못했습니다. 기원 기록 화면을 연 뒤 다시 시도하세요.'
+  }
+  $gameDataPath = $gamePaths[$gamePaths.Count - 1].Value -replace '/', '\'
+}
+
+$cacheRoot = Join-Path $gameDataPath 'webCaches'
+$cacheFiles = @(Get-ChildItem -LiteralPath $cacheRoot -Filter 'data_2' -File -Recurse -Force -ErrorAction SilentlyContinue |
+  Sort-Object LastWriteTime -Descending)
+if ($cacheFiles.Count -eq 0) {
+  throw '게임 캐시를 찾지 못했습니다. 게임에서 기원 기록 화면을 연 뒤 다시 시도하세요.'
+}
+
+$allowedHosts = @(
+  'hk4e-api-os.hoyoverse.com',
+  'hk4e-api-os.mihoyo.com',
+  'public-operation-hk4e-sg.hoyoverse.com',
+  'hk4e-api.mihoyo.com',
+  'public-operation-hk4e.mihoyo.com',
+  'gs.hoyoverse.com',
+  'webstatic-sea.hoyoverse.com',
+  'webstatic.hoyoverse.com',
+  'webstatic.mihoyo.com'
+)
+$pattern = 'https?://[^\x00-\x20"''<>]+?(?:/(?:event/)?gacha_info/api/getGachaLog|/genshin/event/[^\x00-\x20"''<>]+|/hk4e/event/[^\x00-\x20"''<>]+)\?[^\x00-\x20"''<>]+'
+$cacheShare = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
+$apiLinks = @()
+$webviewLinks = @()
+$readAnyCache = $false
+
+foreach ($cacheFile in $cacheFiles) {
+  $cacheBytes = $null
+  $cacheStream = $null
+  $cacheMemory = $null
+  try {
+    $cacheStream = [IO.File]::Open($cacheFile.FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read, $cacheShare)
+    $cacheMemory = New-Object System.IO.MemoryStream
+    $cacheStream.CopyTo($cacheMemory)
+    $cacheBytes = $cacheMemory.ToArray()
+  } catch [System.IO.IOException] {
+    continue
+  } finally {
+    if ($cacheMemory) { $cacheMemory.Dispose() }
+    if ($cacheStream) { $cacheStream.Dispose() }
+  }
+  if (-not $cacheBytes -or $cacheBytes.Length -eq 0) { continue }
+  $readAnyCache = $true
+
+  $cacheText = [Text.Encoding]::GetEncoding(28591).GetString($cacheBytes)
+  foreach ($candidate in [regex]::Matches($cacheText, $pattern, [Text.RegularExpressions.RegexOptions]::IgnoreCase)) {
+    $candidateUrl = $candidate.Value.Replace('\u0026', '&').TrimEnd([char[]]@('"', [char]39, ')', ']', '}', ',', ';'))
+    try {
+      $parsedUrl = [Uri]$candidateUrl
+    } catch {
+      continue
+    }
+    if ($parsedUrl.Scheme -eq 'https' -and
+        $allowedHosts -contains $parsedUrl.Host.ToLowerInvariant() -and
+        $candidateUrl -match '(?i)[?&]authkey=[^&]+' -and
+        $candidateUrl -match '(?i)[?&]game_biz=hk4e_[a-z0-9_]+') {
+      if ($parsedUrl.AbsolutePath -match '^/(?:event/)?gacha_info/api/getGachaLog/?$') {
+        $apiLinks += $parsedUrl.AbsoluteUri
+      } else {
+        $webviewLinks += $parsedUrl.AbsoluteUri
+      }
+    }
+  }
+  if ($apiLinks.Count -gt 0 -or $webviewLinks.Count -gt 0) { break }
+}
+
+if (-not $readAnyCache) {
+  throw '게임 캐시를 읽을 수 없습니다. 게임을 종료한 뒤 다시 시도하세요.'
+}
+$links = if ($apiLinks.Count -gt 0) { $apiLinks } else { $webviewLinks }
+if ($links.Count -eq 0) {
+  throw '기원 링크를 찾지 못했습니다. 게임에서 기원 기록 화면을 연 뒤 다시 시도하세요.'
+}
+
+$wishUri = [Uri]$links[$links.Count - 1]
+$query = [System.Web.HttpUtility]::ParseQueryString($wishUri.Query)
+$gameBiz = [string]$query.Get('game_biz')
+if (-not $query.Get('authkey') -or -not $gameBiz) {
+  throw '기원 인증 정보를 확인할 수 없습니다. 게임에서 기원 기록을 다시 여세요.'
+}
+
+$apiBase = if ($gameBiz -eq 'hk4e_cn' -or $wishUri.Host.ToLowerInvariant().EndsWith('.mihoyo.com')) {
+  'https://public-operation-hk4e.mihoyo.com/'
+} else {
+  'https://public-operation-hk4e-sg.hoyoverse.com/'
+}
+
+$queryKeys = @('authkey', 'authkey_ver', 'sign_type', 'auth_appid', 'game_biz', 'region', 'game_uid', 'device_type', 'plat_type', 'platform', 'lang', 'timezone', 'timestamp')
+$lang = $query.Get('lang')
+if (-not $lang) { $lang = 'ko-kr' }
+
+$poolNames = @{
+  '301' = '캐릭터 이벤트 기원'
+  '302' = '무기 이벤트 기원'
+  '200' = '상시 기원'
+  '500' = '묶음 기원'
+  '100' = '초보자 기원'
+}
+
+$allItems = New-Object System.Collections.ArrayList
+$uid = ''
+
+foreach ($gachaType in @('301', '302', '200', '500', '100')) {
+  $page = 1
+  $endId = ''
+  Write-Host ("  → {0} 불러오는 중..." -f $poolNames[$gachaType]) -ForegroundColor Cyan
+
+  while ($page -le 250) {
+    $requestParams = @{}
+    foreach ($key in $queryKeys) {
+      $value = $query.Get($key)
+      if (-not [string]::IsNullOrWhiteSpace($value)) { $requestParams[$key] = $value }
+    }
+    if (-not $requestParams.ContainsKey('auth_appid')) { $requestParams['auth_appid'] = 'webview_gacha' }
+    $requestParams['gacha_type'] = $gachaType
+    $requestParams['page'] = [string]$page
+    $requestParams['size'] = '20'
+    $requestParams['lang'] = $lang
+    if ($endId) { $requestParams['end_id'] = $endId } else { $null = $requestParams.Remove('end_id') }
+
+    $requestQuery = ($requestParams.Keys | Sort-Object | ForEach-Object {
+      [Uri]::EscapeDataString([string]$_) + '=' + [Uri]::EscapeDataString([string]$requestParams[$_])
+    }) -join '&'
+    $apiUrl = $apiBase + 'gacha_info/api/getGachaLog?' + $requestQuery
+
+    $result = $null
+    for ($attempt = 1; $attempt -le 4; $attempt++) {
+      $result = Invoke-RestMethod -Uri $apiUrl -Method Get -TimeoutSec 30 -MaximumRedirection 0 -ErrorAction Stop
+      if ([string]$result.retcode -eq '-110' -and $attempt -lt 4) {
+        Start-Sleep -Milliseconds (1200 * $attempt)
+        continue
+      }
+      break
+    }
+
+    if ([string]$result.retcode -ne '0') {
+      if ([string]$result.message -match '(?i)authkey' -or [string]$result.retcode -in @('-100', '-101')) {
+        throw '인증 링크가 만료되었습니다. 원신에서 기원 기록 화면을 다시 연 뒤 재실행하세요.'
+      }
+      throw ("원신 API 오류 ({0}: {1})" -f $result.retcode, $result.message)
+    }
+
+    $pageItems = @($result.data.list)
+    if ($pageItems.Count -eq 0) { break }
+    if (-not $uid) { $uid = [string]$pageItems[0].uid }
+
+    foreach ($item in $pageItems) {
+      $count = [string]$item.count
+      if (-not $count) { $count = '1' }
+      $null = $allItems.Add([pscustomobject][ordered]@{
+        uigf_gacha_type = $gachaType
+        gacha_type = [string]$item.gacha_type
+        item_id = [string]$item.item_id
+        count = $count
+        time = [string]$item.time
+        name = [string]$item.name
+        item_type = [string]$item.item_type
+        rank_type = [string]$item.rank_type
+        id = [string]$item.id
+      })
+    }
+
+    $nextEndId = [string]$pageItems[$pageItems.Count - 1].id
+    if ($pageItems.Count -lt 20 -or -not $nextEndId -or $nextEndId -eq $endId) { break }
+    $endId = $nextEndId
+    $page += 1
+    Start-Sleep -Milliseconds 380
+  }
+  Start-Sleep -Milliseconds 350
+}
+
+if ($allItems.Count -eq 0) {
+  throw '가져올 기원 기록이 없습니다. 최근 6개월(또는 1년) 내 기록이 있는지 확인하세요.'
+}
+
+$uigf = [ordered]@{
+  info = [ordered]@{
+    export_timestamp = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+    export_app = 'Teyvat Station'
+    export_app_version = '2.0.0'
+    version = 'v4.1'
+  }
+  hk4e = @(
+    [ordered]@{
+      uid = $uid
+      timezone = 8
+      lang = $lang
+      list = @($allItems.ToArray())
+    }
+  )
+}
+
+$compactJson = $uigf | ConvertTo-Json -Depth 10 -Compress
+$outputName = 'genshin-wish-history-{0}.json' -f (Get-Date -Format 'yyyyMMdd-HHmmss')
+$outputPath = Join-Path ([Environment]::GetFolderPath('Desktop')) $outputName
+[IO.File]::WriteAllText($outputPath, $compactJson, (New-Object System.Text.UTF8Encoding($false)))
+
+$copied = $false
+for ($attempt = 1; $attempt -le 3; $attempt++) {
+  try {
+    Set-Clipboard -Value $compactJson -ErrorAction Stop
+    $copied = $true
+    break
+  } catch {
+    Start-Sleep -Milliseconds 120
+  }
+}
+
+if (-not $copied) {
+  try {
+    $clipExe = Join-Path $env:SystemRoot 'System32\clip.exe'
+    if (Test-Path -LiteralPath $clipExe) {
+      $prevEnc = $OutputEncoding
+      $OutputEncoding = [Text.Encoding]::Unicode
+      $compactJson | & $clipExe
+      $OutputEncoding = $prevEnc
+      if ($LASTEXITCODE -eq 0) { $copied = $true }
+    }
+  } catch {
+    $copied = $false
+  }
+}
+
+Write-Host ""
+if ($copied) {
+  Write-Host ("✦ 총 {0}개의 기원 기록을 클립보드에 복사했습니다!" -f $allItems.Count) -ForegroundColor Green
+  Write-Host ("  웹사이트 3단계 입력란에 Ctrl+V 로 붙여넣고 [기원 기록 가져오기]를 누르세요.") -ForegroundColor Yellow
+  Write-Host ("  (바탕화면 백업 파일: {0})" -f $outputPath) -ForegroundColor DarkGray
+} else {
+  Write-Host ("✦ 총 {0}개의 기원 기록을 바탕화면에 저장했습니다: {1}" -f $allItems.Count, $outputPath) -ForegroundColor Yellow
+  Write-Host "  클립보드 복사가 차단되어 'UIGF 파일 · 클라우드' 탭에서 위 파일을 선택해 주세요." -ForegroundColor Yellow
+}
