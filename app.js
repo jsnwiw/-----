@@ -302,6 +302,39 @@ function saveFavorites() {
   }
 }
 
+function repairMojibakeText(value) {
+  const str = String(value ?? "");
+  if (!str || !/[\u0080-\u00FF]/.test(str)) return str;
+  const win1252Map = {
+    0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85,
+    0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A,
+    0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91, 0x2019: 0x92,
+    0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97,
+    0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C,
+    0x017E: 0x9E, 0x0178: 0x9F
+  };
+  const bytes = new Uint8Array(str.length);
+  for (let i = 0; i < str.length; i += 1) {
+    const code = str.charCodeAt(i);
+    if (code <= 0xFF) {
+      bytes[i] = code;
+    } else if (win1252Map[code] !== undefined) {
+      bytes[i] = win1252Map[code];
+    } else {
+      return str;
+    }
+  }
+  try {
+    const decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    if (/[\uAC00-\uD7A3\u3131-\u318E\u3040-\u30FF\u4E00-\u9FFF]/.test(decoded)) {
+      return decoded;
+    }
+  } catch {
+    // Ignore strings that are not valid UTF-8 sequences
+  }
+  return str;
+}
+
 function loadWishStore() {
   try {
     const raw = localStorage.getItem(WISHES_STORAGE_KEY);
@@ -310,11 +343,31 @@ function loadWishStore() {
     if (!parsed || typeof parsed !== "object" || !parsed.accounts) {
       return { activeUid: "", accounts: {} };
     }
+    let changed = false;
     if (parsed.accounts.sample) {
       delete parsed.accounts.sample;
       if (parsed.activeUid === "sample") {
         parsed.activeUid = Object.keys(parsed.accounts)[0] || "";
       }
+      changed = true;
+    }
+    Object.values(parsed.accounts).forEach((account) => {
+      if (!Array.isArray(account?.list)) return;
+      account.list.forEach((item) => {
+        if (!item || typeof item !== "object") return;
+        const fixedName = repairMojibakeText(item.name);
+        if (fixedName !== item.name) {
+          item.name = fixedName;
+          changed = true;
+        }
+        const fixedType = repairMojibakeText(item.itemType);
+        if (fixedType !== item.itemType) {
+          item.itemType = fixedType;
+          changed = true;
+        }
+      });
+    });
+    if (changed) {
       localStorage.setItem(WISHES_STORAGE_KEY, JSON.stringify(parsed));
     }
     return parsed;
@@ -949,7 +1002,7 @@ function normalizeRawWishItems(items) {
     const time = String(item?.time || "").trim();
     const rawPoolType = String(item?.uigf_gacha_type || item?.gacha_type || "").trim();
     const rank = Number(item?.rank_type ?? item?.rank);
-    const name = String(item?.name || item?.item_name || "").trim();
+    const name = repairMojibakeText(item?.name || item?.item_name || "").trim();
 
     if (!name || !time || !rawPoolType || !Number.isInteger(rank) || rank < 3 || rank > 5) {
       throw new Error(`${index + 1}번째 기록의 이름, 날짜, 기원 종류 또는 등급 정보가 올바르지 않습니다.`);
@@ -967,7 +1020,7 @@ function normalizeRawWishItems(items) {
       item_id: String(item.item_id || ""),
       count: String(item.count || "1"),
       name,
-      itemType: String(item.item_type || item.itemType || ""),
+      itemType: repairMojibakeText(item.item_type || item.itemType || "").trim(),
       rank,
       time,
       poolKey
@@ -1498,7 +1551,7 @@ if (-not [string]::IsNullOrWhiteSpace($providedInstallPath)) {
     ForEach-Object { Get-Item -LiteralPath $_ -ErrorAction SilentlyContinue } |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
   if (-not $logFile) { throw '게임 로그를 찾지 못했습니다. 원신에서 기원 기록 화면을 연 뒤 다시 시도하세요.' }
-  $logText = Get-Content -LiteralPath $logFile.FullName -Raw
+  $logText = Get-Content -LiteralPath $logFile.FullName -Raw -Encoding UTF8
   $gamePaths = [regex]::Matches($logText, '(?i)[A-Z]:[\\/][^\r\n"]*?[\\/](?:GenshinImpact_Data|YuanShen_Data)(?=[\\/])')
   if ($gamePaths.Count -eq 0) { throw '로그에서 게임 설치 위치를 찾지 못했습니다. 기원 기록 화면을 연 뒤 다시 시도하세요.' }
   $gameDataPath = $gamePaths[$gamePaths.Count - 1].Value -replace '/', '\'
@@ -1595,7 +1648,12 @@ foreach ($gachaType in @('301', '302', '200', '500', '100')) {
       [Uri]::EscapeDataString([string]$_) + '=' + [Uri]::EscapeDataString([string]$requestParams[$_])
     }) -join '&'
     $apiUrl = $apiBase + 'gacha_info/api/getGachaLog?' + $requestQuery
-    $result = Invoke-RestMethod -Uri $apiUrl -Method Get -TimeoutSec 30 -MaximumRedirection 0 -ErrorAction Stop
+    $resp = Invoke-WebRequest -Uri $apiUrl -Method Get -TimeoutSec 30 -MaximumRedirection 0 -UseBasicParsing -ErrorAction Stop
+    $resp.RawContentStream.Position = 0
+    $sr = New-Object System.IO.StreamReader($resp.RawContentStream, [Text.Encoding]::UTF8)
+    $rawJson = $sr.ReadToEnd()
+    $sr.Dispose()
+    $result = $rawJson | ConvertFrom-Json
     if ([string]$result.retcode -ne '0') {
       if ([string]$result.message -match '(?i)authkey') { throw '인증 링크가 만료되었습니다. 게임에서 기원 기록을 다시 여세요.' }
       throw '원신 API에서 기원 기록을 가져오지 못했습니다.'

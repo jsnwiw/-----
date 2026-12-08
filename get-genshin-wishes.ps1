@@ -39,7 +39,7 @@ if (-not [string]::IsNullOrWhiteSpace($providedInstallPath)) {
   if (-not $logFile) {
     throw '게임 로그를 찾지 못했습니다. 원신에서 기원 기록 화면을 연 뒤 다시 시도하세요.'
   }
-  $logText = Get-Content -LiteralPath $logFile.FullName -Raw
+  $logText = Get-Content -LiteralPath $logFile.FullName -Raw -Encoding UTF8
   $gamePaths = [regex]::Matches($logText, '(?i)[A-Z]:[\\/][^\r\n"]*?[\\/](?:GenshinImpact_Data|YuanShen_Data)(?=[\\/])')
   if ($gamePaths.Count -eq 0) {
     throw '로그에서 게임 설치 위치를 찾지 못했습니다. 기원 기록 화면을 연 뒤 다시 시도하세요.'
@@ -144,6 +144,22 @@ $poolNames = @{
   '100' = '초보자 기원'
 }
 
+function Invoke-Utf8JsonGet([string]$Uri) {
+  $resp = Invoke-WebRequest -Uri $Uri -Method Get -TimeoutSec 30 -MaximumRedirection 0 -UseBasicParsing -ErrorAction Stop
+  if ($resp.RawContentStream) {
+    $resp.RawContentStream.Position = 0
+    $reader = New-Object System.IO.StreamReader($resp.RawContentStream, [Text.Encoding]::UTF8)
+    try {
+      $rawJson = $reader.ReadToEnd()
+    } finally {
+      $reader.Dispose()
+    }
+  } else {
+    $rawJson = [Text.Encoding]::UTF8.GetString([Text.Encoding]::GetEncoding(28591).GetBytes([string]$resp.Content))
+  }
+  return ($rawJson | ConvertFrom-Json)
+}
+
 $allItems = New-Object System.Collections.ArrayList
 $uid = ''
 
@@ -172,7 +188,7 @@ foreach ($gachaType in @('301', '302', '200', '500', '100')) {
 
     $result = $null
     for ($attempt = 1; $attempt -le 4; $attempt++) {
-      $result = Invoke-RestMethod -Uri $apiUrl -Method Get -TimeoutSec 30 -MaximumRedirection 0 -ErrorAction Stop
+      $result = Invoke-Utf8JsonGet $apiUrl
       if ([string]$result.retcode -eq '-110' -and $attempt -lt 4) {
         Start-Sleep -Milliseconds (1200 * $attempt)
         continue

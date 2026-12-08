@@ -41,7 +41,7 @@ if (-not [string]::IsNullOrWhiteSpace($providedInstallPath)) {
   if (-not $logFile) {
     throw '게임 로그를 찾지 못했습니다. 원신에서 기원 기록 화면을 연 뒤 다시 시도하세요.'
   }
-  $logText = Get-Content -LiteralPath $logFile.FullName -Raw
+  $logText = Get-Content -LiteralPath $logFile.FullName -Raw -Encoding UTF8
   $gamePaths = [regex]::Matches($logText, '(?i)[A-Z]:[\\/][^\r\n"]*?[\\/](?:GenshinImpact_Data|YuanShen_Data)(?=[\\/])')
   if ($gamePaths.Count -eq 0) {
     throw '로그에서 게임 설치 위치를 찾지 못했습니다. 기원 기록 화면을 연 뒤 다시 시도하세요.'
