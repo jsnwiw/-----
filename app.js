@@ -165,6 +165,14 @@ const ownedShowAllBtn = document.querySelector("#owned-show-all-btn");
 // DOM references — Cloud Backup Modal
 const openCloudBtn = document.querySelector("#open-cloud-btn");
 const installAppBtn = document.querySelector("#install-app-btn");
+const openMobileBtn = document.querySelector("#open-mobile-btn");
+const mobileDialog = document.querySelector("#mobile-dialog");
+const mobileDialogClose = document.querySelector("#mobile-dialog-close");
+const mobileAppUrlInput = document.querySelector("#mobile-app-url");
+const copyMobileUrlBtn = document.querySelector("#copy-mobile-url-btn");
+const shareMobileUrlBtn = document.querySelector("#share-mobile-url-btn");
+const mobileInstallBtn = document.querySelector("#mobile-install-btn");
+const mobileCopyFeedback = document.querySelector("#mobile-copy-feedback");
 const cloudDialog = document.querySelector("#cloud-dialog");
 const cloudDialogClose = document.querySelector("#cloud-dialog-close");
 const cloudLocalSummary = document.querySelector("#cloud-local-summary");
@@ -253,7 +261,9 @@ const macCopyFeedback = document.querySelector("#mac-copy-feedback");
 const importGotoCloudBtn = document.querySelector("#import-goto-cloud-btn");
 const wishMergeToggle = document.querySelector("#wish-merge-toggle");
 const importWishUrlButton = document.querySelector("#import-wish-url");
+const pasteWishUrlButton = document.querySelector("#paste-wish-url-btn");
 const cancelWishUrlButton = document.querySelector("#cancel-wish-url");
+const inappBrowserNotice = document.querySelector("#inapp-browser-notice");
 const wishUrlFeedback = document.querySelector("#wish-url-feedback");
 const wishImportProgress = document.querySelector("#wish-import-progress");
 const wishProgressLabel = document.querySelector("#wish-progress-label");
@@ -2274,7 +2284,7 @@ async function handleWishFile(file) {
   }
 }
 
-function exportActiveUigf() {
+async function exportActiveUigf() {
   const account = wishStore.accounts[wishStore.activeUid];
   if (!account || !account.items.length) return;
 
@@ -2305,12 +2315,33 @@ function exportActiveUigf() {
     ]
   };
 
-  const blob = new Blob([JSON.stringify(uigf, null, 2)], { type: "application/json" });
+  const jsonText = JSON.stringify(uigf, null, 2);
+  const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const fileName = `genshin-wish-history-${account.uid}-${stamp}.json`;
+  const isTouchMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || "");
+
+  if (isTouchMobile && typeof File !== "undefined" && typeof navigator.canShare === "function") {
+    try {
+      const file = new File([jsonText], fileName, { type: "application/json" });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title: "원신 기원 기록 백업 (UIGF v4.1)",
+          text: "티바트 스테이션 기원 기록 JSON 파일입니다.",
+          files: [file]
+        });
+        setWishFeedback("UIGF v4.1 JSON 파일을 공유했습니다.", "success");
+        return;
+      }
+    } catch (error) {
+      if (error && error.name === "AbortError") return;
+    }
+  }
+
+  const blob = new Blob([jsonText], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
-  const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   link.href = url;
-  link.download = `genshin-wish-history-${account.uid}-${stamp}.json`;
+  link.download = fileName;
   link.click();
   URL.revokeObjectURL(url);
   setWishFeedback("UIGF v4.1 JSON 파일로 내보냈습니다.", "success");
@@ -3285,6 +3316,9 @@ function openImportDialog({ updateHash = true } = {}) {
   const preferredTab = detectPreferredImportTab();
   fileOriginNotice.hidden = !isFile;
   httpsCorsNotice.hidden = !isExternal;
+  if (inappBrowserNotice) {
+    inappBrowserNotice.hidden = !isInAppMobileBrowser();
+  }
 
   if (pcStep2Desc) {
     pcStep2Desc.innerHTML = isExternal
@@ -3359,25 +3393,64 @@ function switchImportTab(tabName) {
   }
 }
 
+function openMobileDialog({ updateHash = true } = {}) {
+  if (importDialog.open) importDialog.close();
+  if (cloudDialog.open) cloudDialog.close();
+  if (mobileAppUrlInput) {
+    mobileAppUrlInput.value = window.location.protocol === "https:"
+      ? `${window.location.origin}${window.location.pathname}`
+      : "https://jsnwiw.github.io/genshin_tracker/";
+  }
+  if (mobileCopyFeedback) {
+    mobileCopyFeedback.textContent = "";
+    mobileCopyFeedback.className = "wish-feedback compact-feedback";
+  }
+  if (mobileInstallBtn) {
+    mobileInstallBtn.hidden = isStandaloneApp() || (!deferredInstallPrompt && !isIosSafariBrowser());
+  }
+  if (mobileDialog && !mobileDialog.open) {
+    mobileDialog.showModal();
+  }
+  if (updateHash && window.location.hash !== "#mobile") {
+    history.replaceState(null, "", "#mobile");
+  }
+}
+
+function closeMobileDialog() {
+  if (mobileDialog && mobileDialog.open) {
+    mobileDialog.close();
+  }
+  if (window.location.hash === "#mobile") {
+    history.replaceState(null, "", "#wishes");
+  }
+}
+
 function handleHashRoute() {
   const hash = window.location.hash.replace(/^#/, "").toLowerCase();
   if (hash === "import") {
     if (cloudDialog.open) cloudDialog.close();
+    if (mobileDialog?.open) mobileDialog.close();
     openImportDialog({ updateHash: false });
   } else if (hash === "cloud") {
     if (importDialog.open) importDialog.close();
+    if (mobileDialog?.open) mobileDialog.close();
     openCloudDialog({ updateHash: false });
+  } else if (hash === "mobile") {
+    openMobileDialog({ updateHash: false });
   } else if (hash === "characters") {
     if (importDialog.open) importDialog.close();
     if (cloudDialog.open) cloudDialog.close();
+    if (mobileDialog?.open) mobileDialog.close();
     switchView("characters", { updateHash: false });
   } else if (hash === "account") {
     if (importDialog.open) importDialog.close();
     if (cloudDialog.open) cloudDialog.close();
+    if (mobileDialog?.open) mobileDialog.close();
     switchView("account", { updateHash: false });
   } else {
     if (importDialog.open) importDialog.close();
     if (cloudDialog.open) cloudDialog.close();
+    if (mobileDialog?.open) mobileDialog.close();
     switchView("wishes", { updateHash: false });
   }
 }
@@ -3412,13 +3485,61 @@ document.querySelectorAll(".view-tab").forEach((tab) => {
 topbarResetBtn.addEventListener("click", () => {
   if (importDialog.open) closeImportDialog();
   else if (cloudDialog.open) closeCloudDialog();
+  else if (mobileDialog?.open) closeMobileDialog();
   else if (dialog.open) dialog.close();
   else {
     wishPoolFilter.value = "";
     switchView("wishes");
     renderBannerCards();
+    renderPulledShowcase();
     renderWishHistoryTable();
   }
+});
+
+openMobileBtn?.addEventListener("click", () => openMobileDialog());
+mobileDialogClose?.addEventListener("click", closeMobileDialog);
+mobileDialog?.addEventListener("click", (event) => {
+  if (event.target === mobileDialog) closeMobileDialog();
+});
+mobileDialog?.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeMobileDialog();
+});
+copyMobileUrlBtn?.addEventListener("click", () => {
+  copyTextFromTextarea(
+    mobileAppUrlInput,
+    copyMobileUrlBtn,
+    mobileCopyFeedback,
+    "모바일 접속 주소를 복사했습니다! 카카오톡 나에게 보내기 등으로 휴대폰에서 열어 주세요."
+  );
+});
+shareMobileUrlBtn?.addEventListener("click", async () => {
+  const shareUrl = mobileAppUrlInput?.value || "https://jsnwiw.github.io/genshin_tracker/";
+  if (typeof navigator.share === "function") {
+    try {
+      await navigator.share({
+        title: "티바트 스테이션 — 원신 기원 트래커",
+        text: "휴대폰에서 설치하고 기원 기록을 확인해 보세요.",
+        url: shareUrl
+      });
+      if (mobileCopyFeedback) {
+        mobileCopyFeedback.textContent = "모바일 링크를 공유했습니다.";
+        mobileCopyFeedback.className = "wish-feedback compact-feedback success";
+      }
+      return;
+    } catch (error) {
+      if (error && error.name === "AbortError") return;
+    }
+  }
+  copyTextFromTextarea(
+    mobileAppUrlInput,
+    copyMobileUrlBtn,
+    mobileCopyFeedback,
+    "주소를 복사했습니다! 휴대폰 메신저에 붙여넣어 여세요."
+  );
+});
+mobileInstallBtn?.addEventListener("click", () => {
+  installAppBtn?.click();
 });
 importDialogClose.addEventListener("click", closeImportDialog);
 importDialog.addEventListener("click", (event) => {
@@ -3496,6 +3617,37 @@ copyWishPowerShellButton.addEventListener("click", () => {
 });
 
 importWishUrlButton.addEventListener("click", () => startUrlImport(wishUrl.value, wishUrlFeedback, wishUrl));
+pasteWishUrlButton?.addEventListener("click", async () => {
+  try {
+    const clipText = await navigator.clipboard.readText();
+    if (!clipText || !clipText.trim()) {
+      wishUrlFeedback.textContent = "클립보드가 비어 있습니다. 먼저 기원 URL이나 JSON을 복사해 주세요.";
+      wishUrlFeedback.className = "wish-feedback compact-feedback error";
+      return;
+    }
+    wishUrl.value = clipText.trim();
+    wishUrlFeedback.textContent = "클립보드 내용을 붙여넣었습니다. '기원 기록 가져오기'를 눌러 주세요.";
+    wishUrlFeedback.className = "wish-feedback compact-feedback success";
+  } catch {
+    wishUrl.focus();
+    wishUrlFeedback.textContent = "입력창을 길게 눌러 직접 '붙여넣기' 해 주세요.";
+    wishUrlFeedback.className = "wish-feedback compact-feedback";
+  }
+});
+document.querySelectorAll("[data-mobile-jump]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const target = btn.dataset.mobileJump;
+    if (target === "file") {
+      switchImportTab("file");
+    } else if (target === "cloud") {
+      closeImportDialog();
+      openCloudDialog();
+    } else if (target === "proxy" && corsProxyDetails) {
+      corsProxyDetails.open = true;
+      corsProxyDetails.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  });
+});
 wishProxyUrlInput.addEventListener("input", () => {
   cloudSettings.wishProxyUrl = wishProxyUrlInput.value.trim();
   saveCloudSettings();
@@ -3672,6 +3824,11 @@ function isIosSafariBrowser() {
   return /iphone|ipad|ipod/i.test(ua) && !window.MSStream;
 }
 
+function isInAppMobileBrowser() {
+  const ua = navigator.userAgent || "";
+  return /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(ua);
+}
+
 function initPwaSupport() {
   if ("serviceWorker" in navigator &&
       (window.location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(window.location.hostname))) {
@@ -3692,11 +3849,13 @@ function initPwaSupport() {
     event.preventDefault();
     deferredInstallPrompt = event;
     installAppBtn.hidden = false;
+    if (mobileInstallBtn) mobileInstallBtn.hidden = false;
   });
 
   window.addEventListener("appinstalled", () => {
     deferredInstallPrompt = null;
     installAppBtn.hidden = true;
+    if (mobileInstallBtn) mobileInstallBtn.hidden = true;
     setWishFeedback("앱이 기기에 설치되었습니다!", "success");
   });
 

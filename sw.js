@@ -1,4 +1,4 @@
-const CACHE_NAME = "teyvat-station-v1";
+const CACHE_NAME = "teyvat-station-v2";
 const APP_SHELL = [
   "./",
   "./index.html",

@@ -2,7 +2,7 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#182d49" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -46,6 +46,9 @@
           <span class="api-status" title="도감 API 연결 상태"><span class="status-dot"></span><span id="api-status">연결 준비 중</span></span>
           <button id="install-app-btn" class="cream-pill-btn compact-pill" type="button" hidden title="기기 홈 화면 또는 바탕화면에 앱으로 설치">
             <span aria-hidden="true">📲</span> 앱 설치
+          </button>
+          <button id="open-mobile-btn" class="cream-pill-btn compact-pill" type="button" title="휴대폰에서 열기 · 설치 안내">
+            <span aria-hidden="true">📱</span> <span class="btn-label-hide-xs">모바일</span>
           </button>
           <button id="open-cloud-btn" class="cream-pill-btn compact-pill" type="button" title="본인 클라우드에 저장/복원">
             <span aria-hidden="true">☁</span> 클라우드
@@ -480,6 +483,10 @@
         <strong>웹 버전(GitHub Pages) 안내:</strong> HoYoverse가 외부 웹 도메인의 직접 URL 호출(CORS)을 차단하므로, Windows PC에서는 아래 PowerShell 명령어가 <strong>기원 기록 전체를 바로 추출해 클립보드에 복사</strong>합니다. (모바일/URL 직접 호출은 개인 CORS 프록시 또는 UIGF 파일을 이용해 주세요.)
       </div>
 
+      <div id="inapp-browser-notice" class="origin-notice" hidden>
+        <strong>인앱 브라우저 안내:</strong> 카카오톡·네이버 등 앱 내 브라우저에서는 파일 선택이나 홈 화면 설치가 제한될 수 있습니다. 우측 상단/하단 메뉴에서 <strong>Safari / Chrome으로 열기</strong>를 선택해 주세요.
+      </div>
+
       <div id="local-server-box" class="local-auto-box" hidden>
         <div>
           <strong>원클릭 자동 가져오기 (로컬 서버 모드)</strong>
@@ -525,15 +532,22 @@
           <li class="import-step">
             <span class="step-num">1</span>
             <div class="step-body">
-              <h3>HTTPS 패킷 캡처 앱(Stream 등)으로 기록 요청 잡기</h3>
-              <p>App Store에서 <strong>Stream</strong>(또는 Surge / Shadowrocket)을 설치하고 HTTPS 복호화 인증서 신뢰 설정을 마친 뒤 <strong>Sniff Now</strong>를 누르세요.</p>
+              <h3>가장 쉬운 방법: PC 기록을 휴대폰으로 불러오기</h3>
+              <p>PC에서 기원 기록을 불러온 뒤 <strong>UIGF 내보내기</strong>로 저장한 JSON 파일을 AirDrop·카카오톡으로 휴대폰에 보내 열거나, <strong>☁ 클라우드</strong>에 저장해 바로 동기화할 수 있습니다.</p>
+              <div class="mobile-quick-actions">
+                <button class="cream-pill-btn compact-pill" type="button" data-mobile-jump="file">📂 JSON 파일 선택</button>
+                <button class="cream-pill-btn compact-pill" type="button" data-mobile-jump="cloud">☁ 클라우드 불러오기</button>
+              </div>
             </div>
           </li>
           <li class="import-step">
             <span class="step-num">2</span>
             <div class="step-body">
-              <h3>원신 앱 → [기원 → 기록] 열기</h3>
-              <p>원신 앱에서 <strong>기원 → 기록</strong>을 한 번 연 뒤 Stream에서 <code>getGachaLog</code> 또는 <code>gs.hoyoverse.com</code> 요청 URL을 복사해 아래에 붙여넣으세요.</p>
+              <h3>아이폰 단독으로 URL 추출 시 (Stream 등)</h3>
+              <p><strong>Stream</strong>에서 HTTPS 복호화 후 원신 <strong>기원 → 기록</strong>을 열어 <code>getGachaLog</code> URL을 복사한 뒤, 아래 <strong>붙여넣기</strong>와 <strong>개인 CORS 프록시</strong>를 설정해 가져오세요.</p>
+              <div class="mobile-quick-actions">
+                <button class="cream-pill-btn compact-pill" type="button" data-mobile-jump="proxy">🔧 개인 CORS 프록시 열기</button>
+              </div>
             </div>
           </li>
         </ol>
@@ -544,15 +558,22 @@
           <li class="import-step">
             <span class="step-num">1</span>
             <div class="step-body">
-              <h3>패킷 캡처 앱(PCAPdroid 등)으로 URL 복사</h3>
-              <p><strong>PCAPdroid</strong>에서 대상 앱을 <strong>원신</strong>으로 선택해 캡처를 켠 뒤, 게임에서 <strong>기원 → 기록</strong>을 열어 <code>getGachaLog</code> / <code>gs.hoyoverse.com</code> URL을 복사하세요.</p>
+              <h3>가장 쉬운 방법: PC 기록을 휴대폰으로 불러오기</h3>
+              <p>PC에서 기원 기록을 불러와 <strong>UIGF 내보내기</strong> JSON 파일을 카카오톡·Quick Share로 휴대폰에 보내 열거나, <strong>☁ 클라우드</strong>로 바로 불러오세요.</p>
+              <div class="mobile-quick-actions">
+                <button class="cream-pill-btn compact-pill" type="button" data-mobile-jump="file">📂 JSON 파일 선택</button>
+                <button class="cream-pill-btn compact-pill" type="button" data-mobile-jump="cloud">☁ 클라우드 불러오기</button>
+              </div>
             </div>
           </li>
           <li class="import-step">
             <span class="step-num">2</span>
             <div class="step-body">
-              <h3>PC 기록을 모바일과 공유하기</h3>
-              <p>PC에서 한 번 가져와 <strong>☁ 클라우드</strong>(GitHub Gist)에 저장하면 모바일에서도 바로 동기화할 수 있습니다.</p>
+              <h3>안드로이드 단독으로 URL 추출 시 (PCAPdroid 등)</h3>
+              <p><strong>PCAPdroid</strong>에서 원신 앱 캡처를 켜고 <strong>기원 → 기록</strong>을 열어 <code>getGachaLog</code> URL을 복사한 뒤, 아래 <strong>붙여넣기</strong>와 <strong>개인 CORS 프록시</strong>로 가져올 수 있습니다.</p>
+              <div class="mobile-quick-actions">
+                <button class="cream-pill-btn compact-pill" type="button" data-mobile-jump="proxy">🔧 개인 CORS 프록시 열기</button>
+              </div>
             </div>
           </li>
         </ol>
@@ -638,6 +659,7 @@
 
             <div class="import-action-row">
               <button id="import-wish-url" class="navy-pill-btn" type="button">기원 기록 가져오기</button>
+              <button id="paste-wish-url-btn" class="cream-pill-btn" type="button">📋 붙여넣기</button>
               <button id="cancel-wish-url" class="cream-pill-btn danger-pill" type="button" hidden>중단</button>
             </div>
 
@@ -802,6 +824,54 @@
           </div>
           <p id="cloud-file-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
         </div>
+      </div>
+    </dialog>
+
+    <dialog id="mobile-dialog" class="import-dialog" aria-labelledby="mobile-dialog-title">
+      <div class="import-modal-head">
+        <div>
+          <p class="eyebrow">MOBILE WEB APP · iOS &amp; ANDROID</p>
+          <h2 id="mobile-dialog-title">휴대폰에서 사용하기</h2>
+        </div>
+        <button id="mobile-dialog-close" class="close-pill-btn" type="button" aria-label="모바일 안내 창 닫기">×</button>
+      </div>
+
+      <div class="import-panel">
+        <ol class="import-steps">
+          <li class="import-step">
+            <span class="step-num">1</span>
+            <div class="step-body">
+              <h3>휴대폰 브라우저로 접속하기</h3>
+              <p>아래 웹 주소를 복사해 카카오톡 나에게 보내기 등으로 휴대폰에서 열어 주세요. 모바일 화면과 하단 탭에 맞춰 자동으로 동작합니다.</p>
+              <div class="code-copy-box">
+                <input id="mobile-app-url" class="mobile-url-input" type="text" readonly value="https://jsnwiw.github.io/genshin_tracker/" aria-label="모바일 웹 앱 주소" />
+                <button id="copy-mobile-url-btn" class="cream-pill-btn copy-btn" type="button">복사</button>
+              </div>
+              <div class="mobile-quick-actions">
+                <button id="share-mobile-url-btn" class="navy-pill-btn compact-pill" type="button">🔗 링크 공유하기</button>
+                <button id="mobile-install-btn" class="cream-pill-btn compact-pill" type="button" hidden>📲 이 기기에 앱 설치</button>
+              </div>
+              <p id="mobile-copy-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
+            </div>
+          </li>
+          <li class="import-step">
+            <span class="step-num">2</span>
+            <div class="step-body">
+              <h3>홈 화면에 앱처럼 설치하기 (PWA)</h3>
+              <p>
+                <strong>iPhone (Safari)</strong>: 하단 공유 버튼(<code>□↑</code>) → <strong>홈 화면에 추가</strong><br />
+                <strong>Android (Chrome)</strong>: 주소창 안내 또는 우측 상단 메뉴(<code>⋮</code>) → <strong>앱 설치</strong>
+              </p>
+            </div>
+          </li>
+          <li class="import-step">
+            <span class="step-num">3</span>
+            <div class="step-body">
+              <h3>PC 기록을 휴대폰과 동기화하기</h3>
+              <p>PC 앱에서 기원 기록을 불러온 뒤 상단 <strong>↓ UIGF 내보내기</strong> 파일을 휴대폰으로 보내 불러오거나, <strong>☁ 클라우드</strong>에 저장하면 폰에서도 동일하게 열람할 수 있습니다.</p>
+            </div>
+          </li>
+        </ol>
       </div>
     </dialog>
 
