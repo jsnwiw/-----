@@ -4765,10 +4765,20 @@ function isInAppMobileBrowser() {
 function initPwaSupport() {
   if ("serviceWorker" in navigator &&
       (window.location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(window.location.hostname))) {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let swReloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (hadController && !swReloaded) {
+        swReloaded = true;
+        window.location.reload();
+      }
+    });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch((err) => {
-        console.warn("Service Worker 등록 생략:", err);
-      });
+      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+        .then((reg) => reg.update().catch(() => {}))
+        .catch((err) => {
+          console.warn("Service Worker 등록 생략:", err);
+        });
     });
   }
 

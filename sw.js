@@ -1,9 +1,5 @@
-const CACHE_NAME = "teyvat-station-v9";
+const CACHE_NAME = "teyvat-station-v10";
 const APP_SHELL = [
-  "./",
-  "./index.html",
-  "./styles.css",
-  "./app.js",
   "./manifest.webmanifest",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
@@ -61,7 +57,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   event.respondWith(
-    fetch(req)
+    fetch(req.url, { cache: "no-cache" })
       .then((resp) => {
         if (resp && resp.ok) {
           const copy = resp.clone();
