@@ -1,4 +1,4 @@
-const CACHE_NAME = "teyvat-station-v7";
+const CACHE_NAME = "teyvat-station-v8";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -39,7 +39,7 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/") || url.pathname.endsWith(".ps1") || url.pathname.endsWith(".exe")) {
+  if (url.pathname.startsWith("/api/") || url.pathname.endsWith(".ps1") || url.pathname.endsWith(".exe") || url.pathname.endsWith("/firebase-config.json")) {
     return;
   }
 

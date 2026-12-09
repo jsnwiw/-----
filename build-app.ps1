@@ -15,6 +15,7 @@ $resources = @(
   'index.html',
   'styles.css',
   'app.js',
+  'firebase-config.json',
   'manifest.webmanifest',
   'sw.js',
   'assets/icon-192.png',

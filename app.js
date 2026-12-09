@@ -348,6 +348,7 @@ let wishStore = loadWishStore();
 let ownedStore = loadOwnedStore();
 let cloudSettings = loadCloudSettings();
 let firebaseState = null;
+let siteFirebaseConfig = null;
 let autoCloudSyncTimer = null;
 let ownedViewMode = "owned";
 let ownedRankFilter = "";
@@ -3192,11 +3193,38 @@ function saveFirebaseState() {
   }
 }
 
+function isSiteWideFirebaseEnabled() {
+  if (siteFirebaseConfig?.apiKey && siteFirebaseConfig?.projectId) return true;
+  if (DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) return true;
+  return false;
+}
+
 function getActiveFirebaseConfig() {
+  if (siteFirebaseConfig?.apiKey && siteFirebaseConfig?.projectId) return siteFirebaseConfig;
+  if (DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) return DEFAULT_FIREBASE_CONFIG;
   const cfg = firebaseState?.config;
   if (cfg?.apiKey && cfg?.projectId) return cfg;
-  if (DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) return DEFAULT_FIREBASE_CONFIG;
   return null;
+}
+
+async function loadSiteFirebaseConfig() {
+  if (window.location.protocol === "file:") return;
+  try {
+    const res = await fetch("./firebase-config.json", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    const apiKey = String(data?.apiKey || "").trim();
+    const projectId = String(data?.projectId || "").trim();
+    const authDomain = String(data?.authDomain || (projectId ? `${projectId}.firebaseapp.com` : "")).trim();
+    const googleClientId = String(data?.googleClientId || "").trim();
+    if (apiKey && projectId) {
+      siteFirebaseConfig = { apiKey, authDomain, projectId, googleClientId };
+      updateAuthUiState();
+      if (settingsDialog?.open) syncSettingsUiFromState();
+    }
+  } catch {
+    // Optional site-wide config file
+  }
 }
 
 function parseFirebaseConfigText(rawText) {
@@ -3254,19 +3282,23 @@ function mapFirebaseErrorMessage(code) {
 
 function updateAuthUiState() {
   const cfg = getActiveFirebaseConfig();
+  const siteWide = isSiteWideFirebaseEnabled();
   const session = firebaseState?.session;
   const loggedIn = Boolean(cfg && session?.email && session?.uid && (session?.idToken || session?.refreshToken));
 
+  if (fbConfigDetails) {
+    fbConfigDetails.hidden = siteWide;
+    if (!siteWide && !cfg && authDialog?.open) {
+      fbConfigDetails.open = true;
+    }
+  }
   if (fbConfigStatus) {
     fbConfigStatus.textContent = cfg ? `연결됨 (${cfg.projectId})` : "미설정";
   }
-  if (fbConfigDetails && !cfg && authDialog?.open) {
-    fbConfigDetails.open = true;
-  }
-  if (fbConfigInput && cfg && !fbConfigInput.value.trim()) {
+  if (!siteWide && fbConfigInput && cfg && !fbConfigInput.value.trim()) {
     fbConfigInput.value = JSON.stringify({ apiKey: cfg.apiKey, authDomain: cfg.authDomain, projectId: cfg.projectId }, null, 2);
   }
-  if (fbGoogleClientIdInput && cfg?.googleClientId && !fbGoogleClientIdInput.value.trim()) {
+  if (!siteWide && fbGoogleClientIdInput && cfg?.googleClientId && !fbGoogleClientIdInput.value.trim()) {
     fbGoogleClientIdInput.value = cfg.googleClientId;
   }
   if (fbCurrentOrigin) {
@@ -3323,7 +3355,7 @@ function openAuthDialog({ updateHash = true } = {}) {
   closeAllModalsExcept(authDialog);
   if (!firebaseState) firebaseState = loadFirebaseState();
   updateAuthUiState();
-  if (!getActiveFirebaseConfig() && fbConfigDetails) {
+  if (!isSiteWideFirebaseEnabled() && !getActiveFirebaseConfig() && fbConfigDetails) {
     fbConfigDetails.open = true;
   }
   if (authDialog && !authDialog.open) {
@@ -3453,17 +3485,29 @@ async function handleFirebaseGoogleAuth({ linkMode = false } = {}) {
     return;
   }
 
-  const googleClientId = String(fbGoogleClientIdInput?.value || cfg.googleClientId || DEFAULT_FIREBASE_CONFIG.googleClientId || "").trim();
+  const googleClientId = String(
+    (isSiteWideFirebaseEnabled() ? cfg.googleClientId : "") ||
+    fbGoogleClientIdInput?.value ||
+    cfg.googleClientId ||
+    DEFAULT_FIREBASE_CONFIG.googleClientId ||
+    ""
+  ).trim();
   if (!googleClientId) {
-    if (fbConfigDetails) fbConfigDetails.open = true;
-    setCloudFeedback(feedbackEl, "먼저 아래 'Google 웹 클라이언트 ID'를 입력해 주세요. (Firebase → Authentication → Google 사용 시 확인 가능)", "error");
-    fbGoogleClientIdInput?.focus();
+    if (!isSiteWideFirebaseEnabled() && fbConfigDetails) fbConfigDetails.open = true;
+    setCloudFeedback(
+      feedbackEl,
+      isSiteWideFirebaseEnabled()
+        ? "현재 사이트에 Google 웹 클라이언트 ID가 아직 등록되지 않았습니다. 이메일 로그인을 이용해 주세요."
+        : "먼저 아래 'Google 웹 클라이언트 ID'를 입력해 주세요. (Firebase → Authentication → Google 사용 시 확인 가능)",
+      "error"
+    );
+    if (!isSiteWideFirebaseEnabled()) fbGoogleClientIdInput?.focus();
     return;
   }
   if (!/\.apps\.googleusercontent\.com$/i.test(googleClientId)) {
-    if (fbConfigDetails) fbConfigDetails.open = true;
+    if (!isSiteWideFirebaseEnabled() && fbConfigDetails) fbConfigDetails.open = true;
     setCloudFeedback(feedbackEl, "Google 웹 클라이언트 ID는 '.apps.googleusercontent.com'으로 끝나야 합니다.", "error");
-    fbGoogleClientIdInput?.focus();
+    if (!isSiteWideFirebaseEnabled()) fbGoogleClientIdInput?.focus();
     return;
   }
   if (window.location.protocol === "file:") {
@@ -3471,9 +3515,11 @@ async function handleFirebaseGoogleAuth({ linkMode = false } = {}) {
     return;
   }
 
-  if (!firebaseState) firebaseState = loadFirebaseState();
-  firebaseState.config = { ...cfg, googleClientId };
-  saveFirebaseState();
+  if (!isSiteWideFirebaseEnabled()) {
+    if (!firebaseState) firebaseState = loadFirebaseState();
+    firebaseState.config = { ...cfg, googleClientId };
+    saveFirebaseState();
+  }
 
   setAuthBusy(true);
   setCloudFeedback(feedbackEl, linkMode ? "연결할 Google 계정 선택 창을 여는 중..." : "Google 로그인 창을 여는 중...", "");
@@ -3965,9 +4011,11 @@ function syncSettingsUiFromState() {
     const email = firebaseState?.session?.email;
     settingsFirebaseStatus.textContent = email
       ? `${email} 로그인됨 (프로젝트: ${cfg?.projectId || "설정됨"})`
-      : cfg
-        ? `프로젝트 연결됨 (${cfg.projectId}) · 로그아웃 상태`
-        : "미설정 · 로그인 창에서 Firebase 설정 가능";
+      : isSiteWideFirebaseEnabled()
+        ? "사이트 기본 Firebase 연결됨 · 로그인하여 PC·휴대폰 동기화"
+        : cfg
+          ? `프로젝트 연결됨 (${cfg.projectId}) · 로그아웃 상태`
+          : "미설정 · 로그인 창에서 Firebase 설정 가능";
   }
   if (settingsGithubStatus) {
     settingsGithubStatus.textContent = cloudSettings.ghToken
@@ -4655,6 +4703,7 @@ function initPwaSupport() {
 
 firebaseState = loadFirebaseState();
 updateAuthUiState();
+loadSiteFirebaseConfig();
 if (wishInstallPath && cloudSettings.installPath) wishInstallPath.value = cloudSettings.installPath;
 if (wishMergeToggle) wishMergeToggle.checked = cloudSettings.mergeWishes !== false;
 initPwaSupport();
