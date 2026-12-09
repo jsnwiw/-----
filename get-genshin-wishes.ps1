@@ -1,4 +1,4 @@
-param([string]$providedInstallPath)
+﻿param([string]$providedInstallPath)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Web

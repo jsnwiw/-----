@@ -1,0 +1,370 @@
+/* =========================================================
+   라이트 모드 (원신 인게임 모험 핸드북 테마)
+   ========================================================= */
+html:not([data-theme="dark"]) {
+  color-scheme: light;
+  color: #433222;
+  background: #d6c8ad;
+  --parchment: #f5efe0;
+  --parchment-light: #fcf8ee;
+  --parchment-card: #fbf7ed;
+  --parchment-muted: #ece2cc;
+  --parchment-chart: #f2ead8;
+  --parchment-row-alt: #f4ecda;
+  --parchment-head: #e8dcbf;
+  --border-gold: #c69b4b;
+  --border-sand: #c9b48d;
+  --border-card: #d3be97;
+  --navy: #4a3b2e;
+  --navy-ink: #433222;
+  --ink-muted: #74634e;
+  --ink-sub: #7a6851;
+  --gold-ink: #b57913;
+  --gold-star: #b88428;
+}
+
+html:not([data-theme="dark"]) body {
+  background-color: #d6c8ad;
+  background-image:
+    radial-gradient(ellipse 72% 52% at 14% 12%, rgba(255, 244, 214, 0.56), transparent 68%),
+    radial-gradient(ellipse 64% 48% at 88% 18%, rgba(226, 204, 162, 0.44), transparent 70%),
+    radial-gradient(ellipse 70% 50% at 50% 92%, rgba(167, 148, 114, 0.34), transparent 72%),
+    linear-gradient(150deg, #e9dfc8 0%, #d7c5a3 52%, #bfa67e 100%);
+  color: #433222;
+}
+
+html:not([data-theme="dark"]) code,
+html:not([data-theme="dark"]) kbd {
+  background: #efe6d1;
+  border-color: #cab389;
+  color: #453322;
+}
+
+/* 모험 핸드북 상단 가죽/목재 바 & 책갈피 탭 */
+html:not([data-theme="dark"]) header.topbar {
+  background: linear-gradient(180deg, #523b29 0%, #3f2d1f 100%);
+  border: 1.5px solid #b58d4b;
+  border-radius: 12px;
+  padding: 8px 18px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 234, 184, 0.24),
+    0 10px 26px rgba(48, 33, 18, 0.28);
+}
+
+html:not([data-theme="dark"]) .brand-mark {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fbe7b0 0%, #d4a654 68%, #a6782e 100%);
+  border: 2px solid #f5e6bf;
+  color: #3e2b18;
+  font-size: 21px;
+  box-shadow: 0 2px 8px rgba(26, 17, 9, 0.35), inset 0 1px 2px rgba(255, 252, 238, 0.7);
+}
+
+html:not([data-theme="dark"]) .brand-title {
+  color: #fbf2dc;
+  text-shadow: 0 1px 2px rgba(26, 17, 9, 0.45);
+}
+
+html:not([data-theme="dark"]) .brand-sub {
+  color: #dcc38f;
+}
+
+html:not([data-theme="dark"]) .api-status {
+  color: #e6d7b8;
+}
+
+html:not([data-theme="dark"]) .view-tab {
+  background: rgba(114, 83, 55, 0.45);
+  border-color: rgba(212, 178, 114, 0.35);
+  color: #efe2c6;
+  border-radius: 10px 10px 8px 8px;
+}
+
+html:not([data-theme="dark"]) .view-tab:hover {
+  background: rgba(138, 101, 67, 0.65);
+  border-color: rgba(235, 200, 134, 0.55);
+  color: #fff8e6;
+}
+
+html:not([data-theme="dark"]) .view-tab[aria-selected="true"] {
+  background: linear-gradient(180deg, #fcf8ee 0%, #f1e6ce 100%);
+  border: 1.5px solid #cfa557;
+  color: #4a3521;
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 4px 12px rgba(34, 22, 10, 0.28);
+}
+
+html:not([data-theme="dark"]) .view-tab[aria-selected="true"] .tab-star {
+  color: #b88428;
+}
+
+/* 펼쳐진 가죽 제본 모험 핸드북 본문 */
+html:not([data-theme="dark"]) .parchment-board {
+  background-color: #f5efe0;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M3 20 V6 H17 M7 24 V10 H21' fill='none' stroke='%23c69b4b' stroke-width='1.5' stroke-opacity='0.65'/%3E%3Ccircle cx='10' cy='13' r='2' fill='%23c69b4b' fill-opacity='0.6'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M33 20 V6 H19 M29 24 V10 H15' fill='none' stroke='%23c69b4b' stroke-width='1.5' stroke-opacity='0.65'/%3E%3Ccircle cx='26' cy='13' r='2' fill='%23c69b4b' fill-opacity='0.6'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M3 16 V30 H17 M7 12 V26 H21' fill='none' stroke='%23c69b4b' stroke-width='1.5' stroke-opacity='0.65'/%3E%3Ccircle cx='10' cy='23' r='2' fill='%23c69b4b' fill-opacity='0.6'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M33 16 V30 H19 M29 12 V26 H15' fill='none' stroke='%23c69b4b' stroke-width='1.5' stroke-opacity='0.65'/%3E%3Ccircle cx='26' cy='23' r='2' fill='%23c69b4b' fill-opacity='0.6'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #faf5e8 0%, #f3ebd7 52%, #eee3cb 100%);
+  background-position:
+    top 8px left 8px,
+    top 8px right 8px,
+    bottom 8px left 8px,
+    bottom 8px right 8px,
+    0 0;
+  background-repeat: no-repeat;
+  background-size: 36px 36px, 36px 36px, 36px 36px, 36px 36px, 100% 100%;
+  border: 3px solid #7d5938;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 0 0 2px rgba(214, 181, 118, 0.55),
+    inset 0 1px 0 rgba(255, 253, 245, 0.85),
+    0 4px 0 #e4d8be,
+    0 6px 0 #b89b6e,
+    0 9px 0 #d8cab0,
+    0 12px 0 #7d5938,
+    0 24px 48px rgba(56, 38, 20, 0.28);
+}
+
+html:not([data-theme="dark"]) .tracker-hero {
+  border-bottom: 1.5px solid #d8c6a3;
+  padding-bottom: 18px;
+}
+
+html:not([data-theme="dark"]) .eyebrow {
+  color: #9e742d;
+  font-weight: 600;
+}
+
+html:not([data-theme="dark"]) .uid-badge,
+html:not([data-theme="dark"]) .uid-select-wrap select {
+  background: #fcf8ee;
+  border-color: #c9b48d;
+  color: #4b3826;
+}
+
+/* 핸드북 장별 섹션 헤더 & 요약 스트립 */
+html:not([data-theme="dark"]) .figma-section-head {
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(213, 191, 147, 0.42) 0%, rgba(213, 191, 147, 0.14) 70%, transparent 100%);
+  border-left: 4px solid #c3933f;
+  border-bottom: 1px solid rgba(195, 162, 104, 0.45);
+}
+
+html:not([data-theme="dark"]) .head-star,
+html:not([data-theme="dark"]) .head-star.gold,
+html:not([data-theme="dark"]) .tracker-empty-icon {
+  color: #b88428;
+}
+
+html:not([data-theme="dark"]) .figma-section-head h2 {
+  color: #463423;
+}
+
+html:not([data-theme="dark"]) .head-hint,
+html:not([data-theme="dark"]) .head-count {
+  color: #7c6950;
+}
+
+html:not([data-theme="dark"]) .stats-strip {
+  background: linear-gradient(180deg, #efe5cf 0%, #e7dac0 100%);
+  border: 1.5px solid #cbb384;
+  border-radius: 8px;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 236, 0.65);
+}
+
+html:not([data-theme="dark"]) .stat-divider {
+  background: linear-gradient(180deg, transparent 0%, #c6ac7c 20%, #c6ac7c 80%, transparent 100%);
+}
+
+html:not([data-theme="dark"]) .stat-num {
+  color: #3e2f20;
+}
+
+/* 핸드북 카드류 */
+html:not([data-theme="dark"]) .banner-card,
+html:not([data-theme="dark"]) .pulled-card,
+html:not([data-theme="dark"]) .wish-table-wrap,
+html:not([data-theme="dark"]) .dist-chart-card,
+html:not([data-theme="dark"]) .dist-note,
+html:not([data-theme="dark"]) .character-card,
+html:not([data-theme="dark"]) .account-card,
+html:not([data-theme="dark"]) .owned-card,
+html:not([data-theme="dark"]) .timeline-card,
+html:not([data-theme="dark"]) .tracker-empty-card,
+html:not([data-theme="dark"]) .cloud-card,
+html:not([data-theme="dark"]) .import-step,
+html:not([data-theme="dark"]) .redeem-item,
+html:not([data-theme="dark"]) .calc-result-card,
+html:not([data-theme="dark"]) .calc-milestone-card,
+html:not([data-theme="dark"]) .settings-status-row,
+html:not([data-theme="dark"]) .settings-env-box,
+html:not([data-theme="dark"]) .calc-curve-wrap {
+  background: #fcf8ee;
+  border-color: #d3be97;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    0 4px 12px rgba(96, 72, 42, 0.08);
+}
+
+html:not([data-theme="dark"]) .banner-card:hover,
+html:not([data-theme="dark"]) .pulled-card:hover,
+html:not([data-theme="dark"]) .character-card:hover {
+  border-color: #b98c3e;
+  box-shadow: 0 14px 28px rgba(78, 56, 30, 0.16);
+}
+
+html:not([data-theme="dark"]) .banner-card.active-filter {
+  border-color: #b6842c;
+  box-shadow: 0 0 0 2px rgba(182, 132, 44, 0.35), 0 12px 24px rgba(78, 56, 30, 0.16);
+}
+
+html:not([data-theme="dark"]) .banner-pity-num {
+  color: #3e2f20;
+}
+
+html:not([data-theme="dark"]) .banner-gauge-track {
+  background: #ddd1b9;
+}
+
+html:not([data-theme="dark"]) .dist-col-bar.peak,
+html:not([data-theme="dark"]) .timeline-bar.has-five {
+  background: linear-gradient(180deg, #d7a64d 0%, #b57e27 100%);
+}
+
+/* 핸드북 버튼 & 필터 필 */
+html:not([data-theme="dark"]) .navy-pill-btn {
+  background: linear-gradient(180deg, #534538 0%, #3f3328 100%);
+  border: 1.5px solid #c39a50;
+  color: #faf0d7;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.2), 0 4px 10px rgba(56, 40, 22, 0.22);
+}
+
+html:not([data-theme="dark"]) .navy-pill-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #625142 0%, #4b3d30 100%);
+  border-color: #d7ad62;
+  color: #fff7e4;
+}
+
+html:not([data-theme="dark"]) .cream-pill-btn,
+html:not([data-theme="dark"]) .close-pill-btn,
+html:not([data-theme="dark"]) .rarity-pill,
+html:not([data-theme="dark"]) .pulled-mode-pill,
+html:not([data-theme="dark"]) .owned-mode-pill,
+html:not([data-theme="dark"]) .owned-rank-pill,
+html:not([data-theme="dark"]) .timeline-mode-pill,
+html:not([data-theme="dark"]) .calc-mode-pill,
+html:not([data-theme="dark"]) .share-theme-pill,
+html:not([data-theme="dark"]) .settings-theme-pill,
+html:not([data-theme="dark"]) .calc-preset-btn {
+  background: linear-gradient(180deg, #fcf9f0 0%, #f1e7d2 100%);
+  border-color: #c6b087;
+  color: #493827;
+}
+
+html:not([data-theme="dark"]) .cream-pill-btn:hover:not(:disabled),
+html:not([data-theme="dark"]) .close-pill-btn:hover {
+  background: #fffcf4;
+  border-color: #b48a42;
+}
+
+html:not([data-theme="dark"]) .cream-pill-btn[aria-pressed="true"],
+html:not([data-theme="dark"]) .rarity-pill[aria-pressed="true"],
+html:not([data-theme="dark"]) .pulled-mode-pill[aria-pressed="true"],
+html:not([data-theme="dark"]) .owned-mode-pill[aria-pressed="true"],
+html:not([data-theme="dark"]) .owned-rank-pill[aria-pressed="true"],
+html:not([data-theme="dark"]) .timeline-mode-pill[aria-pressed="true"],
+html:not([data-theme="dark"]) .calc-mode-pill[aria-pressed="true"],
+html:not([data-theme="dark"]) .share-theme-pill[aria-pressed="true"],
+html:not([data-theme="dark"]) .settings-theme-pill[aria-pressed="true"] {
+  background: linear-gradient(180deg, #534538 0%, #3f3328 100%);
+  border-color: #c39a50;
+  color: #faf0d7;
+}
+
+/* 핸드북 장부 테이블 */
+html:not([data-theme="dark"]) .wish-table th {
+  background: #e8dcbf;
+  color: #473624;
+  border-bottom-color: #ccb588;
+}
+
+html:not([data-theme="dark"]) .wish-table td {
+  border-color: #e4d7bc;
+  color: #453526;
+}
+
+html:not([data-theme="dark"]) .wish-table tbody tr:nth-child(odd) {
+  background: #fcf8ef;
+}
+
+html:not([data-theme="dark"]) .wish-table tbody tr:nth-child(even) {
+  background: #f4ecda;
+}
+
+html:not([data-theme="dark"]) .wish-table tbody tr:hover {
+  background: #efe2c6;
+}
+
+html:not([data-theme="dark"]) .wish-table td.stars-5,
+html:not([data-theme="dark"]) .wish-table td.name-5 {
+  color: #b57913;
+  font-weight: 700;
+}
+
+html:not([data-theme="dark"]) .wish-table td.stars-4,
+html:not([data-theme="dark"]) .wish-table td.name-4 {
+  color: #7947a6;
+}
+
+html:not([data-theme="dark"]) .wish-table td.stars-3 {
+  color: #4d7399;
+}
+
+/* 모달 & 하단 바 */
+html:not([data-theme="dark"]) .import-dialog,
+html:not([data-theme="dark"]) .character-dialog {
+  background: #f6f0e1;
+  border: 3px solid #7d5938;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(214, 181, 118, 0.55),
+    0 24px 60px rgba(48, 32, 16, 0.42);
+  color: #433222;
+}
+
+html:not([data-theme="dark"]) .import-modal-head,
+html:not([data-theme="dark"]) .import-tabs {
+  background: #ebe0c7;
+  border-color: #d1bc93;
+}
+
+html:not([data-theme="dark"]) .import-tab[aria-selected="true"] {
+  background: #534538;
+  border-color: #c39a50;
+  color: #faf0d7;
+}
+
+html:not([data-theme="dark"]) .bottom-bar {
+  background: rgba(65, 47, 32, 0.88);
+  border: 1px solid rgba(212, 178, 114, 0.45);
+  border-radius: 999px;
+  padding: 8px 18px;
+  color: #f1e3c4;
+}
+
+@media (max-width: 640px) {
+  html:not([data-theme="dark"]) .view-tabs {
+    background: rgba(66, 47, 32, 0.96);
+    border: 1px solid rgba(212, 178, 114, 0.55);
+    box-shadow: 0 12px 30px rgba(36, 24, 12, 0.45);
+  }
+}

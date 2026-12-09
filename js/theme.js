@@ -407,7 +407,7 @@ export function applyThemePreference(pref, { persist = false } = {}) {
   const resolved = getResolvedTheme(state.themePreference);
   document.documentElement.dataset.theme = resolved;
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute("content", resolved === "dark" ? "#050a18" : "#182d49");
+  if (metaTheme) metaTheme.setAttribute("content", resolved === "dark" ? "#050a18" : "#4a3525");
 
   if (resolved === "dark") {
     startStarrySky();
@@ -418,7 +418,7 @@ export function applyThemePreference(pref, { persist = false } = {}) {
   if (dom.themeToggleIcon) dom.themeToggleIcon.textContent = resolved === "dark" ? "☀" : "🌙";
   if (dom.themeToggleBtn) {
     dom.themeToggleBtn.setAttribute("aria-pressed", String(resolved === "dark"));
-    dom.themeToggleBtn.title = resolved === "dark" ? "라이트 모드(양피지)로 전환" : "다크 모드(별밤 티바트)로 전환";
+    dom.themeToggleBtn.title = resolved === "dark" ? "라이트 모드(모험 핸드북)로 전환" : "다크 모드(별밤 티바트)로 전환";
   }
   document.querySelectorAll(".settings-theme-pill").forEach((pill) => {
     pill.setAttribute("aria-pressed", String(pill.dataset.themePref === state.themePreference));

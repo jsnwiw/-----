@@ -1,4 +1,4 @@
-param(
+﻿param(
   [int]$StartPort = 8765,
   [switch]$NoBrowser
 )

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#182d49" />
+    <meta name="theme-color" content="#4a3525" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="티바트 스테이션" />
@@ -15,12 +15,13 @@
     <link rel="preconnect" href="https://gi.yatta.moe" />
     <link rel="preconnect" href="https://genshin-db-api.vercel.app" />
     <link rel="preconnect" href="https://enka.network" />
-    <link rel="stylesheet" href="styles.css?v=20261209-allwish" />
-    <link rel="stylesheet" href="css/features.css?v=20261209-allwish" />
-    <link rel="stylesheet" href="css/dark-theme.css?v=20261209-allwish" />
+    <link rel="stylesheet" href="styles.css?v=20261209-handbook" />
+    <link rel="stylesheet" href="css/features.css?v=20261209-handbook" />
+    <link rel="stylesheet" href="css/light-handbook.css?v=20261209-handbook" />
+    <link rel="stylesheet" href="css/dark-theme.css?v=20261209-handbook" />
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-auth-compat.js" defer></script>
-    <script type="module" src="app.js?v=20261209-allwish"></script>
+    <script type="module" src="app.js?v=20261209-handbook"></script>
   </head>
   <body>
     <div class="page-shell">
@@ -1011,7 +1012,7 @@ service cloud.firestore {
         <div class="cloud-card">
           <h3>화면 테마 (라이트 / 다크)</h3>
           <div class="settings-theme-pills" role="group" aria-label="화면 테마 선택">
-            <button class="settings-theme-pill" type="button" data-theme-pref="light" aria-pressed="true">☀ 라이트 (양피지)</button>
+            <button class="settings-theme-pill" type="button" data-theme-pref="light" aria-pressed="true">📖 라이트 (모험 핸드북)</button>
             <button class="settings-theme-pill" type="button" data-theme-pref="dark" aria-pressed="false">🌙 다크 (별밤 티바트)</button>
             <button class="settings-theme-pill" type="button" data-theme-pref="system" aria-pressed="false">🖥 시스템 설정</button>
           </div>
