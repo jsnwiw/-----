@@ -170,6 +170,33 @@ const ownedShowAllBtn = document.querySelector("#owned-show-all-btn");
 
 // DOM references — Cloud Backup Modal
 const openCloudBtn = document.querySelector("#open-cloud-btn");
+const openSettingsBtn = document.querySelector("#open-settings-btn");
+const settingsDialog = document.querySelector("#settings-dialog");
+const settingsDialogClose = document.querySelector("#settings-dialog-close");
+const settingsInstallPath = document.querySelector("#settings-install-path");
+const settingsProxyUrl = document.querySelector("#settings-proxy-url");
+const settingsMergeWishes = document.querySelector("#settings-merge-wishes");
+const settingsAutoSyncOwned = document.querySelector("#settings-auto-sync-owned");
+const settingsGeneralFeedback = document.querySelector("#settings-general-feedback");
+const settingsFirebaseStatus = document.querySelector("#settings-firebase-status");
+const settingsGithubStatus = document.querySelector("#settings-github-status");
+const settingsMobileStatus = document.querySelector("#settings-mobile-status");
+const settingsGotoAuthBtn = document.querySelector("#settings-goto-auth-btn");
+const settingsGotoCloudBtn = document.querySelector("#settings-goto-cloud-btn");
+const settingsGotoMobileBtn = document.querySelector("#settings-goto-mobile-btn");
+const settingsFbAutoSync = document.querySelector("#settings-fb-auto-sync");
+const settingsGhAutoSync = document.querySelector("#settings-gh-auto-sync");
+const settingsAccountFeedback = document.querySelector("#settings-account-feedback");
+const settingsDataSummary = document.querySelector("#settings-data-summary");
+const settingsExportBackupBtn = document.querySelector("#settings-export-backup-btn");
+const settingsImportBackupInput = document.querySelector("#settings-import-backup-input");
+const settingsRefreshSwBtn = document.querySelector("#settings-refresh-sw-btn");
+const settingsEnvLabel = document.querySelector("#settings-env-label");
+const settingsCatalogLabel = document.querySelector("#settings-catalog-label");
+const settingsClearWishesBtn = document.querySelector("#settings-clear-wishes-btn");
+const settingsClearOwnedBtn = document.querySelector("#settings-clear-owned-btn");
+const settingsResetAllBtn = document.querySelector("#settings-reset-all-btn");
+const settingsDataFeedback = document.querySelector("#settings-data-feedback");
 const openAuthBtn = document.querySelector("#open-auth-btn");
 const authBtnLabel = document.querySelector("#auth-btn-label");
 const authDialog = document.querySelector("#auth-dialog");
@@ -325,6 +352,7 @@ let pulledViewMode = "five";
 let wishCurrentPage = 1;
 let activeImportAbortController = null;
 let deferredInstallPrompt = null;
+let detectedServerMode = "";
 
 /* ---------------- Favorites & Storage ---------------- */
 
@@ -461,7 +489,7 @@ function loadCloudSettings() {
   try {
     const raw = localStorage.getItem(CLOUD_STORAGE_KEY);
     if (!raw) {
-      return { ghToken: "", ghGistId: "", ghAutoSync: false, wishProxyUrl: "", lastSyncAt: "" };
+      return { ghToken: "", ghGistId: "", ghAutoSync: false, wishProxyUrl: "", installPath: "", mergeWishes: true, autoSyncOwned: true, lastSyncAt: "" };
     }
     const parsed = JSON.parse(raw);
     return {
@@ -469,10 +497,13 @@ function loadCloudSettings() {
       ghGistId: String(parsed?.ghGistId || ""),
       ghAutoSync: Boolean(parsed?.ghAutoSync),
       wishProxyUrl: String(parsed?.wishProxyUrl || ""),
+      installPath: String(parsed?.installPath || ""),
+      mergeWishes: parsed?.mergeWishes !== undefined ? Boolean(parsed.mergeWishes) : true,
+      autoSyncOwned: parsed?.autoSyncOwned !== undefined ? Boolean(parsed.autoSyncOwned) : true,
       lastSyncAt: String(parsed?.lastSyncAt || "")
     };
   } catch {
-    return { ghToken: "", ghGistId: "", ghAutoSync: false, wishProxyUrl: "", lastSyncAt: "" };
+    return { ghToken: "", ghGistId: "", ghAutoSync: false, wishProxyUrl: "", installPath: "", mergeWishes: true, autoSyncOwned: true, lastSyncAt: "" };
   }
 }
 
@@ -483,6 +514,9 @@ function saveCloudSettings() {
       ghGistId: cloudSettings.ghGistId,
       ghAutoSync: cloudSettings.ghAutoSync,
       wishProxyUrl: cloudSettings.wishProxyUrl,
+      installPath: cloudSettings.installPath,
+      mergeWishes: cloudSettings.mergeWishes,
+      autoSyncOwned: cloudSettings.autoSyncOwned,
       lastSyncAt: cloudSettings.lastSyncAt
     };
     localStorage.setItem(CLOUD_STORAGE_KEY, JSON.stringify(toStore));
@@ -1245,7 +1279,7 @@ function saveAndDisplayWishGroups(groups, { merge = true, sourceLabel = "" } = {
   wishStore.activeUid = lastUid;
   saveWishStore();
   renderActiveAccountWishes();
-  if (lastUid && lastUid !== "sample") {
+  if (lastUid && lastUid !== "sample" && cloudSettings.autoSyncOwned !== false) {
     syncOwnedFromWishes({ silent: true, targetUid: lastUid });
   }
   renderOwnedRoster();
@@ -2258,6 +2292,7 @@ async function checkLocalServerSupport() {
     if (!res.ok) return;
     const data = await res.json();
     if (data?.ok && (data.mode === "local-ps" || data.mode === "desktop-app")) {
+      detectedServerMode = data.mode;
       localServerBox.hidden = false;
     }
   } catch {
@@ -3252,10 +3287,14 @@ function updateAuthUiState() {
   }
 }
 
+function closeAllModalsExcept(except = null) {
+  [importDialog, cloudDialog, mobileDialog, authDialog, settingsDialog, dialog].forEach((dlg) => {
+    if (dlg && dlg !== except && dlg.open) dlg.close();
+  });
+}
+
 function openAuthDialog({ updateHash = true } = {}) {
-  if (importDialog.open) importDialog.close();
-  if (cloudDialog.open) cloudDialog.close();
-  if (mobileDialog?.open) mobileDialog.close();
+  closeAllModalsExcept(authDialog);
   if (!firebaseState) firebaseState = loadFirebaseState();
   updateAuthUiState();
   if (!getActiveFirebaseConfig() && fbConfigDetails) {
@@ -3592,7 +3631,14 @@ function detectPreferredImportTab() {
 }
 
 function openImportDialog({ updateHash = true } = {}) {
+  closeAllModalsExcept(importDialog);
   switchView("wishes", { updateHash: false });
+  if (wishInstallPath && cloudSettings.installPath !== undefined) {
+    wishInstallPath.value = cloudSettings.installPath || "";
+  }
+  if (wishMergeToggle) {
+    wishMergeToggle.checked = cloudSettings.mergeWishes !== false;
+  }
   refreshWishPowerShellCommands();
   if (wishProxyUrlInput) wishProxyUrlInput.value = cloudSettings.wishProxyUrl || "";
 
@@ -3638,9 +3684,7 @@ function closeImportDialog() {
 }
 
 function openCloudDialog({ updateHash = true } = {}) {
-  if (importDialog.open) importDialog.close();
-  if (mobileDialog?.open) mobileDialog.close();
-  if (authDialog?.open) authDialog.close();
+  closeAllModalsExcept(cloudDialog);
   syncCloudInputsFromState();
   if (!cloudDialog.open) {
     cloudDialog.showModal();
@@ -3681,8 +3725,7 @@ function switchImportTab(tabName) {
 }
 
 function openMobileDialog({ updateHash = true } = {}) {
-  if (importDialog.open) importDialog.close();
-  if (cloudDialog.open) cloudDialog.close();
+  closeAllModalsExcept(mobileDialog);
   if (mobileAppUrlInput) {
     mobileAppUrlInput.value = window.location.protocol === "https:"
       ? `${window.location.origin}${window.location.pathname}`
@@ -3712,39 +3755,114 @@ function closeMobileDialog() {
   }
 }
 
+function switchSettingsTab(tabName) {
+  document.querySelectorAll(".settings-tab").forEach((btn) => {
+    btn.setAttribute("aria-selected", String(btn.dataset.settingsTab === tabName));
+  });
+  document.querySelectorAll(".settings-panel").forEach((panel) => {
+    panel.hidden = panel.dataset.settingsPanel !== tabName;
+  });
+}
+
+function getRuntimeEnvironmentLabel() {
+  if (detectedServerMode === "desktop-app") return "Windows 데스크톱 앱 (.exe)";
+  if (detectedServerMode === "local-ps") return "로컬 PowerShell 서버";
+  if (isStandaloneApp()) return "설치된 웹 앱 (PWA)";
+  if (window.location.protocol === "file:") return "로컬 파일 (file://)";
+  if (isTouchMobileDevice()) return "모바일 웹 브라우저";
+  return "웹 브라우저";
+}
+
+function isTouchMobileDevice() {
+  return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || "");
+}
+
+function syncSettingsUiFromState() {
+  if (settingsInstallPath) settingsInstallPath.value = cloudSettings.installPath || "";
+  if (settingsProxyUrl) settingsProxyUrl.value = cloudSettings.wishProxyUrl || "";
+  if (settingsMergeWishes) settingsMergeWishes.checked = cloudSettings.mergeWishes !== false;
+  if (settingsAutoSyncOwned) settingsAutoSyncOwned.checked = cloudSettings.autoSyncOwned !== false;
+  if (settingsFbAutoSync) settingsFbAutoSync.checked = Boolean(firebaseState?.autoSync);
+  if (settingsGhAutoSync) settingsGhAutoSync.checked = Boolean(cloudSettings.ghAutoSync);
+
+  if (settingsFirebaseStatus) {
+    const cfg = getActiveFirebaseConfig();
+    const email = firebaseState?.session?.email;
+    settingsFirebaseStatus.textContent = email
+      ? `${email} 로그인됨 (프로젝트: ${cfg?.projectId || "설정됨"})`
+      : cfg
+        ? `프로젝트 연결됨 (${cfg.projectId}) · 로그아웃 상태`
+        : "미설정 · 로그인 창에서 Firebase 설정 가능";
+  }
+  if (settingsGithubStatus) {
+    settingsGithubStatus.textContent = cloudSettings.ghToken
+      ? (cloudSettings.ghGistId ? `토큰 연결됨 · Gist ${cloudSettings.ghGistId.slice(0, 8)}...` : "토큰 연결됨")
+      : "미연결 · GitHub 토큰 입력 필요";
+  }
+  if (settingsMobileStatus) {
+    settingsMobileStatus.textContent = isStandaloneApp()
+      ? "현재 독립 앱(PWA) 모드로 실행 중입니다."
+      : "휴대폰 접속 주소 복사 및 홈 화면 앱 설치 안내";
+  }
+
+  if (settingsDataSummary) {
+    const wishCount = Object.values(wishStore.accounts || {}).reduce((sum, a) => sum + (a?.items?.length || 0), 0);
+    const ownedCount = Object.keys(getOwnedRosterMap()).length;
+    let totalBytes = 0;
+    [WISHES_STORAGE_KEY, OWNED_STORAGE_KEY, CLOUD_STORAGE_KEY, FIREBASE_STORAGE_KEY, FAVORITES_KEY].forEach((k) => {
+      totalBytes += (localStorage.getItem(k) || "").length * 2;
+    });
+    const kb = (totalBytes / 1024).toFixed(1);
+    settingsDataSummary.textContent = `기원 ${formatNumber(wishCount)}개 · 보유 캐릭터 ${ownedCount}명 · 내 명단 ${favorites.size}명 · 사용 용량 약 ${kb} KB`;
+  }
+  if (settingsEnvLabel) settingsEnvLabel.textContent = getRuntimeEnvironmentLabel();
+  if (settingsCatalogLabel) settingsCatalogLabel.textContent = `${formatNumber(characters.length)}명`;
+}
+
+function openSettingsDialog({ updateHash = true, tab = "" } = {}) {
+  closeAllModalsExcept(settingsDialog);
+  syncSettingsUiFromState();
+  if (tab) switchSettingsTab(tab);
+  if (settingsGeneralFeedback) settingsGeneralFeedback.textContent = "";
+  if (settingsAccountFeedback) settingsAccountFeedback.textContent = "";
+  if (settingsDataFeedback) settingsDataFeedback.textContent = "";
+  if (settingsDialog && !settingsDialog.open) {
+    settingsDialog.showModal();
+  }
+  if (updateHash && window.location.hash !== "#settings") {
+    history.replaceState(null, "", "#settings");
+  }
+}
+
+function closeSettingsDialog() {
+  if (settingsDialog && settingsDialog.open) {
+    settingsDialog.close();
+  }
+  if (window.location.hash === "#settings") {
+    history.replaceState(null, "", "#wishes");
+  }
+}
+
 function handleHashRoute() {
   const hash = window.location.hash.replace(/^#/, "").toLowerCase();
   if (hash === "import") {
-    if (cloudDialog.open) cloudDialog.close();
-    if (mobileDialog?.open) mobileDialog.close();
     openImportDialog({ updateHash: false });
   } else if (hash === "cloud") {
-    if (importDialog.open) importDialog.close();
-    if (mobileDialog?.open) mobileDialog.close();
-    if (authDialog?.open) authDialog.close();
     openCloudDialog({ updateHash: false });
   } else if (hash === "login" || hash === "auth") {
     openAuthDialog({ updateHash: false });
   } else if (hash === "mobile") {
-    if (authDialog?.open) authDialog.close();
     openMobileDialog({ updateHash: false });
+  } else if (hash === "settings") {
+    openSettingsDialog({ updateHash: false });
   } else if (hash === "characters") {
-    if (importDialog.open) importDialog.close();
-    if (cloudDialog.open) cloudDialog.close();
-    if (mobileDialog?.open) mobileDialog.close();
-    if (authDialog?.open) authDialog.close();
+    closeAllModalsExcept();
     switchView("characters", { updateHash: false });
   } else if (hash === "account") {
-    if (importDialog.open) importDialog.close();
-    if (cloudDialog.open) cloudDialog.close();
-    if (mobileDialog?.open) mobileDialog.close();
-    if (authDialog?.open) authDialog.close();
+    closeAllModalsExcept();
     switchView("account", { updateHash: false });
   } else {
-    if (importDialog.open) importDialog.close();
-    if (cloudDialog.open) cloudDialog.close();
-    if (mobileDialog?.open) mobileDialog.close();
-    if (authDialog?.open) authDialog.close();
+    closeAllModalsExcept();
     switchView("wishes", { updateHash: false });
   }
 }
@@ -3781,6 +3899,7 @@ topbarResetBtn.addEventListener("click", () => {
   else if (cloudDialog.open) closeCloudDialog();
   else if (mobileDialog?.open) closeMobileDialog();
   else if (authDialog?.open) closeAuthDialog();
+  else if (settingsDialog?.open) closeSettingsDialog();
   else if (dialog.open) dialog.close();
   else {
     wishPoolFilter.value = "";
@@ -3846,6 +3965,117 @@ importDialog.addEventListener("cancel", (event) => {
 });
 
 openCloudBtn.addEventListener("click", () => openCloudDialog());
+openSettingsBtn?.addEventListener("click", () => openSettingsDialog());
+settingsDialogClose?.addEventListener("click", closeSettingsDialog);
+settingsDialog?.addEventListener("click", (event) => {
+  if (event.target === settingsDialog) closeSettingsDialog();
+});
+settingsDialog?.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeSettingsDialog();
+});
+document.querySelectorAll(".settings-tab").forEach((tab) => {
+  tab.addEventListener("click", () => switchSettingsTab(tab.dataset.settingsTab));
+});
+settingsInstallPath?.addEventListener("input", () => {
+  cloudSettings.installPath = settingsInstallPath.value.trim();
+  if (wishInstallPath) wishInstallPath.value = cloudSettings.installPath;
+  saveCloudSettings();
+  refreshWishPowerShellCommands();
+});
+settingsProxyUrl?.addEventListener("input", () => {
+  cloudSettings.wishProxyUrl = settingsProxyUrl.value.trim();
+  if (wishProxyUrlInput) wishProxyUrlInput.value = cloudSettings.wishProxyUrl;
+  saveCloudSettings();
+});
+settingsMergeWishes?.addEventListener("change", () => {
+  cloudSettings.mergeWishes = settingsMergeWishes.checked;
+  if (wishMergeToggle) wishMergeToggle.checked = cloudSettings.mergeWishes;
+  saveCloudSettings();
+  setCloudFeedback(settingsGeneralFeedback, "가져오기 기본 병합 설정을 저장했습니다.", "success");
+});
+settingsAutoSyncOwned?.addEventListener("change", () => {
+  cloudSettings.autoSyncOwned = settingsAutoSyncOwned.checked;
+  saveCloudSettings();
+  setCloudFeedback(settingsGeneralFeedback, "보유 캐릭터 자동 반영 설정을 저장했습니다.", "success");
+});
+settingsGotoAuthBtn?.addEventListener("click", () => openAuthDialog());
+settingsGotoCloudBtn?.addEventListener("click", () => openCloudDialog());
+settingsGotoMobileBtn?.addEventListener("click", () => openMobileDialog());
+settingsFbAutoSync?.addEventListener("change", () => {
+  if (!firebaseState) firebaseState = loadFirebaseState();
+  firebaseState.autoSync = settingsFbAutoSync.checked;
+  if (fbAutoSync) fbAutoSync.checked = firebaseState.autoSync;
+  saveFirebaseState();
+  setCloudFeedback(settingsAccountFeedback, "Firebase 자동 동기화 설정을 변경했습니다.", "success");
+});
+settingsGhAutoSync?.addEventListener("change", () => {
+  cloudSettings.ghAutoSync = settingsGhAutoSync.checked;
+  if (ghAutoSync) ghAutoSync.checked = cloudSettings.ghAutoSync;
+  saveCloudSettings();
+  setCloudFeedback(settingsAccountFeedback, "GitHub 자동 동기화 설정을 변경했습니다.", "success");
+});
+settingsExportBackupBtn?.addEventListener("click", saveIntegratedBackupFile);
+settingsImportBackupInput?.addEventListener("change", async () => {
+  const file = settingsImportBackupInput.files[0];
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    applyCloudBackupPayload(parsed, { merge: cloudSettings.mergeWishes !== false });
+    syncSettingsUiFromState();
+    setCloudFeedback(settingsDataFeedback, `${file.name} 통합 백업을 복원했습니다!`, "success");
+  } catch (error) {
+    setCloudFeedback(settingsDataFeedback, error instanceof Error ? error.message : "백업 복원에 실패했습니다.", "error");
+  } finally {
+    settingsImportBackupInput.value = "";
+  }
+});
+settingsRefreshSwBtn?.addEventListener("click", async () => {
+  try {
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+    if ("serviceWorker" in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      await reg?.update();
+    }
+    setCloudFeedback(settingsDataFeedback, "앱 캐시를 비우고 최신 버전 확인을 완료했습니다. 새로고침하면 적용됩니다.", "success");
+  } catch {
+    setCloudFeedback(settingsDataFeedback, "캐시 갱신 중 오류가 발생했습니다.", "error");
+  }
+});
+settingsClearWishesBtn?.addEventListener("click", () => {
+  clearActiveWishHistory();
+  syncSettingsUiFromState();
+});
+settingsClearOwnedBtn?.addEventListener("click", () => {
+  if (!window.confirm("현재 계정의 보유 캐릭터 목록을 모두 비울까요?")) return;
+  const key = activeOwnedAccountKey();
+  delete ownedStore[key];
+  saveOwnedStore();
+  renderOwnedRoster();
+  syncSettingsUiFromState();
+  setCloudFeedback(settingsDataFeedback, "현재 계정의 보유 캐릭터 목록을 비웠습니다.", "success");
+});
+settingsResetAllBtn?.addEventListener("click", () => {
+  if (!window.confirm("기원 기록, 보유 캐릭터, 명단, 클라우드/Firebase 연결 설정을 이 브라우저에서 모두 초기화할까요?")) return;
+  [WISHES_STORAGE_KEY, OWNED_STORAGE_KEY, CLOUD_STORAGE_KEY, FIREBASE_STORAGE_KEY, FAVORITES_KEY].forEach((k) => {
+    localStorage.removeItem(k);
+  });
+  wishStore = { activeUid: "", accounts: {} };
+  ownedStore = {};
+  favorites = new Set();
+  cloudSettings = loadCloudSettings();
+  firebaseState = loadFirebaseState();
+  currentAnalysis = null;
+  updateAuthUiState();
+  renderActiveAccountWishes();
+  renderOwnedRoster();
+  render();
+  syncSettingsUiFromState();
+  setCloudFeedback(settingsDataFeedback, "이 브라우저의 모든 앱 데이터를 초기화했습니다.", "success");
+});
 openAuthBtn?.addEventListener("click", () => openAuthDialog());
 authDialogClose?.addEventListener("click", closeAuthDialog);
 authDialog?.addEventListener("click", (event) => {
@@ -3936,7 +4166,12 @@ document.querySelectorAll(".import-tab").forEach((tab) => {
   tab.addEventListener("click", () => switchImportTab(tab.dataset.importTab));
 });
 
-wishInstallPath.addEventListener("input", refreshWishPowerShellCommands);
+wishInstallPath.addEventListener("input", () => {
+  cloudSettings.installPath = wishInstallPath.value.trim();
+  if (settingsInstallPath) settingsInstallPath.value = cloudSettings.installPath;
+  saveCloudSettings();
+  refreshWishPowerShellCommands();
+});
 copyWishUrlPowerShellButton.addEventListener("click", () => {
   copyTextFromTextarea(
     wishUrlPowerShellCommand,
@@ -3988,6 +4223,12 @@ document.querySelectorAll("[data-mobile-jump]").forEach((btn) => {
 });
 wishProxyUrlInput.addEventListener("input", () => {
   cloudSettings.wishProxyUrl = wishProxyUrlInput.value.trim();
+  if (settingsProxyUrl) settingsProxyUrl.value = cloudSettings.wishProxyUrl;
+  saveCloudSettings();
+});
+wishMergeToggle?.addEventListener("change", () => {
+  cloudSettings.mergeWishes = wishMergeToggle.checked;
+  if (settingsMergeWishes) settingsMergeWishes.checked = cloudSettings.mergeWishes;
   saveCloudSettings();
 });
 copyCfWorkerBtn.addEventListener("click", () => {
@@ -4219,6 +4460,8 @@ function initPwaSupport() {
 
 firebaseState = loadFirebaseState();
 updateAuthUiState();
+if (wishInstallPath && cloudSettings.installPath) wishInstallPath.value = cloudSettings.installPath;
+if (wishMergeToggle) wishMergeToggle.checked = cloudSettings.mergeWishes !== false;
 initPwaSupport();
 refreshWishPowerShellCommands();
 checkLocalServerSupport();

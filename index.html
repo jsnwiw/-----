@@ -54,7 +54,10 @@
             <span aria-hidden="true">🔑</span> <span id="auth-btn-label" class="btn-label-hide-xs">로그인</span>
           </button>
           <button id="open-cloud-btn" class="cream-pill-btn compact-pill" type="button" title="본인 클라우드에 저장/복원">
-            <span aria-hidden="true">☁</span> 클라우드
+            <span aria-hidden="true">☁</span> <span class="btn-label-hide-xs">클라우드</span>
+          </button>
+          <button id="open-settings-btn" class="cream-pill-btn compact-pill" type="button" title="앱 · 기원 · 데이터 설정" aria-label="설정 열기">
+            <span aria-hidden="true">⚙</span> <span class="btn-label-hide-xs">설정</span>
           </button>
           <button id="topbar-reset-btn" class="close-pill-btn" type="button" title="기원 트래커 홈으로 / 모달 닫기" aria-label="홈으로 돌아가기">×</button>
         </div>
@@ -936,6 +939,117 @@ service cloud.firestore {
             </details>
           </div>
         </details>
+      </div>
+    </dialog>
+
+    <dialog id="settings-dialog" class="import-dialog" aria-labelledby="settings-dialog-title">
+      <div class="import-modal-head">
+        <div>
+          <p class="eyebrow">PREFERENCES · BACKUP &amp; RESET</p>
+          <h2 id="settings-dialog-title">앱 설정</h2>
+        </div>
+        <button id="settings-dialog-close" class="close-pill-btn" type="button" aria-label="설정 창 닫기">×</button>
+      </div>
+
+      <div class="import-tabs" role="tablist" aria-label="설정 분류 선택">
+        <button class="settings-tab import-tab" type="button" role="tab" aria-selected="true" data-settings-tab="general">일반 · 가져오기</button>
+        <button class="settings-tab import-tab" type="button" role="tab" aria-selected="false" data-settings-tab="account">계정 · 동기화</button>
+        <button class="settings-tab import-tab" type="button" role="tab" aria-selected="false" data-settings-tab="data">데이터 관리 · 정보</button>
+      </div>
+
+      <div class="settings-panel import-panel" data-settings-panel="general">
+        <div class="cloud-card">
+          <h3>기원 가져오기 &amp; 경로 설정</h3>
+          <div class="cloud-form-grid">
+            <label class="cloud-field">
+              <span>원신 설치 위치 (선택 · 자동 탐색 실패 시)</span>
+              <input id="settings-install-path" type="text" autocomplete="off" spellcheck="false" placeholder="예: D:\HoYoPlay\games\Genshin Impact game\GenshinImpact_Data" />
+            </label>
+            <label class="cloud-field">
+              <span>개인 CORS 프록시 URL (웹/모바일 직접 호출용)</span>
+              <input id="settings-proxy-url" type="url" autocomplete="off" spellcheck="false" placeholder="예: https://my-genshin-proxy.username.workers.dev" />
+            </label>
+          </div>
+          <div class="cloud-options-col">
+            <label class="checkbox-label">
+              <input id="settings-merge-wishes" type="checkbox" checked />
+              <span>기원 기록 가져올 때 기존 저장된 기록과 병합하기 (기본값)</span>
+            </label>
+            <label class="checkbox-label">
+              <input id="settings-auto-sync-owned" type="checkbox" checked />
+              <span>기원 기록 가져온 뒤 보유 캐릭터·돌파 목록에 자동 반영하기</span>
+            </label>
+          </div>
+          <p id="settings-general-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="settings-panel import-panel" data-settings-panel="account" hidden>
+        <div class="cloud-card">
+          <h3>연결된 계정 및 자동 동기화</h3>
+          <div class="settings-status-list">
+            <div class="settings-status-row">
+              <div>
+                <strong>이메일 로그인 (Firebase)</strong>
+                <p id="settings-firebase-status" class="settings-sub">확인 중...</p>
+              </div>
+              <button id="settings-goto-auth-btn" class="cream-pill-btn compact-pill" type="button">🔑 로그인 창 열기</button>
+            </div>
+            <div class="settings-status-row">
+              <div>
+                <strong>GitHub 비공개 Gist</strong>
+                <p id="settings-github-status" class="settings-sub">확인 중...</p>
+              </div>
+              <button id="settings-goto-cloud-btn" class="cream-pill-btn compact-pill" type="button">☁ 클라우드 열기</button>
+            </div>
+            <div class="settings-status-row">
+              <div>
+                <strong>모바일 접속 및 앱 설치 (PWA)</strong>
+                <p id="settings-mobile-status" class="settings-sub">휴대폰 주소 복사 · 홈 화면 설치</p>
+              </div>
+              <button id="settings-goto-mobile-btn" class="cream-pill-btn compact-pill" type="button">📱 모바일 안내</button>
+            </div>
+          </div>
+          <div class="cloud-options-col">
+            <label class="checkbox-label">
+              <input id="settings-fb-auto-sync" type="checkbox" />
+              <span>이메일(Firebase) 로그인 중 변경 시 자동 동기화</span>
+            </label>
+            <label class="checkbox-label">
+              <input id="settings-gh-auto-sync" type="checkbox" />
+              <span>GitHub 토큰 연결 중 변경 시 자동 동기화</span>
+            </label>
+          </div>
+          <p id="settings-account-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="settings-panel import-panel" data-settings-panel="data" hidden>
+        <div class="cloud-card">
+          <h3>로컬 저장소 현황 &amp; 통합 백업</h3>
+          <p id="settings-data-summary">로컬 데이터를 계산하는 중...</p>
+          <div class="import-action-row">
+            <button id="settings-export-backup-btn" class="navy-pill-btn compact-pill" type="button">↓ 전체 통합 백업 내보내기</button>
+            <label class="cream-pill-btn compact-pill file-btn-label">
+              ↑ 통합 백업 복원
+              <input id="settings-import-backup-input" type="file" accept=".json,application/json" />
+            </label>
+            <button id="settings-refresh-sw-btn" class="cream-pill-btn compact-pill" type="button">↻ 앱 캐시 최신화</button>
+          </div>
+          <div class="settings-env-box">
+            <span>실행 환경: <strong id="settings-env-label">확인 중</strong></span>
+            <span>도감 캐시: <strong id="settings-catalog-label">0명</strong></span>
+          </div>
+          <div class="settings-danger-zone">
+            <strong>데이터 초기화</strong>
+            <div class="import-action-row">
+              <button id="settings-clear-wishes-btn" class="cream-pill-btn danger-pill compact-pill" type="button">기원 기록 비우기</button>
+              <button id="settings-clear-owned-btn" class="cream-pill-btn danger-pill compact-pill" type="button">보유 캐릭터 비우기</button>
+              <button id="settings-reset-all-btn" class="cream-pill-btn danger-pill compact-pill" type="button">전체 앱 초기화</button>
+            </div>
+          </div>
+          <p id="settings-data-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
+        </div>
       </div>
     </dialog>
 

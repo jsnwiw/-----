@@ -1397,6 +1397,40 @@ h1, h2, h3, p { margin-top: 0; }
 .account-connected-meta { display: grid; gap: 1px; min-width: 0; }
 .account-connected-meta small { font-size: 11px; font-weight: 400; color: #3f6d55; word-break: break-all; }
 
+/* 설정 모달 */
+.settings-status-list { display: grid; gap: 8px; }
+.settings-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #d5cab2;
+  border-radius: 8px;
+  background: #f8f3e8;
+}
+.settings-status-row strong { display: block; font-size: 13px; color: var(--navy-ink); }
+.settings-sub { margin: 2px 0 0; font-size: 11px; color: var(--ink-muted); }
+.settings-env-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 9px 12px;
+  border-radius: 7px;
+  background: #eae2d1;
+  font-size: 12px;
+  color: #4b5362;
+}
+.settings-danger-zone {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #d9b5b5;
+  border-radius: 8px;
+  background: #faf0ee;
+}
+.settings-danger-zone > strong { font-size: 12px; color: #8c3a3a; }
+
 /* 캐릭터 상세 모달 */
 .character-dialog {
   position: fixed;
