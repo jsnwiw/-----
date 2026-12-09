@@ -53,9 +53,6 @@
           <button id="open-auth-btn" class="cream-pill-btn compact-pill" type="button" title="이메일 로그인 및 Firebase 동기화">
             <span aria-hidden="true">🔑</span> <span id="auth-btn-label" class="btn-label-hide-xs">로그인</span>
           </button>
-          <button id="open-google-btn" class="cream-pill-btn compact-pill" type="button" title="Google 계정 연결 및 Google Drive 백업">
-            <span class="google-g-mark" aria-hidden="true">G</span> <span id="google-btn-label" class="btn-label-hide-xs">Google</span>
-          </button>
           <button id="open-cloud-btn" class="cream-pill-btn compact-pill" type="button" title="본인 클라우드에 저장/복원">
             <span aria-hidden="true">☁</span> 클라우드
           </button>
@@ -746,7 +743,6 @@
         <button class="cloud-tab import-tab" type="button" role="tab" aria-selected="true" data-cloud-tab="github">
           GitHub 비공개 Gist <span class="badge-rec">추천</span>
         </button>
-        <button class="cloud-tab import-tab" type="button" role="tab" aria-selected="false" data-cloud-tab="gdrive">Google Drive</button>
         <button class="cloud-tab import-tab" type="button" role="tab" aria-selected="false" data-cloud-tab="localfile">클라우드 폴더 · 파일</button>
       </div>
 
@@ -788,42 +784,6 @@
             <button id="gh-disconnect-btn" class="cream-pill-btn danger-pill compact-pill" type="button">토큰 지우기</button>
           </div>
           <p id="gh-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
-        </div>
-      </div>
-
-      <div class="cloud-panel import-panel" data-cloud-panel="gdrive" hidden>
-        <div class="cloud-card">
-          <h3>내 Google 계정의 Google Drive (<code>drive.file</code>)에 연결</h3>
-          <p>본인의 Google 계정을 연결하면 내 Google Drive에 <code>teyvat-station-backup.json</code> 파일을 직접 저장·복원할 수 있습니다.</p>
-          <div id="gd-account-badge" class="gd-account-badge" hidden></div>
-          <label class="cloud-field">
-            <span>Google OAuth 2.0 Client ID</span>
-            <input id="gd-client-id" type="text" autocomplete="off" spellcheck="false" placeholder="예: 1234567890-abcdefg.apps.googleusercontent.com" />
-          </label>
-          <details id="gd-setup-details" class="advanced-options">
-            <summary>Google Client ID 발급 방법 보기 (최초 1회)</summary>
-            <div class="paste-box-inner">
-              <ol class="cloud-guide-list">
-                <li><a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noreferrer">Google Drive API</a>를 <strong>사용</strong>으로 설정합니다.</li>
-                <li><a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer">사용자 인증 정보</a> → <strong>+ 사용자 인증 정보 만들기 → OAuth 클라이언트 ID (웹 애플리케이션)</strong>를 선택합니다.</li>
-                <li><strong>승인된 자바스크립트 원본</strong>에 아래 주소를 추가하세요: <code id="gd-current-origin"></code> <button id="copy-gd-origin-btn" class="cream-pill-btn compact-pill" type="button">주소 복사</button></li>
-                <li>OAuth 동의 화면이 테스트 상태라면 <strong>테스트 사용자</strong>에 본인 Gmail 주소를 추가하고, 생성된 Client ID를 위 입력칸에 붙여넣으세요.</li>
-              </ol>
-            </div>
-          </details>
-          <div class="cloud-options-col">
-            <label class="checkbox-label">
-              <input id="gd-auto-sync" type="checkbox" />
-              <span>Google 로그인 상태일 때 기원 기록·보유 캐릭터 변경 시 자동 저장</span>
-            </label>
-          </div>
-          <div class="import-action-row">
-            <button id="gd-connect-btn" class="navy-pill-btn" type="button">Google 계정 연결</button>
-            <button id="gd-save-btn" class="cream-pill-btn" type="button" disabled>☁ Google Drive에 저장</button>
-            <button id="gd-load-btn" class="cream-pill-btn" type="button" disabled>↓ Google Drive에서 불러오기</button>
-            <button id="gd-disconnect-btn" class="cream-pill-btn danger-pill compact-pill" type="button" hidden>연결 해제</button>
-          </div>
-          <p id="gd-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
         </div>
       </div>
 
@@ -923,7 +883,7 @@
         </form>
 
         <div id="auth-signed-in-panel" class="cloud-card" hidden>
-          <div id="auth-account-badge" class="gd-account-badge"></div>
+          <div id="auth-account-badge" class="account-connected-badge"></div>
           <div class="cloud-options-col">
             <label class="checkbox-label">
               <input id="fb-merge-toggle" type="checkbox" checked />
