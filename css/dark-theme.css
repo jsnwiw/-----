@@ -28,6 +28,90 @@ html[data-theme="dark"] body {
   color: #eef3fa;
 }
 
+html[data-theme="dark"] .page-shell {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-theme="dark"] body::before,
+html[data-theme="dark"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+html[data-theme="dark"] body::before {
+  background-image:
+    radial-gradient(2px 2px at 8% 14%, #f7e2aa 60%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 18% 42%, #eef5ff 60%, transparent 100%),
+    radial-gradient(2.2px 2.2px at 29% 21%, #f7e2aa 60%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 41% 68%, #dbe9ff 60%, transparent 100%),
+    radial-gradient(2px 2px at 54% 12%, #f7e2aa 60%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 66% 36%, #eef5ff 60%, transparent 100%),
+    radial-gradient(2.4px 2.4px at 78% 19%, #f7e2aa 60%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 89% 48%, #dbe9ff 60%, transparent 100%),
+    radial-gradient(2px 2px at 14% 82%, #f7e2aa 60%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 93% 81%, #eef5ff 60%, transparent 100%);
+  opacity: 0.85;
+  animation: starfieldTwinkle 4.8s ease-in-out infinite alternate;
+}
+
+html[data-theme="dark"] body::after {
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 28%, #eef5ff 60%, transparent 100%),
+    radial-gradient(2px 2px at 24% 62%, #f7e2aa 60%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 36% 11%, #dbe9ff 60%, transparent 100%),
+    radial-gradient(2px 2px at 48% 47%, #f7e2aa 60%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 61% 79%, #eef5ff 60%, transparent 100%),
+    radial-gradient(2px 2px at 73% 63%, #f7e2aa 60%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 84% 13%, #dbe9ff 60%, transparent 100%),
+    radial-gradient(1.8px 1.8px at 95% 27%, #f7e2aa 60%, transparent 100%);
+  opacity: 0.6;
+  animation: starfieldTwinkle 6.4s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes starfieldTwinkle {
+  from { opacity: 0.45; }
+  to { opacity: 0.92; }
+}
+
+html[data-theme="dark"] .view-tab[aria-selected="true"] {
+  background: #233754;
+  border-color: #d8b268;
+  color: #f7e4b4;
+}
+
+html[data-theme="dark"] .head-star,
+html[data-theme="dark"] .head-star.gold,
+html[data-theme="dark"] .eyebrow,
+html[data-theme="dark"] .tracker-empty-icon {
+  color: #ebbf6e;
+}
+
+html[data-theme="dark"] .figma-section-head h2 {
+  color: #eef3fa;
+}
+
+html[data-theme="dark"] .head-hint,
+html[data-theme="dark"] .head-count,
+html[data-theme="dark"] .last-updated,
+html[data-theme="dark"] .manage-caption,
+html[data-theme="dark"] .tracker-empty-card p {
+  color: #a3b4cb;
+}
+
+html[data-theme="dark"] .uid-badge {
+  background: #21344f;
+  border-color: #3c5477;
+  color: #e8eef7;
+}
+
+html[data-theme="dark"] .stat-divider {
+  background: #2f4463;
+}
+
 html[data-theme="dark"] .parchment-board,
 html[data-theme="dark"] .import-dialog,
 html[data-theme="dark"] .character-dialog {
@@ -88,8 +172,55 @@ html[data-theme="dark"] .wish-table td {
   border-color: #273954;
   color: #dde6f3;
 }
+html[data-theme="dark"] .wish-table tbody tr:nth-child(odd) {
+  background: #192940;
+}
 html[data-theme="dark"] .wish-table tbody tr:nth-child(even) {
-  background: #162438;
+  background: #152236;
+}
+html[data-theme="dark"] .wish-table tbody tr:hover {
+  background: #223654;
+}
+html[data-theme="dark"] .wish-table td.stars-5,
+html[data-theme="dark"] .wish-table td.name-5 {
+  color: #f5c86b;
+}
+html[data-theme="dark"] .wish-table td.stars-4 {
+  color: #c7a2ff;
+}
+html[data-theme="dark"] .wish-table td.name-4 {
+  color: #d6baff;
+}
+html[data-theme="dark"] .wish-table td.stars-3 {
+  color: #88b0d8;
+}
+html[data-theme="dark"] .banner-cr-row {
+  border-top-color: #2f4463;
+  color: #adc0d8;
+}
+html[data-theme="dark"] .banner-cr-badge {
+  background: #243957;
+  color: #e8eef7;
+}
+html[data-theme="dark"] .banner-cr-badge.cr-hot {
+  background: rgba(235, 191, 110, 0.22);
+  color: #f7d68d;
+}
+html[data-theme="dark"] .banner-cr-badge.cr-max {
+  background: rgba(74, 173, 110, 0.25);
+  color: #90eba8;
+}
+html[data-theme="dark"] .chip-tag.win {
+  background: rgba(63, 148, 95, 0.26);
+  color: #8ee6ad;
+}
+html[data-theme="dark"] .chip-tag.lose {
+  background: rgba(214, 92, 74, 0.28);
+  color: #ffb2a6;
+}
+html[data-theme="dark"] .chip-tag.guar {
+  background: rgba(88, 152, 214, 0.26);
+  color: #a7d4ff;
 }
 
 html[data-theme="dark"] .cream-pill-btn,

@@ -220,19 +220,26 @@ export function renderBannerCards() {
       const totalRow = detailElement("p", "banner-total-row", `총 ${formatNumber(ps.totalPulls)}회 · 5성 ${ps.fiveStars.length}개`);
 
       body.append(pityRow, gaugeTrack, remRow, totalRow);
-      if (poolKey === "301" && ps.crTracked) {
+      if (poolKey === "301" && ps.totalPulls > 0) {
         const crRow = detailElement("div", "banner-cr-row");
-        const crVal = clampInt(ps.crCount, 0, 3);
-        const badgeText = crVal >= 3
-          ? "✦ 다음 50/50 확정!"
-          : crVal === 2
-            ? "상승 (~75%)"
-            : "기본 50%";
-        const badgeCls = crVal >= 3 ? "banner-cr-badge cr-max" : crVal === 2 ? "banner-cr-badge cr-hot" : "banner-cr-badge";
-        crRow.append(
-          detailElement("span", "", `별빛 포착 ${crVal}/3`),
-          detailElement("span", badgeCls, badgeText)
-        );
+        if (ps.crTracked) {
+          const crVal = clampInt(ps.crCount, 0, 3);
+          const badgeText = crVal >= 3
+            ? "✦ 다음 50/50 확정!"
+            : crVal === 2
+              ? "상승 (~75%)"
+              : "기본 50%";
+          const badgeCls = crVal >= 3 ? "banner-cr-badge cr-max" : crVal === 2 ? "banner-cr-badge cr-hot" : "banner-cr-badge";
+          crRow.append(
+            detailElement("span", "", `별빛 포착 ${crVal}/3`),
+            detailElement("span", badgeCls, badgeText)
+          );
+        } else {
+          crRow.append(
+            detailElement("span", "", "별빛 포착"),
+            detailElement("span", "banner-cr-badge", "v5.0 이후 기록 대기")
+          );
+        }
         body.append(crRow);
       }
       card.append(visual, body);
