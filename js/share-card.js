@@ -70,8 +70,14 @@ export async function renderWishShareCardCanvas() {
   const ctx = dom.shareCardCanvas.getContext("2d");
   if (!ctx) return;
 
+  const SCALE = 2;
   const W = 1200;
   const H = 760;
+  if (dom.shareCardCanvas.width !== W * SCALE) dom.shareCardCanvas.width = W * SCALE;
+  if (dom.shareCardCanvas.height !== H * SCALE) dom.shareCardCanvas.height = H * SCALE;
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   const theme = state.shareCardTheme;
   const p = getShareCardPalette(theme);
   const g = state.currentAnalysis.global;

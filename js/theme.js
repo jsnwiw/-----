@@ -197,6 +197,8 @@ function drawSkyFrame(now, { animate = true } = {}) {
   skyState.lastFrameAt = now;
 
   ctx.setTransform(skyState.dpr, 0, 0, skyState.dpr, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   ctx.clearRect(0, 0, w, h);
 
   // Diagonal Milky Way nebula glows
@@ -307,7 +309,7 @@ function resizeSkyCanvas() {
   const canvas = ensureSkyCanvas();
   const w = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 1280);
   const h = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 800);
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
   skyState.width = w;
   skyState.height = h;
   skyState.dpr = dpr;

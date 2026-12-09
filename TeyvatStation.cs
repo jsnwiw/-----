@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -57,9 +58,13 @@ namespace TeyvatStationApp
         private static string _baseDir;
         private static volatile bool _running = true;
 
+        [DllImport("user32.dll")]
+        private static extern bool SetProcessDPIAware();
+
         [STAThread]
         private static void Main(string[] args)
         {
+            try { SetProcessDPIAware(); } catch { }
             ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -234,13 +239,19 @@ namespace TeyvatStationApp
                 );
                 Directory.CreateDirectory(profileDir);
 
+                Rectangle area = Screen.PrimaryScreen.WorkingArea;
+                int winW = Math.Min(1640, Math.Max(1280, area.Width - 80));
+                int winH = Math.Min(1020, Math.Max(820, area.Height - 60));
+
                 ProcessStartInfo psi = new ProcessStartInfo
                 {
                     FileName = browser,
                     Arguments = string.Format(
-                        "--app=\"{0}\" --user-data-dir=\"{1}\" --window-size=1280,860 --no-first-run --no-default-browser-check",
+                        "--app=\"{0}\" --user-data-dir=\"{1}\" --window-size={2},{3} --no-first-run --no-default-browser-check",
                         url,
-                        profileDir
+                        profileDir,
+                        winW,
+                        winH
                     ),
                     UseShellExecute = false
                 };
