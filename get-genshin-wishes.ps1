@@ -1,7 +1,8 @@
-﻿param([string]$providedInstallPath)
+param([string]$providedInstallPath)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Web
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 $gameDataPath = ''
 if (-not [string]::IsNullOrWhiteSpace($providedInstallPath)) {
@@ -162,72 +163,97 @@ function Invoke-Utf8JsonGet([string]$Uri) {
 
 $allItems = New-Object System.Collections.ArrayList
 $uid = ''
+$poolCounts = @{}
 
 foreach ($gachaType in @('301', '302', '200', '500', '100')) {
   $page = 1
   $endId = ''
+  $poolCount = 0
+  $isSecondaryPool = $gachaType -in @('100', '500')
   Write-Host ("  → {0} 불러오는 중..." -f $poolNames[$gachaType]) -ForegroundColor Cyan
 
-  while ($page -le 250) {
-    $requestParams = @{}
-    foreach ($key in $queryKeys) {
-      $value = $query.Get($key)
-      if (-not [string]::IsNullOrWhiteSpace($value)) { $requestParams[$key] = $value }
-    }
-    if (-not $requestParams.ContainsKey('auth_appid')) { $requestParams['auth_appid'] = 'webview_gacha' }
-    $requestParams['gacha_type'] = $gachaType
-    $requestParams['page'] = [string]$page
-    $requestParams['size'] = '20'
-    $requestParams['lang'] = $lang
-    if ($endId) { $requestParams['end_id'] = $endId } else { $null = $requestParams.Remove('end_id') }
-
-    $requestQuery = ($requestParams.Keys | Sort-Object | ForEach-Object {
-      [Uri]::EscapeDataString([string]$_) + '=' + [Uri]::EscapeDataString([string]$requestParams[$_])
-    }) -join '&'
-    $apiUrl = $apiBase + 'gacha_info/api/getGachaLog?' + $requestQuery
-
-    $result = $null
-    for ($attempt = 1; $attempt -le 4; $attempt++) {
-      $result = Invoke-Utf8JsonGet $apiUrl
-      if ([string]$result.retcode -eq '-110' -and $attempt -lt 4) {
-        Start-Sleep -Milliseconds (1200 * $attempt)
-        continue
+  try {
+    while ($page -le 5000) {
+      $requestParams = @{}
+      foreach ($key in $queryKeys) {
+        $value = $query.Get($key)
+        if (-not [string]::IsNullOrWhiteSpace($value)) { $requestParams[$key] = $value }
       }
-      break
-    }
+      if (-not $requestParams.ContainsKey('auth_appid')) { $requestParams['auth_appid'] = 'webview_gacha' }
+      $requestParams['gacha_type'] = $gachaType
+      $requestParams['page'] = [string]$page
+      $requestParams['size'] = '20'
+      $requestParams['lang'] = $lang
+      if ($endId) { $requestParams['end_id'] = $endId } else { $null = $requestParams.Remove('end_id') }
 
-    if ([string]$result.retcode -ne '0') {
-      if ([string]$result.message -match '(?i)authkey' -or [string]$result.retcode -in @('-100', '-101')) {
-        throw '인증 링크가 만료되었습니다. 원신에서 기원 기록 화면을 다시 연 뒤 재실행하세요.'
+      $requestQuery = ($requestParams.Keys | Sort-Object | ForEach-Object {
+        [Uri]::EscapeDataString([string]$_) + '=' + [Uri]::EscapeDataString([string]$requestParams[$_])
+      }) -join '&'
+      $apiUrl = $apiBase + 'gacha_info/api/getGachaLog?' + $requestQuery
+
+      $result = $null
+      $lastError = $null
+      for ($attempt = 1; $attempt -le 6; $attempt++) {
+        try {
+          $result = Invoke-Utf8JsonGet $apiUrl
+          $lastError = $null
+        } catch {
+          $lastError = $_
+          if ($attempt -lt 6) {
+            Start-Sleep -Milliseconds (1200 * $attempt)
+            continue
+          }
+          throw
+        }
+        if ([string]$result.retcode -eq '-110' -and $attempt -lt 6) {
+          Start-Sleep -Milliseconds (1200 * $attempt)
+          continue
+        }
+        break
       }
-      throw ("원신 API 오류 ({0}: {1})" -f $result.retcode, $result.message)
+
+      if ([string]$result.retcode -ne '0') {
+        if ([string]$result.message -match '(?i)authkey' -or [string]$result.retcode -in @('-100', '-101')) {
+          throw '인증 링크가 만료되었습니다. 원신에서 기원 기록 화면을 다시 연 뒤 재실행하세요.'
+        }
+        throw ("원신 API 오류 ({0}: {1})" -f $result.retcode, $result.message)
+      }
+
+      $pageItems = @($result.data.list)
+      if ($pageItems.Count -eq 0) { break }
+      if (-not $uid) { $uid = [string]$pageItems[0].uid }
+
+      foreach ($item in $pageItems) {
+        $count = [string]$item.count
+        if (-not $count) { $count = '1' }
+        $null = $allItems.Add([pscustomobject][ordered]@{
+          uigf_gacha_type = $gachaType
+          gacha_type = [string]$item.gacha_type
+          item_id = [string]$item.item_id
+          count = $count
+          time = [string]$item.time
+          name = [string]$item.name
+          item_type = [string]$item.item_type
+          rank_type = [string]$item.rank_type
+          id = [string]$item.id
+        })
+        $poolCount += 1
+      }
+
+      $nextEndId = [string]$pageItems[$pageItems.Count - 1].id
+      if ($pageItems.Count -lt 20 -or -not $nextEndId -or $nextEndId -eq $endId) { break }
+      $endId = $nextEndId
+      $page += 1
+      Start-Sleep -Milliseconds 380
     }
-
-    $pageItems = @($result.data.list)
-    if ($pageItems.Count -eq 0) { break }
-    if (-not $uid) { $uid = [string]$pageItems[0].uid }
-
-    foreach ($item in $pageItems) {
-      $count = [string]$item.count
-      if (-not $count) { $count = '1' }
-      $null = $allItems.Add([pscustomobject][ordered]@{
-        uigf_gacha_type = $gachaType
-        gacha_type = [string]$item.gacha_type
-        item_id = [string]$item.item_id
-        count = $count
-        time = [string]$item.time
-        name = [string]$item.name
-        item_type = [string]$item.item_type
-        rank_type = [string]$item.rank_type
-        id = [string]$item.id
-      })
+    $poolCounts[$gachaType] = $poolCount
+    Write-Host ("    ✓ {0}: {1}개" -f $poolNames[$gachaType], $poolCount) -ForegroundColor DarkGray
+  } catch {
+    if ($_.Exception.Message -match '만료' -or -not $isSecondaryPool) {
+      throw
     }
-
-    $nextEndId = [string]$pageItems[$pageItems.Count - 1].id
-    if ($pageItems.Count -lt 20 -or -not $nextEndId -or $nextEndId -eq $endId) { break }
-    $endId = $nextEndId
-    $page += 1
-    Start-Sleep -Milliseconds 380
+    $poolCounts[$gachaType] = $poolCount
+    Write-Host ("    ! {0} 건너뜀 ({1})" -f $poolNames[$gachaType], $_.Exception.Message) -ForegroundColor Yellow
   }
   Start-Sleep -Milliseconds 350
 }

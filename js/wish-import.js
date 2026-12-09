@@ -15,7 +15,7 @@ import {
   isInAppMobileBrowser,
   validateCorsProxyUrl
 } from "./utils.js";
-import { extractWishGroups } from "./wish-engine.js";
+import { extractWishGroups, parseWishTextInput } from "./wish-engine.js";
 
 function buildGameDataPathPowerShell() {
   return String.raw`$gameDataPath = ''
@@ -91,34 +91,76 @@ function escapePowerShellDoubleQuotedString(value) {
 function buildWishPowerShellCommand(installPath) {
   const script = String.raw`param([string]$providedInstallPath)
 $ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Web
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 ${buildGameDataPathPowerShell()}
-${buildWishCacheReadPowerShell()}
-$pattern = 'https?://[^\x00-\x20"''<>]+?/(?:event/)?gacha_info/api/getGachaLog\?[^\x00-\x20"''<>]+'
-$candidates = [regex]::Matches($cacheText, $pattern, [Text.RegularExpressions.RegexOptions]::IgnoreCase)
-$links = @()
-foreach ($candidate in $candidates) {
-  $candidateUrl = $candidate.Value.Replace('\u0026', '&').TrimEnd([char[]]@('"', [char]39, ')', ']', '}', ',', ';'))
-  if ($candidateUrl -match '(?i)[?&]auth_appid=webview_gacha(?:&|$)' -and
-      $candidateUrl -match '(?i)[?&]authkey=[^&]+' -and
-      $candidateUrl -match '(?i)[?&]game_biz=hk4e_[a-z0-9_]+') {
-    $links += $candidateUrl
+$cacheRoot = Join-Path $gameDataPath 'webCaches'
+$cacheFiles = @(Get-ChildItem -LiteralPath $cacheRoot -Filter 'data_2' -File -Recurse -Force -ErrorAction SilentlyContinue |
+  Sort-Object LastWriteTime -Descending)
+if ($cacheFiles.Count -eq 0) { throw '게임 캐시를 찾지 못했습니다. 게임에서 기원 기록 화면을 연 뒤 다시 시도하세요.' }
+$allowedHosts = @(
+  'hk4e-api-os.hoyoverse.com',
+  'hk4e-api-os.mihoyo.com',
+  'public-operation-hk4e-sg.hoyoverse.com',
+  'hk4e-api.mihoyo.com',
+  'public-operation-hk4e.mihoyo.com',
+  'gs.hoyoverse.com',
+  'webstatic-sea.hoyoverse.com',
+  'webstatic.hoyoverse.com',
+  'webstatic.mihoyo.com'
+)
+$pattern = 'https?://[^\x00-\x20"''<>]+?(?:/(?:event/)?gacha_info/api/getGachaLog|/genshin/event/[^\x00-\x20"''<>]+|/hk4e/event/[^\x00-\x20"''<>]+)\?[^\x00-\x20"''<>]+'
+$cacheShare = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
+$apiLinks = @()
+$webviewLinks = @()
+$readAnyCache = $false
+foreach ($cacheFile in $cacheFiles) {
+  $cacheBytes = $null
+  $cacheStream = $null
+  $cacheMemory = $null
+  try {
+    $cacheStream = [IO.File]::Open($cacheFile.FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read, $cacheShare)
+    $cacheMemory = New-Object System.IO.MemoryStream
+    $cacheStream.CopyTo($cacheMemory)
+    $cacheBytes = $cacheMemory.ToArray()
+  } catch [System.IO.IOException] {
+    continue
+  } finally {
+    if ($cacheMemory) { $cacheMemory.Dispose() }
+    if ($cacheStream) { $cacheStream.Dispose() }
   }
+  if (-not $cacheBytes -or $cacheBytes.Length -eq 0) { continue }
+  $readAnyCache = $true
+  $cacheText = [Text.Encoding]::GetEncoding(28591).GetString($cacheBytes)
+  foreach ($candidate in [regex]::Matches($cacheText, $pattern, [Text.RegularExpressions.RegexOptions]::IgnoreCase)) {
+    $candidateUrl = $candidate.Value.Replace('\u0026', '&').TrimEnd([char[]]@('"', [char]39, ')', ']', '}', ',', ';'))
+    try { $parsedUrl = [Uri]$candidateUrl } catch { continue }
+    if ($parsedUrl.Scheme -eq 'https' -and
+        $allowedHosts -contains $parsedUrl.Host.ToLowerInvariant() -and
+        $candidateUrl -match '(?i)[?&]authkey=[^&]+' -and
+        $candidateUrl -match '(?i)[?&]game_biz=hk4e_[a-z0-9_]+') {
+      if ($parsedUrl.AbsolutePath -match '^/(?:event/)?gacha_info/api/getGachaLog/?$') {
+        $apiLinks += $parsedUrl.AbsoluteUri
+      } else {
+        $webviewLinks += $parsedUrl.AbsoluteUri
+      }
+    }
+  }
+  if ($apiLinks.Count -gt 0 -or $webviewLinks.Count -gt 0) { break }
 }
+if (-not $readAnyCache) { throw '게임 캐시를 읽을 수 없습니다. 게임을 종료한 뒤 다시 시도하세요.' }
+$links = if ($apiLinks.Count -gt 0) { $apiLinks } else { $webviewLinks }
 if ($links.Count -eq 0) { throw '기원 링크를 찾지 못했습니다. 게임에서 기원 기록 화면을 다시 연 뒤 재시도하세요.' }
 $wishUri = [Uri]$links[$links.Count - 1]
-$apiHosts = @{
-  'hk4e-api-os.hoyoverse.com' = 'https://public-operation-hk4e-sg.hoyoverse.com/'
-  'public-operation-hk4e-sg.hoyoverse.com' = 'https://public-operation-hk4e-sg.hoyoverse.com/'
-  'hk4e-api.mihoyo.com' = 'https://public-operation-hk4e.mihoyo.com/'
-  'public-operation-hk4e.mihoyo.com' = 'https://public-operation-hk4e.mihoyo.com/'
-}
-if ($wishUri.Scheme -ne 'https' -or $wishUri.AbsolutePath -notmatch '^/(?:event/)?gacha_info/api/getGachaLog/?$') { throw '기원 링크 형식이 올바르지 않습니다.' }
-$apiBase = $apiHosts[$wishUri.Host.ToLowerInvariant()]
-if (-not $apiBase) { throw '허용되지 않은 공식 API 주소입니다.' }
-Add-Type -AssemblyName System.Web
 $query = [System.Web.HttpUtility]::ParseQueryString($wishUri.Query)
-if (-not $query.Get('authkey') -or $query.Get('auth_appid') -ne 'webview_gacha' -or -not $query.Get('game_biz')) {
+$gameBiz = [string]$query.Get('game_biz')
+if (-not $query.Get('authkey') -or -not $gameBiz) {
   throw '기원 인증 정보를 확인할 수 없습니다. 게임에서 기원 기록을 다시 여세요.'
+}
+$apiBase = if ($gameBiz -eq 'hk4e_cn' -or $wishUri.Host.ToLowerInvariant().EndsWith('.mihoyo.com')) {
+  'https://public-operation-hk4e.mihoyo.com/'
+} else {
+  'https://public-operation-hk4e-sg.hoyoverse.com/'
 }
 $queryKeys = @('authkey', 'authkey_ver', 'sign_type', 'auth_appid', 'game_biz', 'region', 'game_uid', 'device_type', 'plat_type', 'platform', 'lang', 'timezone', 'timestamp')
 $lang = $query.Get('lang')
@@ -128,57 +170,80 @@ $uid = ''
 foreach ($gachaType in @('301', '302', '200', '500', '100')) {
   $page = 1
   $endId = ''
-  while ($page -le 250) {
-    $requestParams = @{}
-    foreach ($key in $queryKeys) {
-      $value = $query.Get($key)
-      if (-not [string]::IsNullOrWhiteSpace($value)) { $requestParams[$key] = $value }
+  $isSecondaryPool = $gachaType -in @('100', '500')
+  try {
+    while ($page -le 5000) {
+      $requestParams = @{}
+      foreach ($key in $queryKeys) {
+        $value = $query.Get($key)
+        if (-not [string]::IsNullOrWhiteSpace($value)) { $requestParams[$key] = $value }
+      }
+      if (-not $requestParams.ContainsKey('auth_appid')) { $requestParams['auth_appid'] = 'webview_gacha' }
+      $requestParams['gacha_type'] = $gachaType
+      $requestParams['page'] = [string]$page
+      $requestParams['size'] = '20'
+      $requestParams['lang'] = $lang
+      if ($endId) { $requestParams['end_id'] = $endId } else { $null = $requestParams.Remove('end_id') }
+      $requestQuery = ($requestParams.Keys | Sort-Object | ForEach-Object {
+        [Uri]::EscapeDataString([string]$_) + '=' + [Uri]::EscapeDataString([string]$requestParams[$_])
+      }) -join '&'
+      $apiUrl = $apiBase + 'gacha_info/api/getGachaLog?' + $requestQuery
+      $result = $null
+      for ($attempt = 1; $attempt -le 6; $attempt++) {
+        try {
+          $resp = Invoke-WebRequest -Uri $apiUrl -Method Get -TimeoutSec 30 -MaximumRedirection 0 -UseBasicParsing -ErrorAction Stop
+          $resp.RawContentStream.Position = 0
+          $sr = New-Object System.IO.StreamReader($resp.RawContentStream, [Text.Encoding]::UTF8)
+          $rawJson = $sr.ReadToEnd()
+          $sr.Dispose()
+          $result = $rawJson | ConvertFrom-Json
+        } catch {
+          if ($attempt -lt 6) {
+            Start-Sleep -Milliseconds (1200 * $attempt)
+            continue
+          }
+          throw
+        }
+        if ([string]$result.retcode -eq '-110' -and $attempt -lt 6) {
+          Start-Sleep -Milliseconds (1200 * $attempt)
+          continue
+        }
+        break
+      }
+      if ([string]$result.retcode -ne '0') {
+        if ([string]$result.message -match '(?i)authkey' -or [string]$result.retcode -in @('-100', '-101')) {
+          throw '인증 링크가 만료되었습니다. 게임에서 기원 기록을 다시 여세요.'
+        }
+        throw ("원신 API 오류 ({0}: {1})" -f $result.retcode, $result.message)
+      }
+      $pageItems = @($result.data.list)
+      if ($pageItems.Count -eq 0) { break }
+      if (-not $uid) { $uid = [string]$pageItems[0].uid }
+      foreach ($item in $pageItems) {
+        $count = [string]$item.count
+        if (-not $count) { $count = '1' }
+        $null = $allItems.Add([pscustomobject][ordered]@{
+          uigf_gacha_type = $gachaType
+          gacha_type = [string]$item.gacha_type
+          item_id = [string]$item.item_id
+          count = $count
+          time = [string]$item.time
+          name = [string]$item.name
+          item_type = [string]$item.item_type
+          rank_type = [string]$item.rank_type
+          id = [string]$item.id
+        })
+      }
+      $nextEndId = [string]$pageItems[$pageItems.Count - 1].id
+      if ($pageItems.Count -lt 20 -or -not $nextEndId -or $nextEndId -eq $endId) { break }
+      $endId = $nextEndId
+      $page += 1
+      Start-Sleep -Milliseconds 380
     }
-    $requestParams['gacha_type'] = $gachaType
-    $requestParams['page'] = [string]$page
-    $requestParams['size'] = '20'
-    $requestParams['lang'] = $lang
-    if ($endId) { $requestParams['end_id'] = $endId } else { $null = $requestParams.Remove('end_id') }
-    $requestQuery = ($requestParams.Keys | Sort-Object | ForEach-Object {
-      [Uri]::EscapeDataString([string]$_) + '=' + [Uri]::EscapeDataString([string]$requestParams[$_])
-    }) -join '&'
-    $apiUrl = $apiBase + 'gacha_info/api/getGachaLog?' + $requestQuery
-    $resp = Invoke-WebRequest -Uri $apiUrl -Method Get -TimeoutSec 30 -MaximumRedirection 0 -UseBasicParsing -ErrorAction Stop
-    $resp.RawContentStream.Position = 0
-    $sr = New-Object System.IO.StreamReader($resp.RawContentStream, [Text.Encoding]::UTF8)
-    $rawJson = $sr.ReadToEnd()
-    $sr.Dispose()
-    $result = $rawJson | ConvertFrom-Json
-    if ([string]$result.retcode -ne '0') {
-      if ([string]$result.message -match '(?i)authkey') { throw '인증 링크가 만료되었습니다. 게임에서 기원 기록을 다시 여세요.' }
-      throw '원신 API에서 기원 기록을 가져오지 못했습니다.'
-    }
-    $pageItems = @($result.data.list)
-    if ($pageItems.Count -eq 0) { break }
-    if (-not $uid) { $uid = [string]$pageItems[0].uid }
-    foreach ($item in $pageItems) {
-      $count = [string]$item.count
-      if (-not $count) { $count = '1' }
-      $null = $allItems.Add([pscustomobject][ordered]@{
-        uigf_gacha_type = $gachaType
-        gacha_type = [string]$item.gacha_type
-        item_id = [string]$item.item_id
-        count = $count
-        time = [string]$item.time
-        name = [string]$item.name
-        item_type = [string]$item.item_type
-        rank_type = [string]$item.rank_type
-        id = [string]$item.id
-      })
-    }
-    $nextEndId = [string]$pageItems[$pageItems.Count - 1].id
-    if ($pageItems.Count -lt 20) { break }
-    if (-not $nextEndId -or $nextEndId -eq $endId) { break }
-    $endId = $nextEndId
-    $page += 1
-    Start-Sleep -Milliseconds 450
+  } catch {
+    if ($_.Exception.Message -match '만료' -or -not $isSecondaryPool) { throw }
   }
-  Start-Sleep -Milliseconds 450
+  Start-Sleep -Milliseconds 350
 }
 if ($allItems.Count -eq 0) { throw '기원 기록을 찾지 못했습니다.' }
 $uigf = [ordered]@{
@@ -190,9 +255,10 @@ $uigf = [ordered]@{
   }
   hk4e = @([ordered]@{ uid = $uid; timezone = 8; lang = $lang; list = @($allItems.ToArray()) })
 }
+$compactJson = $uigf | ConvertTo-Json -Depth 10 -Compress
 $outputName = 'genshin-wish-history-{0}.json' -f (Get-Date -Format 'yyyyMMdd-HHmmss')
 $outputPath = Join-Path ([Environment]::GetFolderPath('Desktop')) $outputName
-$uigf | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $outputPath -Encoding UTF8
+[IO.File]::WriteAllText($outputPath, $compactJson, (New-Object System.Text.UTF8Encoding($false)))
 Write-Host ("기원 기록 {0}개를 {1}에 저장했습니다." -f $allItems.Count, $outputPath) -ForegroundColor Green`;
   return `& {\n${script}\n} ${quotePowerShellArgument(installPath)}`;
 }
@@ -290,6 +356,11 @@ function buildWishApiRequest(rawInput, gachaType, page, endId) {
     proxied.searchParams.set("url", requestUrl.href);
     return proxied;
   }
+  if (state.detectedServerMode === "local-ps" || state.detectedServerMode === "desktop-app") {
+    const localProxied = new URL("/api/wish-proxy", window.location.origin);
+    localProxied.searchParams.set("url", requestUrl.href);
+    return localProxied;
+  }
   return requestUrl;
 }
 
@@ -307,94 +378,115 @@ function sleep(ms, signal) {
 
 async function fetchWishHistoryFromUrl(rawUrl, { onProgress, signal } = {}) {
   const records = [];
+  const poolCounts = {};
   let detectedUid = "";
+  const hasCustomProxy = Boolean((dom.wishProxyUrlInput?.value || state.cloudSettings.wishProxyUrl || "").trim());
+  const usesLocalProxy = state.detectedServerMode === "local-ps" || state.detectedServerMode === "desktop-app";
 
   for (let poolIndex = 0; poolIndex < WISH_GACHA_TYPES.length; poolIndex += 1) {
     const gachaType = WISH_GACHA_TYPES[poolIndex];
+    const isSecondaryPool = gachaType === "100" || gachaType === "500";
     let page = 1;
     let endId = "";
+    let poolCount = 0;
 
-    while (page <= 250) {
-      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
-      onProgress?.({
-        poolKey: gachaType,
-        poolIndex,
-        totalPools: WISH_GACHA_TYPES.length,
-        page,
-        fetchedCount: records.length
-      });
+    try {
+      while (page <= 5000) {
+        if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+        onProgress?.({
+          poolKey: gachaType,
+          poolIndex,
+          totalPools: WISH_GACHA_TYPES.length,
+          page,
+          fetchedCount: records.length
+        });
 
-      const requestUrl = buildWishApiRequest(rawUrl, gachaType, page, endId);
-      let result = null;
-      let attempts = 0;
+        const requestUrl = buildWishApiRequest(rawUrl, gachaType, page, endId);
+        let result = null;
+        let attempts = 0;
 
-      while (attempts < 4) {
-        attempts += 1;
-        let response;
-        try {
-          response = await fetch(requestUrl, {
-            method: "GET",
-            credentials: "omit",
-            cache: "no-store",
-            redirect: "error",
-            signal
-          });
-        } catch (err) {
-          if (err?.name === "AbortError") throw err;
-          const isLocalhost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
-          const hasProxy = Boolean((dom.wishProxyUrlInput?.value || state.cloudSettings.wishProxyUrl || "").trim());
-          throw new Error(
-            window.location.protocol === "file:"
-              ? "file:// 환경에서 브라우저 CORS 제한으로 차단되었습니다. 실행하기.bat으로 열거나 'UIGF 파일 · 클라우드' 탭을 사용해 주세요."
-              : !isLocalhost && !hasProxy
-                ? "외부 웹에서는 HoYoverse가 직접 URL 호출(CORS)을 차단합니다. Windows PC 탭의 1줄 PowerShell 명령어로 기록 데이터를 바로 복사해 붙여넣거나, 개인 CORS 프록시 / UIGF 파일을 이용해 주세요."
-                : "HoYoverse 공식 API(또는 프록시)에 연결하지 못했습니다. URL/프록시 주소와 네트워크 상태를 확인해 주세요."
-          );
+        while (attempts < 6) {
+          attempts += 1;
+          let response;
+          try {
+            response = await fetch(requestUrl, {
+              method: "GET",
+              credentials: "omit",
+              cache: "no-store",
+              redirect: "error",
+              signal
+            });
+          } catch (err) {
+            if (err?.name === "AbortError") throw err;
+            const isLocalhost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+            if (!isLocalhost && !hasCustomProxy && !usesLocalProxy) {
+              throw new Error(
+                window.location.protocol === "file:"
+                  ? "file:// 환경에서 브라우저 CORS 제한으로 차단되었습니다. 실행하기.bat으로 열거나 'UIGF 파일 · 클라우드' 탭을 사용해 주세요."
+                  : "외부 웹에서는 HoYoverse가 직접 URL 호출(CORS)을 차단합니다. Windows PC 탭의 1줄 PowerShell 명령어로 기록 데이터를 바로 복사해 붙여넣거나, 개인 CORS 프록시 / UIGF 파일을 이용해 주세요."
+              );
+            }
+            if (attempts < 6) {
+              await sleep(1200 * attempts, signal);
+              continue;
+            }
+            throw new Error("HoYoverse 공식 API(또는 프록시)에 연결하지 못했습니다. URL/프록시 주소와 네트워크 상태를 확인해 주세요.");
+          }
+
+          if (!response.ok) {
+            if ((response.status === 429 || response.status >= 500) && attempts < 6) {
+              await sleep(1200 * attempts, signal);
+              continue;
+            }
+            throw new Error(`공식 기원 API 요청에 실패했습니다 (HTTP ${response.status}).`);
+          }
+
+          try {
+            result = await response.json();
+          } catch {
+            throw new Error("공식 기원 API 응답을 읽을 수 없습니다.");
+          }
+
+          if (String(result?.retcode) === "-110" && attempts < 6) {
+            await sleep(1200 * attempts, signal);
+            continue;
+          }
+          break;
         }
 
-        if (!response.ok) {
-          throw new Error(`공식 기원 API 요청에 실패했습니다 (HTTP ${response.status}).`);
+        if (String(result?.retcode) !== "0") {
+          if (/authkey/i.test(String(result?.message || "")) || String(result?.retcode) === "-101" || String(result?.retcode) === "-100") {
+            throw new Error("인증 URL이 만료되었거나 유효하지 않습니다. 게임에서 기원 기록을 다시 연 뒤 URL을 새로 추출하세요.");
+          }
+          throw new Error(`공식 기원 API 오류 (코드 ${String(result?.retcode ?? "알 수 없음")}: ${result?.message || ""})`);
         }
 
-        try {
-          result = await response.json();
-        } catch {
-          throw new Error("공식 기원 API 응답을 읽을 수 없습니다.");
+        const pageItems = result?.data?.list;
+        if (!Array.isArray(pageItems)) {
+          throw new Error("공식 기원 API 응답에 기록 목록이 없습니다.");
         }
+        if (pageItems.length === 0) break;
 
-        if (String(result?.retcode) === "-110" && attempts < 4) {
-          await sleep(1200 * attempts, signal);
-          continue;
-        }
-        break;
+        pageItems.forEach((item) => {
+          if (!detectedUid && item?.uid) detectedUid = String(item.uid);
+          records.push({ ...item, uigf_gacha_type: gachaType });
+          poolCount += 1;
+        });
+
+        const nextEndId = String(pageItems[pageItems.length - 1]?.id || "");
+        if (pageItems.length < 20) break;
+        if (!nextEndId || nextEndId === endId) break;
+        endId = nextEndId;
+        page += 1;
+        await sleep(380, signal);
       }
-
-      if (String(result?.retcode) !== "0") {
-        if (/authkey/i.test(String(result?.message || "")) || String(result?.retcode) === "-101" || String(result?.retcode) === "-100") {
-          throw new Error("인증 URL이 만료되었거나 유효하지 않습니다. 게임에서 기원 기록을 다시 연 뒤 URL을 새로 추출하세요.");
-        }
-        throw new Error(`공식 기원 API 오류 (코드 ${String(result?.retcode ?? "알 수 없음")}: ${result?.message || ""})`);
+    } catch (error) {
+      if (error?.name === "AbortError" || !isSecondaryPool || /만료|유효하지|CORS|file:\/\//i.test(error?.message || "")) {
+        throw error;
       }
-
-      const pageItems = result?.data?.list;
-      if (!Array.isArray(pageItems)) {
-        throw new Error("공식 기원 API 응답에 기록 목록이 없습니다.");
-      }
-      if (pageItems.length === 0) break;
-
-      pageItems.forEach((item) => {
-        if (!detectedUid && item?.uid) detectedUid = String(item.uid);
-        records.push({ ...item, uigf_gacha_type: gachaType });
-      });
-
-      const nextEndId = String(pageItems[pageItems.length - 1]?.id || "");
-      if (pageItems.length < 20) break;
-      if (!nextEndId || nextEndId === endId) break;
-      endId = nextEndId;
-      page += 1;
-      await sleep(380, signal);
     }
 
+    poolCounts[gachaType] = poolCount;
     await sleep(350, signal);
   }
 
@@ -402,7 +494,15 @@ async function fetchWishHistoryFromUrl(rawUrl, { onProgress, signal } = {}) {
     throw new Error("가져올 기원 기록이 없습니다. 최근 6개월(또는 1년) 내 기원 기록이 있는지 확인하세요.");
   }
 
-  return { uid: detectedUid || "default", list: records };
+  return { uid: detectedUid || "default", list: records, poolCounts };
+}
+
+function formatPoolSummaryText(poolCounts) {
+  if (!poolCounts) return "";
+  const parts = WISH_GACHA_TYPES
+    .filter((k) => Number(poolCounts[k]) > 0)
+    .map((k) => `${getPoolMeta(k).shortLabel || getPoolMeta(k).label} ${formatNumber(poolCounts[k])}`);
+  return parts.length ? ` (${parts.join(" · ")})` : "";
 }
 
 export async function startUrlImport(rawUrl, feedbackEl, clearInputEl) {
@@ -413,13 +513,13 @@ export async function startUrlImport(rawUrl, feedbackEl, clearInputEl) {
     return;
   }
 
-  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+  const looksLikeUrl = /https?:\/\/[^\s"'<>]+/i.test(trimmed);
+  if (trimmed.startsWith("{") || trimmed.startsWith("[") || (!looksLikeUrl && (trimmed.includes(",") || trimmed.includes("\t")))) {
     try {
-      const parsed = JSON.parse(trimmed);
-      const groups = extractWishGroups(parsed);
+      const groups = parseWishTextInput(trimmed);
       hooks.saveAndDisplayWishGroups?.(groups, {
         merge: dom.wishMergeToggle.checked,
-        sourceLabel: "PowerShell 직접 가져오기"
+        sourceLabel: "직접 붙여넣기 가져오기"
       });
       feedbackEl.textContent = "기원 기록을 성공적으로 불러왔습니다!";
       feedbackEl.className = "wish-feedback compact-feedback success";
@@ -428,7 +528,7 @@ export async function startUrlImport(rawUrl, feedbackEl, clearInputEl) {
       return;
     } catch (error) {
       feedbackEl.textContent = error instanceof SyntaxError
-        ? "JSON 데이터 형식을 확인해 주세요."
+        ? "데이터 형식을 확인해 주세요. 올바른 JSON 또는 CSV/TSV가 아닙니다."
         : error.message;
       feedbackEl.className = "wish-feedback compact-feedback error";
       return;
@@ -460,12 +560,13 @@ export async function startUrlImport(rawUrl, feedbackEl, clearInputEl) {
     dom.wishProgressLabel.textContent = "기록 분석 완료!";
     dom.wishProgressCount.textContent = `${formatNumber(group.list.length)}개`;
 
+    const summarySuffix = formatPoolSummaryText(group.poolCounts);
     hooks.saveAndDisplayWishGroups?.([group], {
       merge: dom.wishMergeToggle.checked,
-      sourceLabel: "공식 API URL 가져오기"
+      sourceLabel: `공식 API URL 가져오기${summarySuffix}`
     });
 
-    feedbackEl.textContent = `${formatNumber(group.list.length)}개 기록을 가져왔습니다! 인증 URL은 입력란에서 지웠습니다.`;
+    feedbackEl.textContent = `${formatNumber(group.list.length)}개 기록을 가져왔습니다!${summarySuffix} 인증 URL은 입력란에서 지웠습니다.`;
     feedbackEl.className = "wish-feedback compact-feedback success";
     if (clearInputEl) clearInputEl.value = "";
     closeImportDialog();

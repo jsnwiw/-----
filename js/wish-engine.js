@@ -3,12 +3,164 @@ import { clampInt, getPoolMeta, isStandard5Star, repairMojibakeText } from "./ut
 
 /* ---------------- Wish Normalization & Analysis (Pure Logic) ---------------- */
 
+export function normalizePoolKey(raw) {
+  const cleaned = repairMojibakeText(raw || "").trim();
+  if (!cleaned) return "";
+  if (cleaned === "400" || cleaned === "301") return "301";
+  if (cleaned === "302" || cleaned === "200" || cleaned === "500" || cleaned === "100") return cleaned;
+
+  const lower = cleaned.toLowerCase();
+  if (/(500|chronicled|묶음|집록|集录)/.test(lower)) return "500";
+  if (/(100|beginner|novice|초보|초행|新手)/.test(lower)) return "100";
+  if (/(302|weapon|epitome|무기|주조|武器)/.test(lower)) return "302";
+  if (/(200|standard|wanderlust|permanent|상시|세상|常驻)/.test(lower)) return "200";
+  if (/(301|400|character|char-event|character-event|event-wish|캐릭터|이벤트|角色)/.test(lower)) return "301";
+  return "";
+}
+
+export function normalizeWishTime(raw) {
+  const cleaned = String(raw || "").trim();
+  if (!cleaned) return "";
+  const match = cleaned.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+  if (match) {
+    const [, y, m, d, hh = "00", mm = "00", ss = "00"] = match;
+    return `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")} ${hh.padStart(2, "0")}:${mm.padStart(2, "0")}:${ss.padStart(2, "0")}`;
+  }
+  const parsed = Date.parse(cleaned);
+  if (!Number.isNaN(parsed)) {
+    const dt = new Date(parsed);
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())} ${pad(dt.getHours())}:${pad(dt.getMinutes())}:${pad(dt.getSeconds())}`;
+  }
+  return "";
+}
+
+export function normalizeWishRank(raw) {
+  if (typeof raw === "number") {
+    return Number.isInteger(raw) && raw >= 3 && raw <= 5 ? raw : NaN;
+  }
+  const str = String(raw ?? "").trim();
+  if (!str) return NaN;
+  const digitMatch = str.match(/^([3-5])(?:\s*(?:성|★|\*|star))?$/i);
+  if (digitMatch) return Number(digitMatch[1]);
+  const starCount = (str.match(/[★*]/g) || []).length;
+  if (starCount >= 3 && starCount <= 5) return starCount;
+  const num = Number(str);
+  return Number.isInteger(num) && num >= 3 && num <= 5 ? num : NaN;
+}
+
+const PAIMON_COUNTER_POOL_MAP = {
+  "character-event": "301",
+  "weapon-event": "302",
+  "standard": "200",
+  "chronicled": "500",
+  "beginners": "100"
+};
+
+function parseCsvRows(text, delimiter) {
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === "\"") {
+        if (text[i + 1] === "\"") {
+          cell += "\"";
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cell += ch;
+      }
+      continue;
+    }
+
+    if (ch === "\"") {
+      inQuotes = true;
+    } else if (ch === delimiter) {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\r" || ch === "\n") {
+      if (ch === "\r" && text[i + 1] === "\n") i += 1;
+      row.push(cell);
+      if (row.some((c) => c.trim() !== "")) rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += ch;
+    }
+  }
+
+  row.push(cell);
+  if (row.some((c) => c.trim() !== "")) rows.push(row);
+  return rows;
+}
+
+export function parseWishCsvText(rawText) {
+  const cleaned = String(rawText || "").replace(/^\uFEFF/, "").trim();
+  if (!cleaned) {
+    throw new Error("CSV 내용이 비어 있습니다.");
+  }
+  const firstLine = cleaned.split(/\r?\n/)[0] || "";
+  const tabCount = (firstLine.match(/\t/g) || []).length;
+  const commaCount = (firstLine.match(/,/g) || []).length;
+  const delimiter = tabCount > 0 && tabCount >= commaCount ? "\t" : ",";
+  const rows = parseCsvRows(cleaned, delimiter);
+  if (rows.length < 2) {
+    throw new Error("CSV 파일에 헤더와 최소 1개 이상의 기원 기록 행이 필요합니다.");
+  }
+
+  const headers = rows[0].map((h) => repairMojibakeText(h).trim().toLowerCase().replace(/\s+/g, " "));
+  const findCol = (aliases) => headers.findIndex((h) => aliases.includes(h));
+
+  const timeCol = findCol(["time", "date", "시간", "날짜", "일시", "획득 시간", "획득시간", "시간(utc+8)", "时间", "時間"]);
+  const nameCol = findCol(["name", "item", "item_name", "이름", "아이템", "아이템 이름", "아이템이름", "캐릭터/무기", "名称", "名前"]);
+  const rankCol = findCol(["rank_type", "rank", "rarity", "stars", "등급", "성급", "레어도", "별", "星级", "レア度"]);
+  let poolCol = findCol(["uigf_gacha_type", "gacha_type", "gacha type", "pool", "poolkey", "pool_key", "banner", "banner_type", "wish_type", "wishtype", "기원", "기원 종류", "기원종류", "기원 유형", "기원유형", "배너", "배너 종류", "배너종류", "뽑기 종류", "뽑기종류", "祈愿类型", "祈願タイプ"]);
+  let itemTypeCol = findCol(["item_type", "itemtype", "category", "구분", "품목", "분류", "아이템 유형", "아이템유형", "타입", "类别", "種類"]);
+  const idCol = findCol(["id", "wish_id", "기록 id", "번호"]);
+  const uidCol = findCol(["uid", "game_uid", "계정"]);
+
+  const ambiguousCol = findCol(["type", "종류", "유형"]);
+  if (ambiguousCol !== -1) {
+    const sampleLooksLikePool = rows.slice(1, 11).some((r) => Boolean(normalizePoolKey(r[ambiguousCol] || "")));
+    if (poolCol === -1 && sampleLooksLikePool) {
+      poolCol = ambiguousCol;
+    } else if (itemTypeCol === -1) {
+      itemTypeCol = ambiguousCol;
+    }
+  }
+
+  if (timeCol === -1 || nameCol === -1 || rankCol === -1 || poolCol === -1) {
+    throw new Error("CSV 헤더에 필수 열(시간, 이름, 등급, 기원 종류)이 모두 포함되어 있는지 확인해 주세요.");
+  }
+
+  const byUid = new Map();
+  rows.slice(1).forEach((cols) => {
+    const uid = uidCol !== -1 && cols[uidCol] ? String(cols[uidCol]).trim() : "default";
+    if (!byUid.has(uid)) byUid.set(uid, []);
+    byUid.get(uid).push({
+      uid: uid === "default" ? "" : uid,
+      time: cols[timeCol] || "",
+      name: cols[nameCol] || "",
+      rank_type: cols[rankCol] || "",
+      uigf_gacha_type: cols[poolCol] || "",
+      gacha_type: cols[poolCol] || "",
+      item_type: itemTypeCol !== -1 ? (cols[itemTypeCol] || "") : "",
+      id: idCol !== -1 ? (cols[idCol] || "") : ""
+    });
+  });
+
+  return [...byUid.entries()].map(([uid, list]) => ({ uid, list }));
+}
+
 export function extractWishGroups(data) {
   if (Array.isArray(data)) {
     return [{ uid: String(data[0]?.uid || "default"), list: data }];
-  }
-  if (Array.isArray(data?.list)) {
-    return [{ uid: String(data.uid || data.list[0]?.uid || "default"), list: data.list }];
   }
   if (Array.isArray(data?.hk4e)) {
     return data.hk4e
@@ -18,7 +170,108 @@ export function extractWishGroups(data) {
         list: entry.list
       }));
   }
-  throw new Error("UIGF 또는 원신 기원 기록 JSON 형식을 인식하지 못했습니다.");
+  if (Array.isArray(data?.data?.list)) {
+    return [{ uid: String(data.data.list[0]?.uid || "default"), list: data.data.list }];
+  }
+  if (Array.isArray(data?.list)) {
+    return [{ uid: String(data.info?.uid || data.uid || data.list[0]?.uid || "default"), list: data.list }];
+  }
+  if (data?.wishes?.accounts && typeof data.wishes.accounts === "object") {
+    const groups = Object.entries(data.wishes.accounts)
+      .filter(([, acc]) => acc && Array.isArray(acc.items) && acc.items.length > 0)
+      .map(([accKey, acc]) => ({
+        uid: String(acc.uid || accKey || "default"),
+        list: acc.items
+      }));
+    if (groups.length > 0) return groups;
+  }
+  if (Array.isArray(data?.result)) {
+    const list = [];
+    let resolvedUid = String(data.uid || "");
+    data.result.forEach((entry) => {
+      if (Array.isArray(entry) && Array.isArray(entry[1])) {
+        const poolKey = normalizePoolKey(entry[0]) || String(entry[0] || "");
+        entry[1].forEach((item) => {
+          if (!resolvedUid && item?.uid) resolvedUid = String(item.uid);
+          list.push({ ...item, uigf_gacha_type: item?.uigf_gacha_type || item?.gacha_type || poolKey });
+        });
+      }
+    });
+    if (list.length > 0) {
+      return [{ uid: resolvedUid || "default", list }];
+    }
+  }
+  if (data && typeof data === "object") {
+    const paimonGroups = new Map();
+    const counterPattern = /^(?:(.+?)-)?wish-counter-(character-event|weapon-event|standard|beginners|chronicled)$/;
+    Object.keys(data).forEach((key) => {
+      const m = key.match(counterPattern);
+      if (!m) return;
+      const prefix = m[1] || "";
+      const poolKey = PAIMON_COUNTER_POOL_MAP[m[2]];
+      let parsedVal = data[key];
+      if (typeof parsedVal === "string") {
+        try {
+          parsedVal = JSON.parse(parsedVal);
+        } catch {
+          return;
+        }
+      }
+      const pulls = Array.isArray(parsedVal) ? parsedVal : Array.isArray(parsedVal?.pulls) ? parsedVal.pulls : null;
+      if (!pulls || pulls.length === 0) return;
+
+      const rawUid = (prefix && data[`${prefix}-wish-uid`]) || data["wish-uid"] || prefix || "default";
+      const uid = String(rawUid).trim() || "default";
+      if (!paimonGroups.has(uid)) paimonGroups.set(uid, []);
+      const targetList = paimonGroups.get(uid);
+
+      pulls.forEach((entry) => {
+        if (!entry || typeof entry !== "object") return;
+        const entryName = repairMojibakeText(
+          entry.name ||
+          entry.item_name ||
+          (typeof entry.id === "string" && !/^\d+$/.test(entry.id) ? entry.id.replace(/_/g, " ") : "")
+        ).trim();
+        const entryType = entry.item_type || entry.itemType ||
+          (entry.type === "character" ? "캐릭터" : entry.type === "weapon" ? "무기" : entry.type || "");
+        const nativeId = entry.wish_id || (typeof entry.id === "string" && /^\d{15,}$/.test(entry.id) ? entry.id : "");
+        targetList.push({
+          uid: uid === "default" ? "" : uid,
+          gacha_type: String(entry.gacha_type || poolKey),
+          uigf_gacha_type: poolKey,
+          item_id: String(entry.item_id || entry.code || ""),
+          name: entryName,
+          item_type: entryType,
+          rank_type: entry.rank_type ?? entry.rank ?? entry.rarity ?? entry.star,
+          time: entry.time || "",
+          id: nativeId
+        });
+      });
+    });
+    const outGroups = [...paimonGroups.entries()]
+      .filter(([, list]) => list.length > 0)
+      .map(([uid, list]) => ({ uid, list }));
+    if (outGroups.length > 0) return outGroups;
+  }
+  throw new Error("UIGF, Paimon.moe, CSV 또는 원신 기원 기록 형식을 인식하지 못했습니다.");
+}
+
+export function parseWishTextInput(rawText) {
+  const cleaned = String(rawText || "").replace(/^\uFEFF/, "").trim();
+  if (!cleaned) {
+    throw new Error("가져올 기원 기록 텍스트가 비어 있습니다.");
+  }
+  if (cleaned.startsWith("{") || cleaned.startsWith("[")) {
+    return extractWishGroups(JSON.parse(cleaned));
+  }
+  try {
+    return extractWishGroups(JSON.parse(cleaned));
+  } catch (jsonErr) {
+    if (cleaned.includes(",") || cleaned.includes("\t")) {
+      return parseWishCsvText(cleaned);
+    }
+    throw jsonErr;
+  }
 }
 
 export function normalizeRawWishItems(items) {
@@ -26,24 +279,33 @@ export function normalizeRawWishItems(items) {
     throw new Error("가져올 원신 기원 기록이 없습니다.");
   }
 
+  const sigOccurrences = new Map();
   return items.map((item, index) => {
-    const time = String(item?.time || "").trim();
-    const rawPoolType = String(item?.uigf_gacha_type || item?.gacha_type || "").trim();
-    const rank = Number(item?.rank_type ?? item?.rank);
+    const time = normalizeWishTime(item?.time || item?.date || "");
+    const rawPoolType = String(item?.uigf_gacha_type || item?.gacha_type || item?.poolKey || item?.banner || "").trim();
+    const poolKey = normalizePoolKey(rawPoolType);
+    const rank = normalizeWishRank(item?.rank_type ?? item?.rank ?? item?.rarity ?? item?.star);
     const name = repairMojibakeText(item?.name || item?.item_name || "").trim();
 
-    if (!name || !time || !rawPoolType || !Number.isInteger(rank) || rank < 3 || rank > 5) {
+    if (!name || !time || !poolKey || !Number.isInteger(rank) || rank < 3 || rank > 5) {
       throw new Error(`${index + 1}번째 기록의 이름, 날짜, 기원 종류 또는 등급 정보가 올바르지 않습니다.`);
     }
     if (Number.isNaN(Date.parse(time.replace(" ", "T")))) {
       throw new Error(`${index + 1}번째 기록의 날짜 형식을 확인해 주세요.`);
     }
 
-    const poolKey = rawPoolType === "400" ? "301" : rawPoolType;
+    const sig = `${poolKey}|${time}|${name}|${rank}`;
+    const occ = sigOccurrences.get(sig) || 0;
+    sigOccurrences.set(sig, occ + 1);
+
+    const rawId = String(item?.id || "").trim();
+    const hasNativeId = /^\d{15,}$/.test(rawId);
+    const normalizedId = hasNativeId ? rawId : `syn:${sig}|${occ}`;
+
     return {
-      id: String(item.id || `${poolKey}-${time}-${name}-${index}`),
+      id: normalizedId,
       uid: String(item.uid || ""),
-      gacha_type: String(item.gacha_type || rawPoolType),
+      gacha_type: String(item.gacha_type || rawPoolType || poolKey),
       uigf_gacha_type: poolKey,
       item_id: String(item.item_id || ""),
       count: String(item.count || "1"),
@@ -57,12 +319,39 @@ export function normalizeRawWishItems(items) {
 }
 
 export function dedupeWishItems(items) {
-  const map = new Map();
+  const nativeMap = new Map();
+  const nativeSigCounts = new Map();
+  const syntheticCandidates = new Map();
+
   items.forEach((item) => {
-    const key = item.id || `${item.poolKey}|${item.time}|${item.name}|${item.rank}`;
-    map.set(key, item);
+    const rawId = String(item?.id || "").trim();
+    const sig = `${item.poolKey}|${item.time}|${item.name}|${item.rank}`;
+    if (/^\d{15,}$/.test(rawId)) {
+      if (!nativeMap.has(rawId)) {
+        nativeSigCounts.set(sig, (nativeSigCounts.get(sig) || 0) + 1);
+      }
+      nativeMap.set(rawId, item);
+    } else {
+      const synKey = rawId || `syn:${sig}|0`;
+      if (!syntheticCandidates.has(synKey)) {
+        syntheticCandidates.set(synKey, { item, sig });
+      }
+    }
   });
-  return [...map.values()];
+
+  const result = [...nativeMap.values()];
+  const skippedPerSig = new Map();
+  syntheticCandidates.forEach(({ item, sig }) => {
+    const nativeCount = nativeSigCounts.get(sig) || 0;
+    const skipped = skippedPerSig.get(sig) || 0;
+    if (skipped < nativeCount) {
+      skippedPerSig.set(sig, skipped + 1);
+      return;
+    }
+    result.push(item);
+  });
+
+  return result;
 }
 
 export function analyzeWishRecords(rawItems) {

@@ -15,12 +15,12 @@
     <link rel="preconnect" href="https://gi.yatta.moe" />
     <link rel="preconnect" href="https://genshin-db-api.vercel.app" />
     <link rel="preconnect" href="https://enka.network" />
-    <link rel="stylesheet" href="styles.css?v=20261209-sky" />
-    <link rel="stylesheet" href="css/features.css?v=20261209-sky" />
-    <link rel="stylesheet" href="css/dark-theme.css?v=20261209-sky" />
+    <link rel="stylesheet" href="styles.css?v=20261209-allwish" />
+    <link rel="stylesheet" href="css/features.css?v=20261209-allwish" />
+    <link rel="stylesheet" href="css/dark-theme.css?v=20261209-allwish" />
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-auth-compat.js" defer></script>
-    <script type="module" src="app.js?v=20261209-sky"></script>
+    <script type="module" src="app.js?v=20261209-allwish"></script>
   </head>
   <body>
     <div class="page-shell">
@@ -725,11 +725,11 @@
       <div class="import-panel" data-import-panel="file" hidden>
         <div id="wish-dropzone" class="file-dropzone">
           <span class="dropzone-icon" aria-hidden="true">↑</span>
-          <strong>UIGF JSON 파일을 여기에 끌어다 놓거나 클릭해서 선택하세요</strong>
-          <p>PC/모바일에서 내보낸 UIGF v2 / v3 / v4 (<code>hk4e</code>) 및 Paimon.moe JSON을 지원합니다.</p>
+          <strong>기원 기록 파일(여러 개 선택 가능)을 끌어다 놓거나 클릭하세요</strong>
+          <p>UIGF v2/v3/v4(<code>hk4e</code>) · Paimon.moe 백업 JSON · Teyvat Station 통합 백업 · CSV/TSV를 지원하며, 공식 API(최근 1년·5대 기원 전체)와 과거 백업을 중복 없이 합칠 수 있습니다.</p>
           <label class="navy-pill-btn">
-            파일 선택
-            <input id="wish-file" type="file" accept=".json,application/json" />
+            파일 선택 (다중 가능)
+            <input id="wish-file" type="file" accept=".json,.csv,.tsv,application/json,text/csv" multiple />
           </label>
         </div>
         <p id="wish-file-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
@@ -740,10 +740,10 @@
         </div>
 
         <details class="advanced-options" open>
-          <summary>JSON 텍스트 직접 붙여넣기</summary>
+          <summary>JSON · CSV 텍스트 직접 붙여넣기</summary>
           <div class="paste-box-inner">
-            <textarea id="wish-json" class="url-input" rows="5" spellcheck="false" placeholder='{"info": {...}, "hk4e": [...]} 또는 {"list": [...]} 형식의 JSON을 붙여넣으세요.'></textarea>
-            <button id="import-paste" class="cream-pill-btn" type="button">JSON으로 기록 불러오기</button>
+            <textarea id="wish-json" class="url-input" rows="5" spellcheck="false" placeholder='UIGF / Paimon.moe JSON({"hk4e":...}, {"wish-counter-...":...}) 또는 CSV(기원 종류,이름,등급,유형,시간)를 붙여넣으세요.'></textarea>
+            <button id="import-paste" class="cream-pill-btn" type="button">기록 불러오기</button>
           </div>
         </details>
 

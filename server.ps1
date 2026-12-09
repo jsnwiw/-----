@@ -1,10 +1,11 @@
-﻿param(
+param(
   [int]$StartPort = 8765,
   [switch]$NoBrowser
 )
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Web
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $rootDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $extractorScript = Join-Path $rootDir 'get-genshin-wish-url.ps1'
 
@@ -37,6 +38,14 @@ Write-Host ""
 if (-not $NoBrowser) {
   Start-Process "${baseUrl}#import"
 }
+
+$proxyAllowedHosts = @(
+  'public-operation-hk4e-sg.hoyoverse.com',
+  'public-operation-hk4e.mihoyo.com',
+  'hk4e-api-os.hoyoverse.com',
+  'hk4e-api-os.mihoyo.com',
+  'hk4e-api.mihoyo.com'
+)
 
 function Write-JsonResponse($ctx, [int]$statusCode, $payload) {
   $ctx.Response.StatusCode = $statusCode
@@ -77,6 +86,47 @@ try {
           Write-JsonResponse $ctx 200 @{ ok = $true; url = [string]$url }
         } catch {
           Write-JsonResponse $ctx 400 @{ ok = $false; error = $_.Exception.Message }
+        }
+        continue
+      }
+
+      if ($reqPath -eq '/api/wish-proxy') {
+        $targetUrl = [System.Web.HttpUtility]::ParseQueryString($ctx.Request.Url.Query)['url']
+        $targetUri = $null
+        $isValidTarget = $false
+        if (-not [string]::IsNullOrWhiteSpace($targetUrl) -and [Uri]::TryCreate($targetUrl, [UriKind]::Absolute, [ref]$targetUri)) {
+          if ($targetUri.Scheme -eq 'https' -and
+              $targetUri.IsDefaultPort -and
+              [string]::IsNullOrEmpty($targetUri.UserInfo) -and
+              ($proxyAllowedHosts -contains $targetUri.Host.ToLowerInvariant()) -and
+              ($targetUri.AbsolutePath -match '^/(?:event/)?gacha_info/api/getGachaLog/?$')) {
+            $isValidTarget = $true
+          }
+        }
+        if (-not $isValidTarget) {
+          Write-JsonResponse $ctx 403 @{ ok = $false; error = '허용된 HoYoverse 공식 기원 API 주소만 프록시할 수 있습니다.' }
+          continue
+        }
+        try {
+          $resp = Invoke-WebRequest -Uri $targetUri.AbsoluteUri -Method Get -TimeoutSec 30 -MaximumRedirection 0 -UseBasicParsing -ErrorAction Stop
+          if ($resp.RawContentStream) {
+            $resp.RawContentStream.Position = 0
+            $reader = New-Object System.IO.StreamReader($resp.RawContentStream, [Text.Encoding]::UTF8)
+            try {
+              $rawJson = $reader.ReadToEnd()
+            } finally {
+              $reader.Dispose()
+            }
+          } else {
+            $rawJson = [Text.Encoding]::UTF8.GetString([Text.Encoding]::GetEncoding(28591).GetBytes([string]$resp.Content))
+          }
+          $ctx.Response.StatusCode = 200
+          $ctx.Response.ContentType = 'application/json; charset=utf-8'
+          $ctx.Response.Headers['Cache-Control'] = 'no-store'
+          $bytes = [Text.Encoding]::UTF8.GetBytes($rawJson)
+          $ctx.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+        } catch {
+          Write-JsonResponse $ctx 502 @{ ok = $false; error = $_.Exception.Message }
         }
         continue
       }

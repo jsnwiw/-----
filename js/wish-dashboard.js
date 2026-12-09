@@ -20,8 +20,8 @@ import {
 import {
   analyzeWishRecords,
   dedupeWishItems,
-  extractWishGroups,
   normalizeRawWishItems,
+  parseWishTextInput,
   pulledPityClass
 } from "./wish-engine.js";
 
@@ -637,27 +637,40 @@ export function saveAndDisplayWishGroups(groups, { merge = true, sourceLabel = "
   );
 }
 
-export async function handleWishFile(file) {
-  if (!file) return;
+export async function handleWishFiles(fileList) {
+  const files = [...(fileList || [])].filter(Boolean);
+  if (files.length === 0) return;
   dom.wishFileFeedback.textContent = "";
   dom.wishFileFeedback.className = "wish-feedback compact-feedback";
+
   try {
-    const parsed = JSON.parse(await file.text());
-    const groups = extractWishGroups(parsed);
-    saveAndDisplayWishGroups(groups, {
+    const allGroups = [];
+    for (const file of files) {
+      const text = await file.text();
+      const groups = parseWishTextInput(text);
+      allGroups.push(...groups);
+    }
+    const sourceLabel = files.length === 1
+      ? `파일(${files[0].name})`
+      : `파일 ${files.length}개 일괄 병합`;
+    saveAndDisplayWishGroups(allGroups, {
       merge: dom.wishMergeToggle.checked,
-      sourceLabel: `파일(${file.name})`
+      sourceLabel
     });
     hooks.closeImportDialog?.();
   } catch (error) {
     const msg = error instanceof SyntaxError
-      ? "JSON 파일을 읽지 못했습니다. 올바른 UIGF JSON인지 확인해 주세요."
+      ? "파일 내용을 읽지 못했습니다. 올바른 UIGF · Paimon.moe JSON 또는 CSV 파일인지 확인해 주세요."
       : error.message;
     dom.wishFileFeedback.textContent = msg;
     dom.wishFileFeedback.className = "wish-feedback compact-feedback error";
   } finally {
     dom.wishFile.value = "";
   }
+}
+
+export async function handleWishFile(file) {
+  return handleWishFiles(file ? [file] : []);
 }
 
 export async function exportActiveUigf() {
@@ -746,7 +759,7 @@ export function bindWishDashboardEvents() {
     });
   });
 
-  dom.wishFile.addEventListener("change", () => handleWishFile(dom.wishFile.files[0]));
+  dom.wishFile.addEventListener("change", () => handleWishFiles(dom.wishFile.files));
   dom.wishDropzone.addEventListener("dragover", (event) => {
     event.preventDefault();
     dom.wishDropzone.classList.add("dragover");
@@ -755,25 +768,23 @@ export function bindWishDashboardEvents() {
   dom.wishDropzone.addEventListener("drop", (event) => {
     event.preventDefault();
     dom.wishDropzone.classList.remove("dragover");
-    const file = event.dataTransfer?.files?.[0];
-    if (file) handleWishFile(file);
+    if (event.dataTransfer?.files?.length) handleWishFiles(event.dataTransfer.files);
   });
 
   dom.importPasteBtn.addEventListener("click", () => {
     dom.wishFileFeedback.textContent = "";
     dom.wishFileFeedback.className = "wish-feedback compact-feedback";
     try {
-      const parsed = JSON.parse(dom.wishJson.value);
-      const groups = extractWishGroups(parsed);
+      const groups = parseWishTextInput(dom.wishJson.value);
       saveAndDisplayWishGroups(groups, {
         merge: dom.wishMergeToggle.checked,
-        sourceLabel: "JSON 붙여넣기"
+        sourceLabel: "직접 붙여넣기"
       });
       dom.wishJson.value = "";
       hooks.closeImportDialog?.();
     } catch (error) {
       const msg = error instanceof SyntaxError
-        ? "JSON 내용을 확인해 주세요. 파싱할 수 없습니다."
+        ? "데이터 내용을 확인해 주세요. 올바른 JSON 또는 CSV 형식이 아닙니다."
         : error.message;
       dom.wishFileFeedback.textContent = msg;
       dom.wishFileFeedback.className = "wish-feedback compact-feedback error";

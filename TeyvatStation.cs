@@ -31,6 +31,14 @@ namespace TeyvatStationApp
             "webstatic.mihoyo.com"
         };
 
+        private static readonly string[] ProxyApiHosts = {
+            "public-operation-hk4e-sg.hoyoverse.com",
+            "public-operation-hk4e.mihoyo.com",
+            "hk4e-api-os.hoyoverse.com",
+            "hk4e-api-os.mihoyo.com",
+            "hk4e-api.mihoyo.com"
+        };
+
         private static readonly Dictionary<string, string> MimeTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             { ".html", "text/html; charset=utf-8" },
@@ -52,6 +60,7 @@ namespace TeyvatStationApp
         [STAThread]
         private static void Main(string[] args)
         {
+            ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
@@ -312,6 +321,12 @@ namespace TeyvatStationApp
                     return;
                 }
 
+                if (reqPath == "/api/wish-proxy")
+                {
+                    HandleWishProxyRequest(ctx);
+                    return;
+                }
+
                 string rel = reqPath.TrimStart('/');
                 if (string.IsNullOrWhiteSpace(rel)) rel = "index.html";
 
@@ -362,6 +377,65 @@ namespace TeyvatStationApp
                     s.CopyTo(ms);
                     return ms.ToArray();
                 }
+            }
+        }
+
+        private static void HandleWishProxyRequest(HttpListenerContext ctx)
+        {
+            var qs = HttpUtility.ParseQueryString(ctx.Request.Url.Query ?? "");
+            string targetUrl = qs["url"];
+            Uri target;
+            if (string.IsNullOrWhiteSpace(targetUrl) ||
+                !Uri.TryCreate(targetUrl, UriKind.Absolute, out target) ||
+                target.Scheme != "https" ||
+                !target.IsDefaultPort ||
+                !string.IsNullOrEmpty(target.UserInfo) ||
+                !ProxyApiHosts.Contains(target.Host.ToLowerInvariant()) ||
+                !Regex.IsMatch(target.AbsolutePath, @"^/(?:event/)?gacha_info/api/getGachaLog/?$"))
+            {
+                WriteJson(ctx, 403, "{\"ok\":false,\"error\":\"허용된 HoYoverse 공식 기원 API 주소만 프록시할 수 있습니다.\"}");
+                return;
+            }
+
+            try
+            {
+                HttpWebRequest req = (HttpWebRequest)WebRequest.Create(target.AbsoluteUri);
+                req.Method = "GET";
+                req.Timeout = 30000;
+                req.AllowAutoRedirect = false;
+                using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+                using (Stream stream = resp.GetResponseStream())
+                using (StreamReader sr = new StreamReader(stream, Encoding.UTF8))
+                {
+                    string body = sr.ReadToEnd();
+                    WriteJson(ctx, (int)resp.StatusCode, body);
+                }
+            }
+            catch (WebException wex)
+            {
+                HttpWebResponse errResp = wex.Response as HttpWebResponse;
+                if (errResp != null)
+                {
+                    try
+                    {
+                        using (errResp)
+                        using (Stream stream = errResp.GetResponseStream())
+                        using (StreamReader sr = new StreamReader(stream, Encoding.UTF8))
+                        {
+                            string body = sr.ReadToEnd();
+                            WriteJson(ctx, (int)errResp.StatusCode, string.IsNullOrWhiteSpace(body) ? "{\"ok\":false,\"error\":\"API 오류\"}" : body);
+                            return;
+                        }
+                    }
+                    catch
+                    {
+                    }
+                }
+                WriteJson(ctx, 502, "{\"ok\":false,\"error\":\"" + EscapeJson(wex.Message) + "\"}");
+            }
+            catch (Exception ex)
+            {
+                WriteJson(ctx, 502, "{\"ok\":false,\"error\":\"" + EscapeJson(ex.Message) + "\"}");
             }
         }
 
