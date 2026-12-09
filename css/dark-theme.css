@@ -1,0 +1,156 @@
+/* =========================================================
+   다크 모드 (별밤 티바트 테마)
+   ========================================================= */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  color: #ebf0f7;
+  background: #0b1422;
+  --parchment: #152234;
+  --parchment-light: #1c2d45;
+  --parchment-card: #1a2a40;
+  --parchment-muted: #111c2c;
+  --parchment-chart: #101b2a;
+  --parchment-row-alt: #18273d;
+  --parchment-head: #223552;
+  --border-gold: #78623d;
+  --border-sand: #354b6a;
+  --border-card: #2f4463;
+  --navy: #ecd9b2;
+  --navy-ink: #eef3fa;
+  --ink-muted: #a3b4cb;
+  --ink-sub: #adc0d8;
+  --gold-ink: #ebbf6e;
+  --gold-star: #ebbf6e;
+}
+
+html[data-theme="dark"] body {
+  background-image: linear-gradient(150deg, #0b1422 8%, #14243b 48%, #1d354f 84%);
+  color: #eef3fa;
+}
+
+html[data-theme="dark"] .parchment-board,
+html[data-theme="dark"] .import-dialog,
+html[data-theme="dark"] .character-dialog {
+  background: #132032;
+  border-color: #354b6a;
+  color: #eef3fa;
+}
+
+html[data-theme="dark"] .import-modal-head,
+html[data-theme="dark"] .import-tabs {
+  background: #192940;
+  border-color: #2f4463;
+}
+
+html[data-theme="dark"] .tracker-empty-card,
+html[data-theme="dark"] .stats-strip,
+html[data-theme="dark"] .banner-card,
+html[data-theme="dark"] .banner-body,
+html[data-theme="dark"] .pulled-card,
+html[data-theme="dark"] .wish-table-wrap,
+html[data-theme="dark"] .dist-chart-card,
+html[data-theme="dark"] .dist-note,
+html[data-theme="dark"] .character-card,
+html[data-theme="dark"] .account-card,
+html[data-theme="dark"] .owned-card,
+html[data-theme="dark"] .cloud-card,
+html[data-theme="dark"] .import-step,
+html[data-theme="dark"] .code-copy-box,
+html[data-theme="dark"] .timeline-card,
+html[data-theme="dark"] .redeem-item,
+html[data-theme="dark"] .settings-status-row,
+html[data-theme="dark"] .settings-env-box,
+html[data-theme="dark"] .calc-curve-wrap,
+html[data-theme="dark"] .advanced-options {
+  background: #192940;
+  border-color: #2f4463;
+  color: #eef3fa;
+}
+
+html[data-theme="dark"] .calc-autofill-bar,
+html[data-theme="dark"] .calc-result-card,
+html[data-theme="dark"] .calc-milestone-card,
+html[data-theme="dark"] .timeline-detail,
+html[data-theme="dark"] .timeline-five-chip,
+html[data-theme="dark"] .shared-url-import-box,
+html[data-theme="dark"] .cloud-summary-strip {
+  background: #1d304b;
+  border-color: #385275;
+  color: #eef3fa;
+}
+
+html[data-theme="dark"] .wish-table th {
+  background: #213450;
+  color: #eef3fa;
+  border-color: #2f4463;
+}
+html[data-theme="dark"] .wish-table td {
+  border-color: #273954;
+  color: #dde6f3;
+}
+html[data-theme="dark"] .wish-table tbody tr:nth-child(even) {
+  background: #162438;
+}
+
+html[data-theme="dark"] .cream-pill-btn,
+html[data-theme="dark"] .rarity-pill,
+html[data-theme="dark"] .pulled-mode-pill,
+html[data-theme="dark"] .owned-mode-pill,
+html[data-theme="dark"] .owned-rank-pill,
+html[data-theme="dark"] .timeline-mode-pill,
+html[data-theme="dark"] .calc-mode-pill,
+html[data-theme="dark"] .share-theme-pill,
+html[data-theme="dark"] .settings-theme-pill,
+html[data-theme="dark"] .calc-preset-btn,
+html[data-theme="dark"] .close-pill-btn,
+html[data-theme="dark"] .page-arrow-btn {
+  background: #21344f;
+  border-color: #3c5477;
+  color: #e8eef7;
+}
+
+html[data-theme="dark"] .cream-pill-btn:hover,
+html[data-theme="dark"] .close-pill-btn:hover {
+  background: #2b4263;
+}
+
+html[data-theme="dark"] .navy-pill-btn,
+html[data-theme="dark"] .rarity-pill[aria-pressed="true"],
+html[data-theme="dark"] .pulled-mode-pill[aria-pressed="true"],
+html[data-theme="dark"] .owned-mode-pill[aria-pressed="true"],
+html[data-theme="dark"] .owned-rank-pill[aria-pressed="true"],
+html[data-theme="dark"] .timeline-mode-pill[aria-pressed="true"],
+html[data-theme="dark"] .calc-mode-pill[aria-pressed="true"],
+html[data-theme="dark"] .share-theme-pill[aria-pressed="true"],
+html[data-theme="dark"] .settings-theme-pill[aria-pressed="true"],
+html[data-theme="dark"] .import-tab[aria-selected="true"] {
+  background: #d8b268;
+  border-color: #d8b268;
+  color: #132032;
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] .cream-search-box,
+html[data-theme="dark"] .cream-select-wrap select {
+  background: #101b2a;
+  border-color: #374d6e;
+  color: #eef3fa;
+}
+
+html[data-theme="dark"] code,
+html[data-theme="dark"] kbd {
+  background: #101b2a;
+  border-color: #374d6e;
+  color: #f3d699;
+}
+
+html[data-theme="dark"] .mobile-bottom-nav {
+  background: rgba(15, 26, 42, 0.96);
+  border-color: #2f4463;
+}
+html[data-theme="dark"] .mobile-nav-btn[aria-selected="true"] {
+  background: #243957;
+  color: #f5d896;
+}

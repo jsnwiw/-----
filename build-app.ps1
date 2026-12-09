@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'
 
 $csc = Get-ChildItem 'C:\Windows\Microsoft.NET\Framework64' -Filter 'csc.exe' -Recurse -ErrorAction SilentlyContinue |
   Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
@@ -27,6 +27,14 @@ $resources = @(
   'assets/banner-standard.png',
   'assets/banner-chronicled.png'
 )
+
+foreach ($dirName in @('js', 'css')) {
+  $subDir = Join-Path $root $dirName
+  if (Test-Path -LiteralPath $subDir) {
+    $dynamicFiles = Get-ChildItem -LiteralPath $subDir -File | Sort-Object Name | ForEach-Object { "$dirName/$($_.Name)" }
+    $resources += $dynamicFiles
+  }
+}
 
 $resArgs = foreach ($rel in $resources) {
   $disk = Join-Path $root ($rel -replace '/', '\')

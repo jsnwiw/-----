@@ -1,0 +1,236 @@
+import {
+  GENSHIN_VERSION_DATES,
+  STANDARD_5STAR_NAMES,
+  WISH_POOLS
+} from "./constants.js";
+
+export function clampInt(val, min, max) {
+  const num = Math.floor(Number(val) || 0);
+  return Math.max(min, Math.min(max, num));
+}
+
+export function repairMojibakeText(value) {
+  const str = String(value ?? "");
+  if (!str || !/[\u0080-\u00FF]/.test(str)) return str;
+  const win1252Map = {
+    0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85,
+    0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A,
+    0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91, 0x2019: 0x92,
+    0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97,
+    0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C,
+    0x017E: 0x9E, 0x0178: 0x9F
+  };
+  const bytes = new Uint8Array(str.length);
+  for (let i = 0; i < str.length; i += 1) {
+    const code = str.charCodeAt(i);
+    if (code <= 0xFF) {
+      bytes[i] = code;
+    } else if (win1252Map[code] !== undefined) {
+      bytes[i] = win1252Map[code];
+    } else {
+      return str;
+    }
+  }
+  try {
+    const decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    if (/[\uAC00-\uD7A3\u3131-\u318E\u3040-\u30FF\u4E00-\u9FFF]/.test(decoded)) {
+      return decoded;
+    }
+  } catch {
+    // Ignore strings that are not valid UTF-8 sequences
+  }
+  return str;
+}
+
+export function detailElement(tagName, className, text) {
+  const element = document.createElement(tagName);
+  if (className) element.className = className;
+  if (text !== undefined && text !== null && text !== "") element.textContent = text;
+  return element;
+}
+
+export function titleCase(value) {
+  return String(value || "")
+    .replaceAll("-", " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+export function serverLabelFromUid(uid) {
+  const s = String(uid || "");
+  if (s === "sample") return "샘플 미리보기";
+  if (s.startsWith("18")) return "Asia";
+  const map = {
+    "6": "America",
+    "7": "Europe",
+    "8": "Asia",
+    "9": "TW / HK / MO",
+    "1": "CN",
+    "2": "CN",
+    "3": "CN",
+    "5": "CN"
+  };
+  return map[s[0]] || "Global";
+}
+
+export function formatNumber(n) {
+  return Number(n || 0).toLocaleString("ko-KR");
+}
+
+export function formatWishDateShort(timeStr) {
+  const datePart = String(timeStr || "").split(" ")[0];
+  return datePart ? datePart.replace(/-/g, ".") : "—";
+}
+
+export function getPoolMeta(poolKey) {
+  return WISH_POOLS[poolKey] || {
+    label: `기원 ${poolKey}`,
+    sub: "기타 기원",
+    hardPity: 90,
+    softPity: 74,
+    costPerPull: 160,
+    order: 99
+  };
+}
+
+export function isStandard5Star(name) {
+  return STANDARD_5STAR_NAMES.has(String(name || "").trim().toLowerCase());
+}
+
+export function cleanGameRichText(text) {
+  return String(text || "")
+    .replace(/\\n/g, "\n")
+    .replace(/<\/?color(?:=[^>]*)?>/gi, "")
+    .replace(/\{LINK#[^}]*\}/gi, "")
+    .replace(/\{\/LINK\}/gi, "");
+}
+
+export function resolveGenshinVersion(timeStr) {
+  const datePart = String(timeStr || "").split(" ")[0].trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(datePart)) return "기타";
+
+  const v6Start = new Date("2025-09-10T00:00:00Z").getTime();
+  const targetMs = new Date(`${datePart}T00:00:00Z`).getTime();
+  if (!Number.isNaN(targetMs) && targetMs >= v6Start) {
+    const idx = Math.floor((targetMs - v6Start) / (42 * 86400 * 1000));
+    const major = 6 + Math.floor(idx / 9);
+    const minor = idx % 9;
+    return `v${major}.${minor}`;
+  }
+
+  let matched = GENSHIN_VERSION_DATES[0].version;
+  for (let i = 0; i < GENSHIN_VERSION_DATES.length; i += 1) {
+    if (datePart >= GENSHIN_VERSION_DATES[i].start) {
+      matched = GENSHIN_VERSION_DATES[i].version;
+    } else {
+      break;
+    }
+  }
+  return `v${matched}`;
+}
+
+export function drawRoundedRect(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+
+export function truncateCanvasText(ctx, text, maxWidth) {
+  const str = String(text || "");
+  if (ctx.measureText(str).width <= maxWidth) return str;
+  let out = str;
+  while (out.length > 1 && ctx.measureText(`${out}…`).width > maxWidth) {
+    out = out.slice(0, -1);
+  }
+  return `${out}…`;
+}
+
+export async function copyTextFromTextarea(textarea, button, feedback, successMessage) {
+  if (button.disabled) return;
+  const origLabel = button.textContent;
+  try {
+    await navigator.clipboard.writeText(textarea.value);
+    feedback.textContent = successMessage;
+    feedback.className = "wish-feedback compact-feedback success";
+    button.textContent = "복사됨 ✓";
+    setTimeout(() => { button.textContent = origLabel; }, 1600);
+  } catch {
+    textarea.focus();
+    textarea.select();
+    let copied = false;
+    try {
+      copied = document.execCommand("copy");
+    } catch {
+      copied = false;
+    }
+    feedback.textContent = copied
+      ? successMessage
+      : "자동 복사를 사용할 수 없습니다. 명령을 직접 선택해 복사해 주세요.";
+    feedback.className = copied
+      ? "wish-feedback compact-feedback success"
+      : "wish-feedback compact-feedback error";
+  }
+}
+
+export function validateCorsProxyUrl(raw) {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed) return "";
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error("입력한 CORS 프록시 URL 형식을 확인해 주세요.");
+  }
+  if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") {
+    throw new Error("CORS 프록시 URL은 HTTPS 또는 localhost 주소만 사용할 수 있습니다.");
+  }
+  return parsed.href;
+}
+
+export function isExternalHttpsWeb() {
+  return window.location.protocol === "https:" && !["localhost", "127.0.0.1"].includes(window.location.hostname);
+}
+
+export function isStandaloneApp() {
+  return window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
+}
+
+export function isIosSafariBrowser() {
+  const ua = navigator.userAgent || "";
+  return /iphone|ipad|ipod/i.test(ua) && !window.MSStream;
+}
+
+export function isInAppMobileBrowser() {
+  const ua = navigator.userAgent || "";
+  return /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(ua);
+}
+
+export function isTouchMobileDevice() {
+  return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || "");
+}
+
+export function detectPreferredImportTab() {
+  const ua = navigator.userAgent || "";
+  if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+    return "ios";
+  }
+  if (/Android/i.test(ua)) return "android";
+  if (/Mac|Linux/i.test(ua) && !/Windows/i.test(ua)) return "mac";
+  return "pc";
+}
+
+export async function fetchJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`API 요청 실패 (${response.status})`);
+  }
+  return response.json();
+}
