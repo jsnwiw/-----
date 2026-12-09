@@ -45,6 +45,56 @@ const WISHES_STORAGE_KEY = "teyvat-station-wishes-v1";
 const OWNED_STORAGE_KEY = "teyvat-station-owned-v1";
 const CLOUD_STORAGE_KEY = "teyvat-station-cloud-v1";
 const FIREBASE_STORAGE_KEY = "teyvat-station-firebase-v1";
+const CALC_STORAGE_KEY = "teyvat-station-calc-v1";
+const THEME_STORAGE_KEY = "teyvat-station-theme-v1";
+const REDEEM_STORAGE_KEY = "teyvat-station-redeem-v1";
+const CAPTURING_RADIANCE_START = "2024-08-28 00:00:00";
+
+const GENSHIN_VERSION_DATES = [
+  { version: "1.0", start: "2020-09-28" },
+  { version: "1.1", start: "2020-11-11" },
+  { version: "1.2", start: "2020-12-23" },
+  { version: "1.3", start: "2021-02-03" },
+  { version: "1.4", start: "2021-03-17" },
+  { version: "1.5", start: "2021-04-28" },
+  { version: "1.6", start: "2021-06-09" },
+  { version: "2.0", start: "2021-07-21" },
+  { version: "2.1", start: "2021-09-01" },
+  { version: "2.2", start: "2021-10-13" },
+  { version: "2.3", start: "2021-11-24" },
+  { version: "2.4", start: "2022-01-05" },
+  { version: "2.5", start: "2022-02-16" },
+  { version: "2.6", start: "2022-03-30" },
+  { version: "2.7", start: "2022-05-31" },
+  { version: "2.8", start: "2022-07-13" },
+  { version: "3.0", start: "2022-08-24" },
+  { version: "3.1", start: "2022-09-28" },
+  { version: "3.2", start: "2022-11-02" },
+  { version: "3.3", start: "2022-12-07" },
+  { version: "3.4", start: "2023-01-18" },
+  { version: "3.5", start: "2023-03-01" },
+  { version: "3.6", start: "2023-04-12" },
+  { version: "3.7", start: "2023-05-24" },
+  { version: "3.8", start: "2023-07-05" },
+  { version: "4.0", start: "2023-08-16" },
+  { version: "4.1", start: "2023-09-27" },
+  { version: "4.2", start: "2023-11-08" },
+  { version: "4.3", start: "2023-12-20" },
+  { version: "4.4", start: "2024-01-31" },
+  { version: "4.5", start: "2024-03-13" },
+  { version: "4.6", start: "2024-04-24" },
+  { version: "4.7", start: "2024-06-05" },
+  { version: "4.8", start: "2024-07-17" },
+  { version: "5.0", start: "2024-08-28" },
+  { version: "5.1", start: "2024-10-09" },
+  { version: "5.2", start: "2024-11-20" },
+  { version: "5.3", start: "2025-01-01" },
+  { version: "5.4", start: "2025-02-12" },
+  { version: "5.5", start: "2025-03-26" },
+  { version: "5.6", start: "2025-05-07" },
+  { version: "5.7", start: "2025-06-18" },
+  { version: "5.8", start: "2025-07-30" }
+];
 const CLOUD_BACKUP_FILENAME = "teyvat-station-backup.json";
 const DEFAULT_FIREBASE_CONFIG = {
   apiKey: "AIzaSyA345FG2Kzx5Q6M62lN-4UOAafnQnJySAY",
@@ -336,6 +386,73 @@ const wishFile = document.querySelector("#wish-file");
 const wishFileFeedback = document.querySelector("#wish-file-feedback");
 const wishJson = document.querySelector("#wish-json");
 const importPasteBtn = document.querySelector("#import-paste");
+
+// DOM references — Wish Calculator & Share Card Modals
+const openCalcBtn = document.querySelector("#open-calc-btn");
+const emptyCalcBtn = document.querySelector("#empty-calc-btn");
+const openShareCardBtn = document.querySelector("#open-share-card-btn");
+const calcDialog = document.querySelector("#calc-dialog");
+const calcDialogClose = document.querySelector("#calc-dialog-close");
+const calcAutofillNote = document.querySelector("#calc-autofill-note");
+const calcAutofillBtn = document.querySelector("#calc-autofill-btn");
+const calcPrimogemsInput = document.querySelector("#calc-primogems");
+const calcFatesInput = document.querySelector("#calc-fates");
+const calcStarglitterInput = document.querySelector("#calc-starglitter");
+const calcDaysInput = document.querySelector("#calc-days");
+const calcWelkinInput = document.querySelector("#calc-welkin");
+const calcCharSection = document.querySelector("#calc-char-section");
+const calcCharTargetSelect = document.querySelector("#calc-char-target");
+const calcCharPityInput = document.querySelector("#calc-char-pity");
+const calcCharGuaranteedInput = document.querySelector("#calc-char-guaranteed");
+const calcWeaponSection = document.querySelector("#calc-weapon-section");
+const calcWeaponTargetSelect = document.querySelector("#calc-weapon-target");
+const calcWeaponPityInput = document.querySelector("#calc-weapon-pity");
+const calcWeaponFateInput = document.querySelector("#calc-weapon-fate");
+const calcWeaponPromoGuarInput = document.querySelector("#calc-weapon-promo-guar");
+const calcProbValue = document.querySelector("#calc-prob-value");
+const calcProbBadge = document.querySelector("#calc-prob-badge");
+const calcAvailableSummary = document.querySelector("#calc-available-summary");
+const calcProbBarFill = document.querySelector("#calc-prob-bar-fill");
+const calcMsAvgPulls = document.querySelector("#calc-ms-avg-pulls");
+const calcMsAvgDiff = document.querySelector("#calc-ms-avg-diff");
+const calcMs80Pulls = document.querySelector("#calc-ms-80-pulls");
+const calcMs80Diff = document.querySelector("#calc-ms-80-diff");
+const calcMs90Pulls = document.querySelector("#calc-ms-90-pulls");
+const calcMs90Diff = document.querySelector("#calc-ms-90-diff");
+const calcMs100Pulls = document.querySelector("#calc-ms-100-pulls");
+const calcMs100Diff = document.querySelector("#calc-ms-100-diff");
+const calcCurveWrap = document.querySelector("#calc-curve-wrap");
+
+const shareCardDialog = document.querySelector("#share-card-dialog");
+const shareCardDialogClose = document.querySelector("#share-card-dialog-close");
+const shareCardNicknameInput = document.querySelector("#share-card-nickname");
+const shareCardShowUidInput = document.querySelector("#share-card-show-uid");
+const shareCardShowDistInput = document.querySelector("#share-card-show-dist");
+const shareCardShowRecentInput = document.querySelector("#share-card-show-recent");
+const shareCardCanvas = document.querySelector("#share-card-canvas");
+const shareCardDownloadBtn = document.querySelector("#share-card-download-btn");
+const shareCardCopyBtn = document.querySelector("#share-card-copy-btn");
+const shareCardNativeShareBtn = document.querySelector("#share-card-native-share-btn");
+const shareCardFeedback = document.querySelector("#share-card-feedback");
+
+// DOM references — Timeline (3), Capturing Radiance (4), Theme (8), Redeem Codes (10)
+const openRedeemBtn = document.querySelector("#open-redeem-btn");
+const themeToggleBtn = document.querySelector("#theme-toggle-btn");
+const themeToggleIcon = document.querySelector("#theme-toggle-icon");
+const wishTimelineCount = document.querySelector("#wish-timeline-count");
+const wishTimelineSummary = document.querySelector("#wish-timeline-summary");
+const wishTimelineChart = document.querySelector("#wish-timeline-chart");
+const wishTimelineDetail = document.querySelector("#wish-timeline-detail");
+const calcCharCrSelect = document.querySelector("#calc-char-cr");
+const redeemDialog = document.querySelector("#redeem-dialog");
+const redeemDialogClose = document.querySelector("#redeem-dialog-close");
+const redeemRefreshBtn = document.querySelector("#redeem-refresh-btn");
+const redeemStatus = document.querySelector("#redeem-status");
+const redeemAddForm = document.querySelector("#redeem-add-form");
+const redeemCustomCodeInput = document.querySelector("#redeem-custom-code");
+const redeemCustomRewardInput = document.querySelector("#redeem-custom-reward");
+const redeemList = document.querySelector("#redeem-list");
+const redeemFeedback = document.querySelector("#redeem-feedback");
 
 // State
 let characters = [];
@@ -1174,7 +1291,9 @@ function analyzeWishRecords(rawItems) {
         fourCount: 0,
         guaranteed: false,
         fiftyWins: 0,
-        fiftyLosses: 0
+        fiftyLosses: 0,
+        crCount: poolKey === "301" ? 1 : 0,
+        crTracked: false
       });
     }
 
@@ -1188,6 +1307,7 @@ function analyzeWishRecords(rawItems) {
     record.pity5 = st.currentPity5;
     record.pity4 = st.currentPity4;
     record.winStatus = "";
+    record.crTriggered = false;
 
     if (record.rank === 5) {
       totalFive += 1;
@@ -1211,13 +1331,28 @@ function analyzeWishRecords(rawItems) {
           fiftyWins += 1;
           st.guaranteed = false;
         }
+
+        if (String(record.time || "") >= CAPTURING_RADIANCE_START) {
+          st.crTracked = true;
+          if (record.winStatus === "lose") {
+            st.crCount = Math.min(3, st.crCount + 1);
+          } else if (record.winStatus === "win") {
+            if (st.crCount >= 3) {
+              record.crTriggered = true;
+              st.crCount = 1;
+            } else {
+              st.crCount = Math.max(0, st.crCount - 1);
+            }
+          }
+        }
       }
 
       st.fiveStars.push({
         name: record.name,
         pity: record.pity5,
         time: record.time,
-        winStatus: record.winStatus
+        winStatus: record.winStatus,
+        crTriggered: record.crTriggered
       });
       st.currentPity5 = 0;
     } else if (record.rank === 4) {
@@ -1258,6 +1393,8 @@ function analyzeWishRecords(rawItems) {
       fiftyWins,
       fiftyLosses,
       charGuaranteed: charPool ? charPool.guaranteed : false,
+      charCrCount: charPool && charPool.crTracked ? charPool.crCount : 0,
+      charCrTracked: Boolean(charPool?.crTracked),
       latestTime: chronological[chronological.length - 1]?.time || "—"
     }
   };
@@ -1324,9 +1461,11 @@ function renderActiveAccountWishes() {
     wishEmptyState.hidden = false;
     wishContent.hidden = true;
     exportUigfBtn.hidden = true;
+    if (openShareCardBtn) openShareCardBtn.hidden = true;
     clearWishesBtn.hidden = true;
     if (footerSep) footerSep.hidden = true;
     if (wishStatusCaption) wishStatusCaption.textContent = "가져온 기원 기록은 브라우저에만 안전하게 보관됩니다";
+    if (calcDialog?.open) syncCalcAutofillBanner();
     return;
   }
 
@@ -1340,8 +1479,10 @@ function renderActiveAccountWishes() {
     wishEmptyState.hidden = false;
     wishContent.hidden = true;
     exportUigfBtn.hidden = true;
+    if (openShareCardBtn) openShareCardBtn.hidden = true;
     clearWishesBtn.hidden = true;
     if (footerSep) footerSep.hidden = true;
+    if (calcDialog?.open) syncCalcAutofillBanner();
     return;
   }
 
@@ -1349,6 +1490,7 @@ function renderActiveAccountWishes() {
   wishEmptyState.hidden = true;
   wishContent.hidden = false;
   exportUigfBtn.hidden = false;
+  if (openShareCardBtn) openShareCardBtn.hidden = false;
   clearWishesBtn.hidden = false;
   if (footerSep) footerSep.hidden = false;
 
@@ -1408,9 +1550,12 @@ function renderActiveAccountWishes() {
 
   renderBannerCards();
   renderPulledShowcase();
+  renderWishTimeline();
   renderPityDistribution();
   wishCurrentPage = 1;
   renderWishHistoryTable();
+  if (calcDialog?.open) syncCalcAutofillBanner();
+  if (shareCardDialog?.open) renderWishShareCardCanvas();
 }
 
 function isCharacterWishRecord(record) {
@@ -1635,6 +1780,21 @@ function renderBannerCards() {
       const totalRow = detailElement("p", "banner-total-row", `총 ${formatNumber(ps.totalPulls)}회 · 5성 ${ps.fiveStars.length}개`);
 
       body.append(pityRow, gaugeTrack, remRow, totalRow);
+      if (poolKey === "301" && ps.crTracked) {
+        const crRow = detailElement("div", "banner-cr-row");
+        const crVal = clampInt(ps.crCount, 0, 3);
+        const badgeText = crVal >= 3
+          ? "✦ 다음 50/50 확정!"
+          : crVal === 2
+            ? "상승 (~75%)"
+            : "기본 50%";
+        const badgeCls = crVal >= 3 ? "banner-cr-badge cr-max" : crVal === 2 ? "banner-cr-badge cr-hot" : "banner-cr-badge";
+        crRow.append(
+          detailElement("span", "", `별빛 포착 ${crVal}/3`),
+          detailElement("span", badgeCls, badgeText)
+        );
+        body.append(crRow);
+      }
       card.append(visual, body);
 
       const toggleFilter = () => {
@@ -1642,6 +1802,7 @@ function renderBannerCards() {
         wishCurrentPage = 1;
         renderBannerCards();
         renderPulledShowcase();
+        renderWishTimeline();
         renderWishHistoryTable();
       };
       card.addEventListener("click", toggleFilter);
@@ -3475,7 +3636,7 @@ function updateAuthUiState() {
 }
 
 function closeAllModalsExcept(except = null) {
-  [importDialog, cloudDialog, mobileDialog, authDialog, settingsDialog, dialog].forEach((dlg) => {
+  [importDialog, cloudDialog, mobileDialog, authDialog, settingsDialog, calcDialog, shareCardDialog, redeemDialog, dialog].forEach((dlg) => {
     if (dlg && dlg !== except && dlg.open) dlg.close();
   });
 }
@@ -3884,6 +4045,1418 @@ function logoutFirebaseUser() {
   setCloudFeedback(authFeedback, "로그아웃되었습니다.", "");
 }
 
+/* ---------------- Wish Calculator (DP Probability) & Share Card ---------------- */
+
+let calcState = {
+  mode: "char",
+  primogems: 1600,
+  fates: 10,
+  starglitter: 0,
+  days: 0,
+  welkin: false,
+  charTarget: 1,
+  charPity: 0,
+  charGuaranteed: false,
+  charCr: -1,
+  weaponTarget: 1,
+  weaponPity: 0,
+  weaponFate: false,
+  weaponPromoGuaranteed: false
+};
+
+let shareCardTheme = "parchment";
+
+function loadCalcState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CALC_STORAGE_KEY) || "null");
+    if (saved && typeof saved === "object") {
+      calcState = {
+        ...calcState,
+        ...saved,
+        mode: ["char", "weapon", "both"].includes(saved.mode) ? saved.mode : "char"
+      };
+    }
+  } catch {
+    // Ignore malformed calculator cache
+  }
+}
+
+function saveCalcState() {
+  try {
+    localStorage.setItem(CALC_STORAGE_KEY, JSON.stringify(calcState));
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
+function clampInt(val, min, max) {
+  const num = Math.floor(Number(val) || 0);
+  return Math.max(min, Math.min(max, num));
+}
+
+function charFiveStarRateAtPull(pullNum) {
+  if (pullNum >= 90) return 1;
+  if (pullNum >= 74) return Math.min(1, 0.006 + 0.06 * (pullNum - 73));
+  return 0.006;
+}
+
+function weaponFiveStarRateAtPull(pullNum) {
+  if (pullNum >= 80) return 1;
+  if (pullNum >= 73) return Math.min(1, 0.707 + 0.035 * (pullNum - 72));
+  if (pullNum >= 63) return 0.007 + 0.07 * (pullNum - 62);
+  return 0.007;
+}
+
+function buildSingleFiveStarPmf(hardPity, rateFn, startPity) {
+  const safeStart = clampInt(startPity, 0, hardPity - 1);
+  const remaining = hardPity - safeStart;
+  const pmf = new Float64Array(remaining + 1);
+  let survival = 1;
+  for (let k = 1; k <= remaining; k++) {
+    const p = k === remaining ? 1 : rateFn(safeStart + k);
+    pmf[k] = survival * p;
+    survival *= (1 - p);
+  }
+  return pmf;
+}
+
+function convolvePmf(distA, distB, maxLen) {
+  const outLen = Math.min(maxLen + 1, distA.length + distB.length - 1);
+  const out = new Float64Array(outLen);
+  for (let i = 0; i < distA.length; i++) {
+    const a = distA[i];
+    if (a === 0) continue;
+    const limitJ = Math.min(distB.length, outLen - i);
+    for (let j = 0; j < limitJ; j++) {
+      out[i + j] += a * distB[j];
+    }
+  }
+  return out;
+}
+
+function computeBannerPullPmf({
+  kind,
+  targetCopies,
+  startPity,
+  guaranteed = false,
+  charCr = -1,
+  fatePoint = false,
+  promoGuaranteed = false
+}) {
+  const copies = Math.max(0, Math.floor(Number(targetCopies) || 0));
+  if (copies === 0) return new Float64Array([1]);
+
+  const isChar = kind === "char";
+  const hardPity = isChar ? 90 : 80;
+  const rateFn = isChar ? charFiveStarRateAtPull : weaponFiveStarRateAtPull;
+  const pmfFirst = buildSingleFiveStarPmf(hardPity, rateFn, startPity);
+  const pmfFresh = buildSingleFiveStarPmf(hardPity, rateFn, 0);
+
+  const crEnabled = isChar && Number(charCr) >= 0;
+  const crInit = crEnabled ? clampInt(charCr, 0, 3) : 0;
+
+  const initialGuar = isChar ? (guaranteed ? 1 : 0) : (fatePoint ? 1 : 0);
+  const maxFiveStars = 2 * copies - initialGuar;
+  const maxPulls = (pmfFirst.length - 1) + Math.max(0, maxFiveStars - 1) * hardPity;
+  const donePmf = new Float64Array(maxPulls + 1);
+
+  const stateKey = (c, f, pg) => `${c}|${f}|${pg}`;
+  let states = new Map();
+  states.set(
+    isChar
+      ? stateKey(0, guaranteed ? 1 : 0, crEnabled ? crInit : 0)
+      : stateKey(0, fatePoint ? 1 : 0, promoGuaranteed ? 1 : 0),
+    new Float64Array([1])
+  );
+
+  const addScaled = (dest, src, weight) => {
+    if (!weight) return;
+    const len = Math.min(dest.length, src.length);
+    for (let i = 0; i < len; i++) {
+      dest[i] += src[i] * weight;
+    }
+  };
+
+  for (let step = 0; step < maxFiveStars && states.size > 0; step++) {
+    const stepPmf = step === 0 ? pmfFirst : pmfFresh;
+    const nextStates = new Map();
+
+    states.forEach((dist, key) => {
+      const [cStr, fStr, pgStr] = key.split("|");
+      const c = Number(cStr);
+      const f = Number(fStr);
+      const pg = Number(pgStr);
+      const conv = convolvePmf(dist, stepPmf, maxPulls);
+
+      let transitions;
+      if (isChar) {
+        if (f === 1) {
+          transitions = [[c + 1, 0, pg, 1]];
+        } else if (crEnabled) {
+          if (pg >= 3) {
+            transitions = [[c + 1, 0, 1, 1]];
+          } else if (pg === 2) {
+            transitions = [[c + 1, 0, 1, 0.75], [c, 1, 3, 0.25]];
+          } else {
+            transitions = [[c + 1, 0, Math.max(0, pg - 1), 0.5], [c, 1, pg + 1, 0.5]];
+          }
+        } else {
+          transitions = [[c + 1, 0, 0, 0.5], [c, 1, 0, 0.5]];
+        }
+      } else {
+        transitions = f === 1
+          ? [[c + 1, 0, 0, 1]]
+          : pg === 1
+            ? [[c + 1, 0, 0, 0.5], [c, 1, 0, 0.5]]
+            : [[c + 1, 0, 0, 0.375], [c, 1, 0, 0.375], [c, 1, 1, 0.25]];
+      }
+
+      transitions.forEach(([nc, nf, npg, prob]) => {
+        if (nc >= copies) {
+          addScaled(donePmf, conv, prob);
+        } else {
+          const nKey = stateKey(nc, nf, npg);
+          let targetArr = nextStates.get(nKey);
+          if (!targetArr) {
+            targetArr = new Float64Array(conv.length);
+            nextStates.set(nKey, targetArr);
+          }
+          addScaled(targetArr, conv, prob);
+        }
+      });
+    });
+
+    states = nextStates;
+  }
+
+  return donePmf;
+}
+
+function computeGoalDistribution(state) {
+  const wantChar = state.mode === "char" || state.mode === "both";
+  const wantWeapon = state.mode === "weapon" || state.mode === "both";
+
+  const charPmf = wantChar
+    ? computeBannerPullPmf({
+        kind: "char",
+        targetCopies: state.charTarget,
+        startPity: state.charPity,
+        guaranteed: state.charGuaranteed,
+        charCr: state.charCr
+      })
+    : new Float64Array([1]);
+
+  const weaponPmf = wantWeapon
+    ? computeBannerPullPmf({
+        kind: "weapon",
+        targetCopies: state.weaponTarget,
+        startPity: state.weaponPity,
+        fatePoint: state.weaponFate,
+        promoGuaranteed: state.weaponPromoGuaranteed
+      })
+    : new Float64Array([1]);
+
+  const pmf = (wantChar && wantWeapon)
+    ? convolvePmf(charPmf, weaponPmf, (charPmf.length - 1) + (weaponPmf.length - 1))
+    : (wantChar ? charPmf : weaponPmf);
+
+  const cdf = new Float64Array(pmf.length);
+  let acc = 0;
+  let expected = 0;
+  let hardCap = 0;
+  for (let i = 0; i < pmf.length; i++) {
+    acc += pmf[i];
+    cdf[i] = Math.min(1, acc);
+    expected += i * pmf[i];
+    if (pmf[i] > 1e-12) hardCap = i;
+  }
+
+  const quantile = (q) => {
+    for (let i = 0; i < cdf.length; i++) {
+      if (cdf[i] >= q) return i;
+    }
+    return hardCap;
+  };
+
+  return {
+    cdf,
+    expectedPulls: Math.round(expected),
+    p80: quantile(0.8),
+    p90: quantile(0.9),
+    hardCap
+  };
+}
+
+function buildCalcCurveSvg(cdf, hardCap, availablePulls) {
+  if (!calcCurveWrap) return;
+  const maxX = Math.max(10, hardCap);
+  const w = 640;
+  const h = 164;
+  const padL = 36;
+  const padR = 16;
+  const padT = 14;
+  const padB = 26;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  const toX = (pulls) => padL + (Math.min(maxX, Math.max(0, pulls)) / maxX) * plotW;
+  const toY = (prob) => padT + (1 - Math.min(1, Math.max(0, prob))) * plotH;
+
+  const sampleStep = Math.max(1, Math.floor(maxX / 80));
+  const points = [];
+  for (let x = 0; x <= maxX; x += sampleStep) {
+    const p = x < cdf.length ? cdf[x] : 1;
+    points.push([toX(x), toY(p)]);
+  }
+  if (maxX % sampleStep !== 0) {
+    const pLast = maxX < cdf.length ? cdf[maxX] : 1;
+    points.push([toX(maxX), toY(pLast)]);
+  }
+
+  const lineD = points.map(([x, y], idx) => `${idx === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const areaD = `${lineD} L${points[points.length - 1][0].toFixed(1)},${(padT + plotH).toFixed(1)} L${points[0][0].toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+
+  const availClamped = Math.min(maxX, availablePulls);
+  const availX = toX(availClamped);
+  const availProb = availablePulls >= cdf.length - 1 ? 1 : cdf[availablePulls];
+  const availY = toY(availProb);
+  const midTick = Math.round(maxX / 2);
+
+  const yGrid = [0.5, 0.8, 1].map((g) => {
+    const y = toY(g).toFixed(1);
+    return `
+      <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#d8ccb3" stroke-dasharray="${g === 1 ? "none" : "4 4"}" stroke-width="1" />
+      <text x="${padL - 6}" y="${Number(y) + 3}" text-anchor="end" font-size="10" fill="#72746f">${Math.round(g * 100)}%</text>
+    `;
+  }).join("");
+
+  calcCurveWrap.innerHTML = `
+    <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="투입 뽑기 횟수에 따른 목표 달성 누적 확률 곡선">
+      <defs>
+        <linearGradient id="calcCurveFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#3e6480" stop-opacity="0.32" />
+          <stop offset="100%" stop-color="#3e6480" stop-opacity="0.03" />
+        </linearGradient>
+      </defs>
+      ${yGrid}
+      <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="#b6a78c" stroke-width="1" />
+      <path d="${areaD}" fill="url(#calcCurveFill)" />
+      <path d="${lineD}" fill="none" stroke="#3e6480" stroke-width="2.5" stroke-linejoin="round" />
+      <line x1="${availX.toFixed(1)}" y1="${padT}" x2="${availX.toFixed(1)}" y2="${padT + plotH}" stroke="#b6893c" stroke-width="2" stroke-dasharray="3 3" />
+      <circle cx="${availX.toFixed(1)}" cy="${availY.toFixed(1)}" r="4.5" fill="#b6893c" stroke="#f8f3e9" stroke-width="1.5" />
+      <text x="${Math.min(w - padR - 4, Math.max(padL + 4, availX)).toFixed(1)}" y="${padT + 10}" text-anchor="${availX > w - 120 ? "end" : "start"}" font-size="10.5" font-weight="700" fill="#8b5f19">보유 ${formatNumber(availablePulls)}회 (${(availProb * 100).toFixed(1)}%)</text>
+      <text x="${padL}" y="${h - 6}" font-size="10" fill="#72746f">0뽑</text>
+      <text x="${toX(midTick).toFixed(1)}" y="${h - 6}" text-anchor="middle" font-size="10" fill="#72746f">${formatNumber(midTick)}뽑</text>
+      <text x="${w - padR}" y="${h - 6}" text-anchor="end" font-size="10" fill="#72746f">${formatNumber(maxX)}뽑</text>
+    </svg>
+  `;
+}
+
+function updateCalcMilestoneCell(pullsEl, diffEl, targetPulls, availablePulls) {
+  if (!pullsEl || !diffEl) return;
+  pullsEl.textContent = `${formatNumber(targetPulls)}회`;
+  const delta = availablePulls - targetPulls;
+  if (delta >= 0) {
+    diffEl.className = "calc-diff surplus";
+    diffEl.textContent = delta === 0 ? "딱 맞음" : `+${formatNumber(delta)}뽑 여유`;
+  } else {
+    const need = Math.abs(delta);
+    diffEl.className = "calc-diff deficit";
+    diffEl.textContent = `${formatNumber(need)}뽑 (${formatNumber(need * 160)}원석) 부족`;
+  }
+}
+
+function syncCalcInputsFromState() {
+  document.querySelectorAll(".calc-mode-pill").forEach((pill) => {
+    pill.setAttribute("aria-pressed", String(pill.dataset.calcMode === calcState.mode));
+  });
+  if (calcCharSection) calcCharSection.hidden = calcState.mode === "weapon";
+  if (calcWeaponSection) calcWeaponSection.hidden = calcState.mode === "char";
+
+  if (calcPrimogemsInput) calcPrimogemsInput.value = String(calcState.primogems);
+  if (calcFatesInput) calcFatesInput.value = String(calcState.fates);
+  if (calcStarglitterInput) calcStarglitterInput.value = String(calcState.starglitter);
+  if (calcDaysInput) calcDaysInput.value = String(calcState.days);
+  if (calcWelkinInput) calcWelkinInput.checked = Boolean(calcState.welkin);
+  if (calcCharTargetSelect) calcCharTargetSelect.value = String(calcState.charTarget);
+  if (calcCharPityInput) calcCharPityInput.value = String(calcState.charPity);
+  if (calcCharGuaranteedInput) calcCharGuaranteedInput.checked = Boolean(calcState.charGuaranteed);
+  if (calcCharCrSelect) calcCharCrSelect.value = String(Number(calcState.charCr) >= 0 ? clampInt(calcState.charCr, 0, 3) : -1);
+  if (calcWeaponTargetSelect) calcWeaponTargetSelect.value = String(calcState.weaponTarget);
+  if (calcWeaponPityInput) calcWeaponPityInput.value = String(calcState.weaponPity);
+  if (calcWeaponFateInput) calcWeaponFateInput.checked = Boolean(calcState.weaponFate);
+  if (calcWeaponPromoGuarInput) calcWeaponPromoGuarInput.checked = Boolean(calcState.weaponPromoGuaranteed);
+}
+
+function readCalcStateFromInputs() {
+  calcState.primogems = clampInt(calcPrimogemsInput?.value, 0, 9999999);
+  calcState.fates = clampInt(calcFatesInput?.value, 0, 99999);
+  calcState.starglitter = clampInt(calcStarglitterInput?.value, 0, 99999);
+  calcState.days = clampInt(calcDaysInput?.value, 0, 365);
+  calcState.welkin = Boolean(calcWelkinInput?.checked);
+  calcState.charTarget = clampInt(calcCharTargetSelect?.value || 1, 1, 7);
+  calcState.charPity = clampInt(calcCharPityInput?.value, 0, 89);
+  calcState.charGuaranteed = Boolean(calcCharGuaranteedInput?.checked);
+  const rawCr = Number(calcCharCrSelect?.value ?? -1);
+  calcState.charCr = rawCr >= 0 ? clampInt(rawCr, 0, 3) : -1;
+  calcState.weaponTarget = clampInt(calcWeaponTargetSelect?.value || 1, 1, 5);
+  calcState.weaponPity = clampInt(calcWeaponPityInput?.value, 0, 79);
+  calcState.weaponFate = Boolean(calcWeaponFateInput?.checked);
+  calcState.weaponPromoGuaranteed = Boolean(calcWeaponPromoGuarInput?.checked);
+}
+
+function renderWishCalculator() {
+  const primoPulls = Math.floor(calcState.primogems / 160);
+  const glitterPulls = Math.floor(calcState.starglitter / 5);
+  const dailyRate = calcState.welkin ? 150 : 60;
+  const incomePrimos = calcState.days * dailyRate;
+  const totalPrimos = calcState.primogems + incomePrimos;
+  const availablePulls = Math.floor(totalPrimos / 160) + calcState.fates + glitterPulls;
+
+  const dist = computeGoalDistribution(calcState);
+  const prob = availablePulls >= dist.cdf.length - 1 ? 1 : dist.cdf[availablePulls];
+  const probPct = (prob * 100).toFixed(1);
+
+  if (calcProbValue) calcProbValue.textContent = `${probPct}%`;
+  if (calcProbBarFill) calcProbBarFill.style.width = `${Math.min(100, Math.max(0, prob * 100)).toFixed(1)}%`;
+
+  if (calcProbBadge) {
+    let label = "재화 부족";
+    let tier = "tier-short";
+    if (prob >= 0.9995) {
+      label = "확실 (100%)";
+      tier = "tier-sure";
+    } else if (prob >= 0.8) {
+      label = "유력 (안정권)";
+      tier = "tier-high";
+    } else if (prob >= 0.5) {
+      label = "반반 도전";
+      tier = "tier-mid";
+    } else if (prob >= 0.15) {
+      label = "운 시험";
+      tier = "tier-low";
+    }
+    calcProbBadge.textContent = label;
+    calcProbBadge.className = `calc-prob-badge ${tier}`;
+  }
+
+  if (calcAvailableSummary) {
+    const parts = [`보유 ${formatNumber(primoPulls + calcState.fates)}뽑`];
+    if (glitterPulls > 0) parts.push(`스타글리터 +${formatNumber(glitterPulls)}`);
+    if (incomePrimos > 0) parts.push(`기간 수급 +${formatNumber(incomePrimos)}원석`);
+    calcAvailableSummary.textContent = `총 ${formatNumber(availablePulls)}회 기원 가능 (${parts.join(" · ")})`;
+  }
+
+  updateCalcMilestoneCell(calcMsAvgPulls, calcMsAvgDiff, dist.expectedPulls, availablePulls);
+  updateCalcMilestoneCell(calcMs80Pulls, calcMs80Diff, dist.p80, availablePulls);
+  updateCalcMilestoneCell(calcMs90Pulls, calcMs90Diff, dist.p90, availablePulls);
+  updateCalcMilestoneCell(calcMs100Pulls, calcMs100Diff, dist.hardCap, availablePulls);
+
+  buildCalcCurveSvg(dist.cdf, dist.hardCap, availablePulls);
+}
+
+function syncCalcAutofillBanner() {
+  if (!calcAutofillNote || !calcAutofillBtn) return;
+  if (!currentAnalysis) {
+    calcAutofillNote.textContent = "보유 원석과 천장 스택을 입력하면 목표 달성 확률을 정확히 계산합니다.";
+    calcAutofillBtn.hidden = true;
+    return;
+  }
+  const charSt = currentAnalysis.poolStateMap.get("301");
+  const weapSt = currentAnalysis.poolStateMap.get("302");
+  const charPity = charSt?.currentPity5 || 0;
+  const weapPity = weapSt?.currentPity5 || 0;
+  const charLabel = charSt?.guaranteed ? "확정" : "50/50";
+  const crSuffix = charSt?.crTracked ? ` · 별빛포착 ${charSt.crCount}/3` : "";
+  calcAutofillNote.textContent = `현재 기록 스택 · 캐릭터 ${charPity}/90 (${charLabel}${crSuffix}) · 무기 ${weapPity}/80`;
+  calcAutofillBtn.hidden = false;
+}
+
+function autofillCalcFromActiveAccount() {
+  if (!currentAnalysis) return;
+  const charSt = currentAnalysis.poolStateMap.get("301");
+  const weapSt = currentAnalysis.poolStateMap.get("302");
+  calcState.charPity = clampInt(charSt?.currentPity5 || 0, 0, 89);
+  calcState.charGuaranteed = Boolean(charSt?.guaranteed);
+  calcState.charCr = charSt?.crTracked ? clampInt(charSt.crCount, 0, 3) : -1;
+  calcState.weaponPity = clampInt(weapSt?.currentPity5 || 0, 0, 79);
+  saveCalcState();
+  syncCalcInputsFromState();
+  renderWishCalculator();
+}
+
+function openCalcDialog({ updateHash = true } = {}) {
+  closeAllModalsExcept(calcDialog);
+  loadCalcState();
+  syncCalcInputsFromState();
+  syncCalcAutofillBanner();
+  renderWishCalculator();
+  if (calcDialog && !calcDialog.open) {
+    calcDialog.showModal();
+  }
+  if (updateHash && window.location.hash !== "#calc") {
+    history.replaceState(null, "", "#calc");
+  }
+}
+
+function closeCalcDialog() {
+  if (calcDialog && calcDialog.open) {
+    calcDialog.close();
+  }
+  if (window.location.hash === "#calc") {
+    history.replaceState(null, "", "#wishes");
+  }
+}
+
+/* ---------------- Wish Summary Card PNG Exporter ---------------- */
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+
+function evaluateLuckGrade(analysis) {
+  const g = analysis?.global;
+  if (!g || g.totalFive === 0) {
+    return { grade: "—", title: "별빛 대기 중", detail: "5성 획득 기록 없음" };
+  }
+  const avg = Number(g.avgFivePity);
+  const hasWin = g.winRate !== "—";
+  const win = hasWin ? Number(g.winRate) : 50;
+  let score = (62.5 - avg) * 2.2 + (win - 50) * 0.45;
+  const diff = (avg - 62.5).toFixed(1);
+  const diffLabel = Number(diff) <= 0 ? `이론 평균(62.5) 대비 ${diff}회` : `이론 평균 대비 +${diff}회`;
+
+  if (score >= 30) return { grade: "S+", title: "티바트의 축복", detail: `5성 평균 ${g.avgFivePity}회 · ${diffLabel}` };
+  if (score >= 16) return { grade: "S", title: "빛나는 별빛", detail: `5성 평균 ${g.avgFivePity}회 · ${diffLabel}` };
+  if (score >= 4) return { grade: "A", title: "순풍의 여정", detail: `5성 평균 ${g.avgFivePity}회 · ${diffLabel}` };
+  if (score >= -10) return { grade: "B", title: "평균적인 운세", detail: `5성 평균 ${g.avgFivePity}회 · ${diffLabel}` };
+  if (score >= -24) return { grade: "C", title: "끈기의 여행자", detail: `5성 평균 ${g.avgFivePity}회 · ${diffLabel}` };
+  return { grade: "D", title: "천장 수호자", detail: `5성 평균 ${g.avgFivePity}회 · ${diffLabel}` };
+}
+
+function getShareCardPalette(theme) {
+  if (theme === "starlight") {
+    return {
+      bgTop: "#13233a",
+      bgBottom: "#233c58",
+      outerBorder: "#c49f5e",
+      innerBorder: "rgba(218, 189, 130, 0.32)",
+      cardBg: "rgba(20, 35, 58, 0.78)",
+      cardBorder: "rgba(182, 152, 99, 0.42)",
+      inkMain: "#f5efe1",
+      inkSub: "#b8c3d4",
+      gold: "#e5bf75",
+      navyPill: "#2b4668",
+      trackBg: "rgba(255, 255, 255, 0.14)",
+      barFill: "#5f93ba",
+      barPeak: "#e5bf75",
+      gradeBg: "#2b4363",
+      winBg: "rgba(63, 148, 95, 0.25)",
+      winInk: "#8ee6ad",
+      loseBg: "rgba(214, 92, 74, 0.26)",
+      loseInk: "#ffb2a6",
+      guarBg: "rgba(229, 191, 117, 0.24)",
+      guarInk: "#f4d799"
+    };
+  }
+  return {
+    bgTop: "#f5f0e5",
+    bgBottom: "#e5dccb",
+    outerBorder: "#8c744c",
+    innerBorder: "rgba(140, 116, 76, 0.32)",
+    cardBg: "#f9f6ee",
+    cardBorder: "#cfc2a5",
+    inkMain: "#2f3b4f",
+    inkSub: "#696d6b",
+    gold: "#a57631",
+    navyPill: "#465269",
+    trackBg: "#dfd6c2",
+    barFill: "#3e6480",
+    barPeak: "#a57631",
+    gradeBg: "#394860",
+    winBg: "#dcefe1",
+    winInk: "#216236",
+    loseBg: "#f6dfdc",
+    loseInk: "#933128",
+    guarBg: "#f3e6c7",
+    guarInk: "#7d5313"
+  };
+}
+
+function truncateCanvasText(ctx, text, maxWidth) {
+  const str = String(text || "");
+  if (ctx.measureText(str).width <= maxWidth) return str;
+  let out = str;
+  while (out.length > 1 && ctx.measureText(`${out}…`).width > maxWidth) {
+    out = out.slice(0, -1);
+  }
+  return `${out}…`;
+}
+
+async function renderWishShareCardCanvas() {
+  if (!shareCardCanvas || !currentAnalysis) return;
+  try {
+    if (document.fonts?.ready) {
+      await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 400))]);
+    }
+  } catch {
+    // Proceed cleanly if fonts.ready rejects
+  }
+
+  const ctx = shareCardCanvas.getContext("2d");
+  if (!ctx) return;
+
+  const W = 1200;
+  const H = 760;
+  const p = getShareCardPalette(shareCardTheme);
+  const g = currentAnalysis.global;
+  const account = wishStore.accounts?.[wishStore.activeUid];
+  const luck = evaluateLuckGrade(currentAnalysis);
+
+  const showUid = Boolean(shareCardShowUidInput?.checked ?? true);
+  const showDist = Boolean(shareCardShowDistInput?.checked ?? true);
+  const showRecent = Boolean(shareCardShowRecentInput?.checked ?? true);
+  const customNick = (shareCardNicknameInput?.value || "").trim();
+
+  // Background gradient
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, p.bgTop);
+  grad.addColorStop(1, p.bgBottom);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle decorative glow
+  const glow = ctx.createRadialGradient(W * 0.86, 95, 20, W * 0.86, 95, 340);
+  glow.addColorStop(0, shareCardTheme === "starlight" ? "rgba(229, 191, 117, 0.16)" : "rgba(165, 118, 49, 0.12)");
+  glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  // Double border
+  ctx.strokeStyle = p.outerBorder;
+  ctx.lineWidth = 2.5;
+  drawRoundedRect(ctx, 22, 22, W - 44, H - 44, 18);
+  ctx.stroke();
+
+  ctx.strokeStyle = p.innerBorder;
+  ctx.lineWidth = 1;
+  drawRoundedRect(ctx, 32, 32, W - 64, H - 64, 14);
+  ctx.stroke();
+
+  // Header
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = p.gold;
+  ctx.font = '700 28px "Noto Serif KR", Georgia, serif';
+  ctx.fillText("✦", 56, 78);
+
+  ctx.fillStyle = p.inkMain;
+  ctx.font = '700 28px "Noto Serif KR", "Noto Sans KR", sans-serif';
+  ctx.fillText("티바트 스테이션", 92, 76);
+
+  const dateStamp = new Date().toLocaleDateString("ko-KR");
+  const uidText = account?.uid && account.uid !== "default" ? `UID ${account.uid} (${serverLabelFromUid(account.uid)})` : "기본 계정";
+  let travelerLine = "";
+  if (customNick && showUid) travelerLine = `${customNick}  ·  ${uidText}`;
+  else if (customNick) travelerLine = customNick;
+  else if (showUid) travelerLine = uidText;
+  else travelerLine = "비공개 여행자";
+
+  ctx.fillStyle = p.inkSub;
+  ctx.font = '600 15px "Noto Sans KR", sans-serif';
+  ctx.fillText(`원신 기원 통계 카드  ·  ${travelerLine}  ·  ${dateStamp}`, 56, 112);
+
+  // Luck Grade Badge (Top Right)
+  drawRoundedRect(ctx, 845, 52, 298, 78, 12);
+  ctx.fillStyle = p.cardBg;
+  ctx.fill();
+  ctx.strokeStyle = p.cardBorder;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  drawRoundedRect(ctx, 859, 64, 54, 54, 10);
+  ctx.fillStyle = p.gradeBg;
+  ctx.fill();
+  ctx.fillStyle = "#f5d38c";
+  ctx.font = '700 26px "Noto Serif KR", sans-serif';
+  ctx.textAlign = "center";
+  ctx.fillText(luck.grade, 886, 92);
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = p.inkMain;
+  ctx.font = '700 17px "Noto Sans KR", sans-serif';
+  ctx.fillText(luck.title, 926, 80);
+  ctx.fillStyle = p.inkSub;
+  ctx.font = '500 12.5px "Noto Sans KR", sans-serif';
+  ctx.fillText(truncateCanvasText(ctx, luck.detail, 206), 926, 104);
+
+  // 4 KPI Cards (y: 148..252)
+  const kpis = [
+    { label: "총 기원 횟수", value: `${formatNumber(g.totalPulls)}회`, sub: `원석 ${formatNumber(g.totalPrimogems)}개` },
+    { label: "5성 획득", value: `${formatNumber(g.totalFive)}개`, sub: `확률 ${g.fiveRate}% · 평균 ${g.avgFivePity}회` },
+    { label: "4성 획득", value: `${formatNumber(g.totalFour)}개`, sub: `확률 ${g.fourRate}% · 평균 ${g.avgFourPity}회` },
+    {
+      label: "캐릭터 50/50 승률",
+      value: g.winRate === "—" ? "—" : `${g.winRate}%`,
+      sub: (g.fiftyWins + g.fiftyLosses) > 0
+        ? `${g.fiftyWins + g.fiftyLosses}번 중 ${g.fiftyWins}번 승리`
+        : "캐릭터 픽업 기록 없음"
+    }
+  ];
+
+  const kpiW = 260;
+  const kpiGap = 16;
+  kpis.forEach((k, idx) => {
+    const x = 56 + idx * (kpiW + kpiGap);
+    const y = 148;
+    drawRoundedRect(ctx, x, y, kpiW, 104, 12);
+    ctx.fillStyle = p.cardBg;
+    ctx.fill();
+    ctx.strokeStyle = p.cardBorder;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.fillStyle = p.inkSub;
+    ctx.font = '600 13px "Noto Sans KR", sans-serif';
+    ctx.fillText(k.label, x + 18, y + 26);
+
+    ctx.fillStyle = idx === 1 ? p.gold : p.inkMain;
+    ctx.font = '700 31px "Noto Serif KR", "Noto Sans KR", sans-serif';
+    ctx.fillText(k.value, x + 18, y + 58);
+
+    ctx.fillStyle = p.inkSub;
+    ctx.font = '500 12.5px "Noto Sans KR", sans-serif';
+    ctx.fillText(truncateCanvasText(ctx, k.sub, kpiW - 36), x + 18, y + 86);
+  });
+
+  // 4 Banner Pity Cards (y: 270..366)
+  const bannerKeys = ["301", "302", "200", "500"];
+  const bannerColors = {
+    "301": "#3e6480",
+    "302": "#795b4c",
+    "200": "#615875",
+    "500": "#4e6e68"
+  };
+
+  bannerKeys.forEach((key, idx) => {
+    const x = 56 + idx * (kpiW + kpiGap);
+    const y = 270;
+    const meta = getPoolMeta(key);
+    const ps = currentAnalysis.poolStateMap.get(key) || {
+      currentPity5: 0,
+      totalPulls: 0,
+      fiveStars: [],
+      guaranteed: false
+    };
+
+    drawRoundedRect(ctx, x, y, kpiW, 92, 12);
+    ctx.fillStyle = p.cardBg;
+    ctx.fill();
+    ctx.strokeStyle = p.cardBorder;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.fillStyle = p.inkMain;
+    ctx.font = '700 14px "Noto Sans KR", sans-serif';
+    ctx.fillText(meta.shortLabel || meta.label, x + 16, y + 24);
+
+    if (key === "301" && ps.guaranteed) {
+      ctx.fillStyle = p.gold;
+      ctx.font = '700 12px "Noto Sans KR", sans-serif';
+      ctx.textAlign = "right";
+      ctx.fillText("확정", x + kpiW - 16, y + 24);
+      ctx.textAlign = "left";
+    }
+
+    ctx.fillStyle = p.inkMain;
+    ctx.font = '700 22px "Noto Sans KR", sans-serif';
+    ctx.fillText(`${ps.currentPity5} / ${meta.hardPity}`, x + 16, y + 52);
+
+    ctx.fillStyle = p.inkSub;
+    ctx.font = '500 12px "Noto Sans KR", sans-serif';
+    ctx.textAlign = "right";
+    ctx.fillText(`총 ${formatNumber(ps.totalPulls)}회 · 5★ ${ps.fiveStars.length}`, x + kpiW - 16, y + 52);
+    ctx.textAlign = "left";
+
+    // Progress bar
+    const barX = x + 16;
+    const barY = y + 72;
+    const barW = kpiW - 32;
+    drawRoundedRect(ctx, barX, barY, barW, 8, 4);
+    ctx.fillStyle = p.trackBg;
+    ctx.fill();
+
+    const fillW = Math.max(ps.currentPity5 > 0 ? 8 : 0, Math.min(1, ps.currentPity5 / meta.hardPity) * barW);
+    if (fillW > 0) {
+      drawRoundedRect(ctx, barX, barY, fillW, 8, 4);
+      ctx.fillStyle = bannerColors[key] || p.barFill;
+      ctx.fill();
+    }
+  });
+
+  // Bottom panels (y: 382..700)
+  const bottomTop = 382;
+  const bottomH = 314;
+
+  const drawRecentSection = (x, w) => {
+    drawRoundedRect(ctx, x, bottomTop, w, bottomH, 14);
+    ctx.fillStyle = p.cardBg;
+    ctx.fill();
+    ctx.strokeStyle = p.cardBorder;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.fillStyle = p.inkMain;
+    ctx.font = '700 16px "Noto Sans KR", sans-serif';
+    ctx.fillText("✦ 최근 획득 5성", x + 20, bottomTop + 28);
+
+    const recentFives = currentAnalysis.records.filter((r) => r.rank === 5).slice(0, 6);
+    if (recentFives.length === 0) {
+      ctx.fillStyle = p.inkSub;
+      ctx.font = '500 14px "Noto Sans KR", sans-serif';
+      ctx.fillText("아직 5성 획득 기록이 없습니다.", x + 20, bottomTop + 74);
+      return;
+    }
+
+    const cols = w > 700 ? 2 : 2;
+    const cellGap = 12;
+    const cellW = (w - 40 - cellGap * (cols - 1)) / cols;
+    const cellH = 72;
+
+    recentFives.forEach((rec, idx) => {
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const cx = x + 20 + col * (cellW + cellGap);
+      const cy = bottomTop + 52 + row * (cellH + 10);
+      const meta = getPoolMeta(rec.poolKey);
+
+      drawRoundedRect(ctx, cx, cy, cellW, cellH, 10);
+      ctx.fillStyle = shareCardTheme === "starlight" ? "rgba(38, 59, 90, 0.72)" : "#efe8d8";
+      ctx.fill();
+      ctx.strokeStyle = p.cardBorder;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = p.inkMain;
+      ctx.font = '700 15px "Noto Sans KR", sans-serif';
+      ctx.fillText(truncateCanvasText(ctx, rec.name, cellW - 92), cx + 14, cy + 25);
+
+      ctx.fillStyle = p.inkSub;
+      ctx.font = '500 12px "Noto Sans KR", sans-serif';
+      ctx.fillText(`${meta.shortLabel || meta.label} · ${formatWishDateShort(rec.time)}`, cx + 14, cy + 50);
+
+      // Pity badge
+      const pityColor = rec.pity5 <= 40 ? p.winInk : rec.pity5 >= 74 ? p.loseInk : p.gold;
+      ctx.fillStyle = pityColor;
+      ctx.font = '700 16px "Noto Sans KR", sans-serif';
+      ctx.textAlign = "right";
+      ctx.fillText(`${rec.pity5}뽑`, cx + cellW - 14, cy + 25);
+
+      if (rec.winStatus) {
+        const tagText = rec.winStatus === "win" ? "승리" : rec.winStatus === "lose" ? "픽뚫" : "확정";
+        const tagBg = rec.winStatus === "win" ? p.winBg : rec.winStatus === "lose" ? p.loseBg : p.guarBg;
+        const tagInk = rec.winStatus === "win" ? p.winInk : rec.winStatus === "lose" ? p.loseInk : p.guarInk;
+        drawRoundedRect(ctx, cx + cellW - 56, cy + 39, 42, 20, 6);
+        ctx.fillStyle = tagBg;
+        ctx.fill();
+        ctx.fillStyle = tagInk;
+        ctx.font = '700 11px "Noto Sans KR", sans-serif';
+        ctx.textAlign = "center";
+        ctx.fillText(tagText, cx + cellW - 35, cy + 50);
+      }
+      ctx.textAlign = "left";
+    });
+  };
+
+  const drawDistSection = (x, w) => {
+    drawRoundedRect(ctx, x, bottomTop, w, bottomH, 14);
+    ctx.fillStyle = p.cardBg;
+    ctx.fill();
+    ctx.strokeStyle = p.cardBorder;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.fillStyle = p.inkMain;
+    ctx.font = '700 16px "Noto Sans KR", sans-serif';
+    ctx.fillText("✦ 5성 천장 구간 분포", x + 20, bottomTop + 28);
+
+    ctx.fillStyle = p.gold;
+    ctx.font = '700 14px "Noto Sans KR", sans-serif';
+    ctx.textAlign = "right";
+    ctx.fillText(`평균 ${g.avgFivePity === "—" ? "0.0" : g.avgFivePity}회`, x + w - 20, bottomTop + 28);
+    ctx.textAlign = "left";
+
+    const buckets = currentAnalysis.buckets;
+    const maxCount = Math.max(1, ...buckets.map((b) => b.count));
+    const chartLeft = x + 24;
+    const chartBottom = bottomTop + bottomH - 42;
+    const chartMaxH = 175;
+    const slotW = (w - 48) / buckets.length;
+    const barW = Math.min(34, slotW * 0.56);
+
+    buckets.forEach((b, idx) => {
+      const bx = chartLeft + idx * slotW + (slotW - barW) / 2;
+      const barH = b.count === 0 ? 4 : Math.max(14, Math.round((b.count / maxCount) * chartMaxH));
+      const by = chartBottom - barH;
+      const isPeak = b.count > 0 && b.count === maxCount;
+
+      drawRoundedRect(ctx, bx, by, barW, barH, 4);
+      ctx.fillStyle = isPeak ? p.barPeak : p.barFill;
+      ctx.fill();
+
+      if (b.count > 0) {
+        ctx.fillStyle = p.inkMain;
+        ctx.font = '700 12px "Noto Sans KR", sans-serif';
+        ctx.textAlign = "center";
+        ctx.fillText(String(b.count), bx + barW / 2, by - 12);
+      }
+
+      ctx.fillStyle = p.inkSub;
+      ctx.font = '600 12px "Noto Sans KR", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillText(b.label, bx + barW / 2, chartBottom + 20);
+      ctx.textAlign = "left";
+    });
+  };
+
+  if (showRecent && showDist) {
+    drawRecentSection(56, 650);
+    drawDistSection(724, 420);
+  } else if (showRecent) {
+    drawRecentSection(56, 1088);
+  } else if (showDist) {
+    drawDistSection(56, 1088);
+  } else {
+    drawRoundedRect(ctx, 56, bottomTop, 1088, bottomH, 14);
+    ctx.fillStyle = p.cardBg;
+    ctx.fill();
+    ctx.strokeStyle = p.cardBorder;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = p.inkSub;
+    ctx.font = '600 16px "Noto Sans KR", sans-serif';
+    ctx.textAlign = "center";
+    ctx.fillText("표시 옵션을 켜면 최근 획득 5성 및 천장 분포 그래프가 카드에 포함됩니다.", W / 2, bottomTop + bottomH / 2);
+    ctx.textAlign = "left";
+  }
+
+  // Footer
+  ctx.fillStyle = p.inkSub;
+  ctx.font = '600 12.5px "Noto Sans KR", sans-serif';
+  ctx.fillText("TEYVAT STATION  ·  https://jsnwiw.github.io/genshin_tracker/", 56, 720);
+  ctx.textAlign = "right";
+  ctx.fillText(`총 ${formatNumber(g.totalPulls)}회 기원 · 원석 ${formatNumber(g.totalPrimogems)}개 소모`, W - 56, 720);
+  ctx.textAlign = "left";
+}
+
+function getShareCardPngBlob() {
+  return new Promise((resolve, reject) => {
+    if (!shareCardCanvas) {
+      reject(new Error("카드 캔버스를 찾지 못했습니다."));
+      return;
+    }
+    shareCardCanvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error("PNG 이미지를 생성하지 못했습니다."));
+    }, "image/png");
+  });
+}
+
+async function downloadWishShareCard() {
+  try {
+    await renderWishShareCardCanvas();
+    const blob = await getShareCardPngBlob();
+    const uid = wishStore.activeUid || "teyvat";
+    const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+    const fileName = `teyvat-wish-card-${uid}-${stamp}.png`;
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+    setCloudFeedback(shareCardFeedback, `${fileName} PNG 이미지를 저장했습니다!`, "success");
+  } catch (err) {
+    setCloudFeedback(shareCardFeedback, err instanceof Error ? err.message : "이미지 저장에 실패했습니다.", "error");
+  }
+}
+
+async function copyWishShareCard() {
+  try {
+    await renderWishShareCardCanvas();
+    const blob = await getShareCardPngBlob();
+    if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
+      throw new Error("이 브라우저에서는 클립보드 이미지 복사가 지원되지 않습니다. 'PNG 이미지 저장'을 이용해 주세요.");
+    }
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    setCloudFeedback(shareCardFeedback, "기원 통계 카드 이미지를 복사했습니다! 디스코드나 카카오톡에 바로 붙여넣으세요.", "success");
+  } catch (err) {
+    setCloudFeedback(shareCardFeedback, err instanceof Error ? err.message : "이미지 복사에 실패했습니다.", "error");
+  }
+}
+
+async function nativeShareWishShareCard() {
+  try {
+    await renderWishShareCardCanvas();
+    const blob = await getShareCardPngBlob();
+    const uid = wishStore.activeUid || "teyvat";
+    const file = new File([blob], `teyvat-wish-card-${uid}.png`, { type: "image/png" });
+    if (typeof navigator.share !== "function" || !navigator.canShare?.({ files: [file] })) {
+      throw new Error("현재 브라우저에서 파일 공유가 지원되지 않습니다.");
+    }
+    await navigator.share({
+      title: "티바트 스테이션 기원 통계 카드",
+      files: [file]
+    });
+    setCloudFeedback(shareCardFeedback, "기원 통계 카드를 공유했습니다!", "success");
+  } catch (err) {
+    if (err?.name === "AbortError") return;
+    setCloudFeedback(shareCardFeedback, err instanceof Error ? err.message : "이미지 공유에 실패했습니다.", "error");
+  }
+}
+
+function openShareCardDialog({ updateHash = true } = {}) {
+  if (!currentAnalysis) {
+    setWishFeedback("먼저 기원 기록을 불러와 주세요.", "error");
+    return;
+  }
+  closeAllModalsExcept(shareCardDialog);
+  if (shareCardNativeShareBtn) {
+    const canNativeFileShare = typeof navigator.share === "function" && typeof navigator.canShare === "function" && typeof File !== "undefined";
+    shareCardNativeShareBtn.hidden = !canNativeFileShare;
+  }
+  setCloudFeedback(shareCardFeedback, "", "");
+  renderWishShareCardCanvas();
+  if (shareCardDialog && !shareCardDialog.open) {
+    shareCardDialog.showModal();
+  }
+  if (updateHash && window.location.hash !== "#share-card") {
+    history.replaceState(null, "", "#share-card");
+  }
+}
+
+function closeShareCardDialog() {
+  if (shareCardDialog && shareCardDialog.open) {
+    shareCardDialog.close();
+  }
+  if (window.location.hash === "#share-card") {
+    history.replaceState(null, "", "#wishes");
+  }
+}
+
+/* ---------------- Feature 3: Monthly / Version Spend Timeline ---------------- */
+
+let timelineViewMode = "month";
+let selectedTimelineKey = "";
+
+function resolveGenshinVersion(timeStr) {
+  const datePart = String(timeStr || "").split(" ")[0].trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(datePart)) return "기타";
+
+  const v6Start = new Date("2025-09-10T00:00:00Z").getTime();
+  const targetMs = new Date(`${datePart}T00:00:00Z`).getTime();
+  if (!Number.isNaN(targetMs) && targetMs >= v6Start) {
+    const idx = Math.floor((targetMs - v6Start) / (42 * 86400 * 1000));
+    const major = 6 + Math.floor(idx / 9);
+    const minor = idx % 9;
+    return `v${major}.${minor}`;
+  }
+
+  let matched = GENSHIN_VERSION_DATES[0].version;
+  for (let i = 0; i < GENSHIN_VERSION_DATES.length; i++) {
+    if (datePart >= GENSHIN_VERSION_DATES[i].start) {
+      matched = GENSHIN_VERSION_DATES[i].version;
+    } else {
+      break;
+    }
+  }
+  return `v${matched}`;
+}
+
+function renderWishTimeline() {
+  if (!currentAnalysis || !wishTimelineChart || !wishTimelineSummary || !wishTimelineCount) return;
+
+  const activePool = wishPoolFilter?.value || "";
+  const poolRecords = (activePool
+    ? currentAnalysis.records.filter((r) => r.poolKey === activePool)
+    : currentAnalysis.records).slice().reverse();
+
+  const bucketsMap = new Map();
+  poolRecords.forEach((rec) => {
+    const datePart = String(rec.time || "").split(" ")[0];
+    const key = timelineViewMode === "version"
+      ? resolveGenshinVersion(rec.time)
+      : (/^\d{4}-\d{2}/.test(datePart) ? datePart.slice(0, 7) : "기타");
+    const label = timelineViewMode === "version" ? key : key.replace("-", ".");
+    let entry = bucketsMap.get(key);
+    if (!entry) {
+      entry = { key, label, total: 0, primogems: 0, fives: [] };
+      bucketsMap.set(key, entry);
+    }
+    entry.total += 1;
+    entry.primogems += getPoolMeta(rec.poolKey).costPerPull || 160;
+    if (rec.rank === 5) {
+      entry.fives.push(rec);
+    }
+  });
+
+  const list = [...bucketsMap.values()];
+  wishTimelineCount.textContent = formatNumber(list.length);
+
+  if (list.length === 0) {
+    wishTimelineSummary.replaceChildren(detailElement("span", "", "표시할 기간별 기원 데이터가 없습니다."));
+    wishTimelineChart.replaceChildren();
+    if (wishTimelineDetail) wishTimelineDetail.hidden = true;
+    return;
+  }
+
+  let peak = list[0];
+  let totalPullsAll = 0;
+  list.forEach((b) => {
+    totalPullsAll += b.total;
+    if (b.total > peak.total) peak = b;
+  });
+  const avgPulls = Math.round(totalPullsAll / list.length);
+
+  wishTimelineSummary.replaceChildren(
+    (() => {
+      const s = document.createElement("span");
+      s.innerHTML = `집계 구간 <strong>${formatNumber(list.length)}개</strong>`;
+      return s;
+    })(),
+    (() => {
+      const s = document.createElement("span");
+      s.innerHTML = `최다 소비 <strong>${peak.label}</strong> (${formatNumber(peak.total)}회 · 원석 ${formatNumber(peak.primogems)}개)`;
+      return s;
+    })(),
+    (() => {
+      const s = document.createElement("span");
+      s.innerHTML = `구간 평균 <strong>${formatNumber(avgPulls)}회</strong>`;
+      return s;
+    })()
+  );
+
+  if (!selectedTimelineKey || !bucketsMap.has(selectedTimelineKey)) {
+    selectedTimelineKey = list[list.length - 1].key;
+  }
+
+  const maxPulls = Math.max(1, peak.total);
+  wishTimelineChart.replaceChildren(
+    ...list.map((b) => {
+      const btn = detailElement("button", `timeline-col${b.key === selectedTimelineKey ? " is-selected" : ""}`);
+      btn.type = "button";
+      btn.title = `${b.label}: ${formatNumber(b.total)}회 (5성 ${b.fives.length}개)`;
+
+      const fiveBadge = detailElement("span", "timeline-five-badge", b.fives.length > 0 ? `★${b.fives.length}` : "");
+      const track = detailElement("div", "timeline-bar-track");
+      const bar = detailElement("div", `timeline-bar${b.fives.length > 0 ? " has-five" : ""}`);
+      bar.style.height = `${Math.max(8, Math.round((b.total / maxPulls) * 104))}px`;
+      track.append(bar);
+
+      btn.append(
+        fiveBadge,
+        track,
+        detailElement("span", "timeline-bar-val", formatNumber(b.total)),
+        detailElement("span", "timeline-label", b.label)
+      );
+      btn.addEventListener("click", () => {
+        selectedTimelineKey = b.key;
+        renderWishTimeline();
+      });
+      return btn;
+    })
+  );
+
+  const selected = bucketsMap.get(selectedTimelineKey);
+  if (wishTimelineDetail && selected) {
+    wishTimelineDetail.hidden = false;
+    const head = detailElement("div", "timeline-detail-head");
+    head.append(
+      detailElement("strong", "", `${selected.label} 소비 내역 · ${formatNumber(selected.total)}회 (원석 ${formatNumber(selected.primogems)}개)`),
+      detailElement("span", "", `5성 획득 ${selected.fives.length}개`)
+    );
+
+    const chips = detailElement("div", "timeline-detail-chips");
+    if (selected.fives.length === 0) {
+      chips.append(detailElement("span", "timeline-five-chip", "이 구간에 획득한 5성 없음"));
+    } else {
+      selected.fives.forEach((r) => {
+        const chip = detailElement("span", `timeline-five-chip${r.crTriggered ? " cr-triggered" : ""}`);
+        const statusText = r.crTriggered
+          ? " · 별빛 포착"
+          : r.winStatus === "win"
+            ? " · 승리"
+            : r.winStatus === "lose"
+              ? " · 픽뚫"
+              : r.winStatus === "guaranteed"
+                ? " · 확정"
+                : "";
+        chip.textContent = `★ ${r.name} (${r.pity5}뽑${statusText})`;
+        chips.append(chip);
+      });
+    }
+    wishTimelineDetail.replaceChildren(head, chips);
+  }
+}
+
+/* ---------------- Feature 8: Dark Mode (Starlight Theme) ---------------- */
+
+let themePreference = "light";
+
+function getResolvedTheme(pref) {
+  if (pref === "dark" || pref === "light") return pref;
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function applyThemePreference(pref, { persist = false } = {}) {
+  themePreference = ["light", "dark", "system"].includes(pref) ? pref : "light";
+  if (persist) {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, themePreference);
+    } catch {
+      // Ignore storage quota restrictions
+    }
+  }
+  const resolved = getResolvedTheme(themePreference);
+  document.documentElement.dataset.theme = resolved;
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute("content", resolved === "dark" ? "#0b1422" : "#182d49");
+
+  if (themeToggleIcon) themeToggleIcon.textContent = resolved === "dark" ? "☀" : "🌙";
+  if (themeToggleBtn) {
+    themeToggleBtn.setAttribute("aria-pressed", String(resolved === "dark"));
+    themeToggleBtn.title = resolved === "dark" ? "라이트 모드(양피지)로 전환" : "다크 모드(별밤 티바트)로 전환";
+  }
+  document.querySelectorAll(".settings-theme-pill").forEach((pill) => {
+    pill.setAttribute("aria-pressed", String(pill.dataset.themePref === themePreference));
+  });
+}
+
+function initThemeSupport() {
+  let saved = "light";
+  try {
+    const raw = localStorage.getItem(THEME_STORAGE_KEY);
+    if (["light", "dark", "system"].includes(raw)) saved = raw;
+  } catch {
+    // Ignore storage read failure
+  }
+  applyThemePreference(saved, { persist: false });
+  window.matchMedia?.("(prefers-color-scheme: dark)")?.addEventListener?.("change", () => {
+    if (themePreference === "system") applyThemePreference("system", { persist: false });
+  });
+}
+
+/* ---------------- Feature 10: Redeem Codes Modal ---------------- */
+
+const PERMANENT_REDEEM_CODES = [
+  { code: "GENSHINGIFT", rewards: ["원석 ×50", "영웅의 경험 ×3"], permanent: true, source: "상시" }
+];
+
+let redeemState = {
+  usedCodes: [],
+  customCodes: [],
+  cachedLive: [],
+  fetchedAt: ""
+};
+
+function loadRedeemState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(REDEEM_STORAGE_KEY) || "null");
+    if (raw && typeof raw === "object") {
+      redeemState = {
+        usedCodes: Array.isArray(raw.usedCodes) ? raw.usedCodes : [],
+        customCodes: Array.isArray(raw.customCodes) ? raw.customCodes : [],
+        cachedLive: Array.isArray(raw.cachedLive) ? raw.cachedLive : [],
+        fetchedAt: String(raw.fetchedAt || "")
+      };
+    }
+  } catch {
+    // Ignore malformed redeem store
+  }
+}
+
+function saveRedeemState() {
+  try {
+    localStorage.setItem(REDEEM_STORAGE_KEY, JSON.stringify(redeemState));
+  } catch {
+    // Ignore storage quota failure
+  }
+}
+
+function getMergedRedeemEntries() {
+  const byCode = new Map();
+  const addEntry = (item, priority) => {
+    const code = String(item?.code || "").trim().toUpperCase();
+    if (!code) return;
+    if (!byCode.has(code) || priority > byCode.get(code).priority) {
+      byCode.set(code, {
+        code,
+        rewards: Array.isArray(item?.rewards) ? item.rewards : [],
+        permanent: Boolean(item?.permanent),
+        custom: Boolean(item?.custom),
+        source: item?.source || "최신",
+        priority
+      });
+    }
+  };
+
+  PERMANENT_REDEEM_CODES.forEach((c) => addEntry(c, 1));
+  redeemState.cachedLive.forEach((c) => addEntry({ ...c, source: "최신" }, 2));
+  redeemState.customCodes.forEach((c) => addEntry({ ...c, custom: true, source: "직접 추가" }, 3));
+
+  const usedSet = new Set(redeemState.usedCodes.map((c) => String(c).toUpperCase()));
+  return [...byCode.values()]
+    .map((entry) => ({ ...entry, used: usedSet.has(entry.code) }))
+    .sort((a, b) => Number(a.used) - Number(b.used) || b.priority - a.priority);
+}
+
+function renderRedeemList() {
+  if (!redeemList) return;
+  const entries = getMergedRedeemEntries();
+  if (redeemStatus) {
+    redeemStatus.textContent = redeemState.fetchedAt
+      ? `총 ${entries.length}개 코드 · 최근 확인 ${new Date(redeemState.fetchedAt).toLocaleTimeString("ko-KR")}`
+      : `총 ${entries.length}개 코드 (상시 + 직접 추가)`;
+  }
+
+  redeemList.replaceChildren(
+    ...entries.map((entry) => {
+      const row = detailElement("article", `redeem-item${entry.used ? " is-used" : ""}`);
+      const info = detailElement("div", "redeem-info");
+      const codeRow = detailElement("div", "redeem-code-row");
+      codeRow.append(detailElement("span", "redeem-code-tag", entry.code));
+
+      const badgeCls = entry.used
+        ? "redeem-badge used"
+        : entry.custom
+          ? "redeem-badge custom"
+          : entry.permanent
+            ? "redeem-badge perm"
+            : "redeem-badge live";
+      const badgeLabel = entry.used ? "사용 완료" : entry.source;
+      codeRow.append(detailElement("span", badgeCls, badgeLabel));
+
+      const rewardText = entry.rewards.length ? entry.rewards.join(" · ") : "게임 내 보상 (공식 입력 확인)";
+      info.append(codeRow, detailElement("span", "redeem-rewards", rewardText));
+
+      const actions = detailElement("div", "redeem-actions");
+      const copyBtn = detailElement("button", "cream-pill-btn compact-pill", "📋 복사");
+      copyBtn.type = "button";
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(entry.code);
+          setCloudFeedback(redeemFeedback, `코드 ${entry.code} 를 복사했습니다! 공식 페이지에 바로 붙여넣으세요.`, "success");
+        } catch {
+          setCloudFeedback(redeemFeedback, `코드를 직접 복사해 주세요: ${entry.code}`, "");
+        }
+      });
+
+      const giftLink = detailElement("a", "cream-pill-btn compact-pill", "입력 ↗");
+      giftLink.href = `https://genshin.hoyoverse.com/ko/gift?code=${encodeURIComponent(entry.code)}`;
+      giftLink.target = "_blank";
+      giftLink.rel = "noreferrer";
+
+      const usedBtn = detailElement("button", "cream-pill-btn compact-pill", entry.used ? "↩ 되돌리기" : "✓ 사용함");
+      usedBtn.type = "button";
+      usedBtn.addEventListener("click", () => {
+        const set = new Set(redeemState.usedCodes.map((c) => String(c).toUpperCase()));
+        if (set.has(entry.code)) set.delete(entry.code);
+        else set.add(entry.code);
+        redeemState.usedCodes = [...set];
+        saveRedeemState();
+        renderRedeemList();
+      });
+
+      actions.append(copyBtn, giftLink, usedBtn);
+
+      if (entry.custom) {
+        const delBtn = detailElement("button", "cream-pill-btn danger-pill compact-pill", "삭제");
+        delBtn.type = "button";
+        delBtn.addEventListener("click", () => {
+          redeemState.customCodes = redeemState.customCodes.filter(
+            (c) => String(c.code || "").toUpperCase() !== entry.code
+          );
+          saveRedeemState();
+          renderRedeemList();
+        });
+        actions.append(delBtn);
+      }
+
+      row.append(info, actions);
+      return row;
+    })
+  );
+}
+
+async function fetchLiveRedeemCodes({ silent = false } = {}) {
+  if (redeemRefreshBtn) redeemRefreshBtn.disabled = true;
+  if (!silent && redeemStatus) redeemStatus.textContent = "최신 리딤코드를 불러오는 중...";
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+  try {
+    const res = await fetch("https://api.ennead.cc/mihoyo/genshin/codes", {
+      cache: "no-store",
+      signal: controller.signal
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const active = Array.isArray(data?.active) ? data.active : [];
+    redeemState.cachedLive = active
+      .filter((item) => item?.code)
+      .map((item) => ({
+        code: String(item.code).trim().toUpperCase(),
+        rewards: Array.isArray(item.rewards) ? item.rewards.map(String) : []
+      }));
+    redeemState.fetchedAt = new Date().toISOString();
+    saveRedeemState();
+    renderRedeemList();
+    if (!silent) {
+      setCloudFeedback(redeemFeedback, `최신 활성 코드 ${redeemState.cachedLive.length}개를 확인했습니다.`, "success");
+    }
+  } catch {
+    renderRedeemList();
+    if (!silent) {
+      setCloudFeedback(redeemFeedback, "외부 코드 서버에 연결할 수 없어 상시/저장된 코드만 표시합니다.", "");
+    }
+  } finally {
+    clearTimeout(timer);
+    if (redeemRefreshBtn) redeemRefreshBtn.disabled = false;
+  }
+}
+
+function openRedeemDialog({ updateHash = true } = {}) {
+  closeAllModalsExcept(redeemDialog);
+  loadRedeemState();
+  setCloudFeedback(redeemFeedback, "", "");
+  renderRedeemList();
+  fetchLiveRedeemCodes({ silent: true });
+  if (redeemDialog && !redeemDialog.open) {
+    redeemDialog.showModal();
+  }
+  if (updateHash && window.location.hash !== "#redeem") {
+    history.replaceState(null, "", "#redeem");
+  }
+}
+
+function closeRedeemDialog() {
+  if (redeemDialog && redeemDialog.open) {
+    redeemDialog.close();
+  }
+  if (window.location.hash === "#redeem") {
+    history.replaceState(null, "", "#wishes");
+  }
+}
+
 /* Cloud Sync Folder / Integrated Backup File */
 async function saveIntegratedBackupFile() {
   const payload = buildCloudBackupPayload();
@@ -4189,6 +5762,12 @@ function handleHashRoute() {
     openMobileDialog({ updateHash: false });
   } else if (hash === "settings") {
     openSettingsDialog({ updateHash: false });
+  } else if (hash === "calc") {
+    openCalcDialog({ updateHash: false });
+  } else if (hash === "share-card") {
+    openShareCardDialog({ updateHash: false });
+  } else if (hash === "redeem") {
+    openRedeemDialog({ updateHash: false });
   } else if (hash === "characters") {
     closeAllModalsExcept();
     switchView("characters", { updateHash: false });
@@ -4228,18 +5807,157 @@ document.querySelectorAll(".view-tab").forEach((tab) => {
 [openImportBtn, emptyImportBtn].forEach((btn) => {
   btn.addEventListener("click", () => openImportDialog());
 });
+[openCalcBtn, emptyCalcBtn].forEach((btn) => {
+  btn?.addEventListener("click", () => openCalcDialog());
+});
+calcDialogClose?.addEventListener("click", closeCalcDialog);
+calcDialog?.addEventListener("click", (event) => {
+  if (event.target === calcDialog) closeCalcDialog();
+});
+calcDialog?.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeCalcDialog();
+});
+calcAutofillBtn?.addEventListener("click", autofillCalcFromActiveAccount);
+document.querySelectorAll(".calc-mode-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    calcState.mode = pill.dataset.calcMode || "char";
+    saveCalcState();
+    syncCalcInputsFromState();
+    renderWishCalculator();
+  });
+});
+document.querySelectorAll(".calc-preset-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    calcState.days = clampInt(btn.dataset.days, 0, 365);
+    saveCalcState();
+    syncCalcInputsFromState();
+    renderWishCalculator();
+  });
+});
+[
+  calcPrimogemsInput,
+  calcFatesInput,
+  calcStarglitterInput,
+  calcDaysInput,
+  calcWelkinInput,
+  calcCharTargetSelect,
+  calcCharPityInput,
+  calcCharGuaranteedInput,
+  calcCharCrSelect,
+  calcWeaponTargetSelect,
+  calcWeaponPityInput,
+  calcWeaponFateInput,
+  calcWeaponPromoGuarInput
+].forEach((el) => {
+  if (!el) return;
+  const evName = el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input";
+  el.addEventListener(evName, () => {
+    readCalcStateFromInputs();
+    saveCalcState();
+    renderWishCalculator();
+  });
+});
+
+openShareCardBtn?.addEventListener("click", () => openShareCardDialog());
+shareCardDialogClose?.addEventListener("click", closeShareCardDialog);
+shareCardDialog?.addEventListener("click", (event) => {
+  if (event.target === shareCardDialog) closeShareCardDialog();
+});
+shareCardDialog?.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeShareCardDialog();
+});
+document.querySelectorAll(".share-theme-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    shareCardTheme = pill.dataset.cardTheme === "starlight" ? "starlight" : "parchment";
+    document.querySelectorAll(".share-theme-pill").forEach((p) => {
+      p.setAttribute("aria-pressed", String(p === pill));
+    });
+    renderWishShareCardCanvas();
+  });
+});
+[shareCardNicknameInput, shareCardShowUidInput, shareCardShowDistInput, shareCardShowRecentInput].forEach((el) => {
+  if (!el) return;
+  el.addEventListener(el.type === "checkbox" ? "change" : "input", renderWishShareCardCanvas);
+});
+shareCardDownloadBtn?.addEventListener("click", downloadWishShareCard);
+shareCardCopyBtn?.addEventListener("click", copyWishShareCard);
+shareCardNativeShareBtn?.addEventListener("click", nativeShareWishShareCard);
+
+openRedeemBtn?.addEventListener("click", () => openRedeemDialog());
+redeemDialogClose?.addEventListener("click", closeRedeemDialog);
+redeemDialog?.addEventListener("click", (event) => {
+  if (event.target === redeemDialog) closeRedeemDialog();
+});
+redeemDialog?.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeRedeemDialog();
+});
+redeemRefreshBtn?.addEventListener("click", () => fetchLiveRedeemCodes({ silent: false }));
+redeemAddForm?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const rawCodes = (redeemCustomCodeInput?.value || "")
+    .split(/[\s,;]+/)
+    .map((c) => c.trim().toUpperCase())
+    .filter((c) => /^[A-Z0-9]{4,32}$/.test(c));
+  if (rawCodes.length === 0) {
+    setCloudFeedback(redeemFeedback, "영문·숫자 4~32자 리딤코드를 입력해 주세요.", "error");
+    redeemCustomCodeInput?.focus();
+    return;
+  }
+  loadRedeemState();
+  const rewardNote = (redeemCustomRewardInput?.value || "").trim();
+  const rewards = rewardNote ? [rewardNote] : [];
+  rawCodes.forEach((code) => {
+    const existingIdx = redeemState.customCodes.findIndex((c) => String(c.code || "").toUpperCase() === code);
+    const entry = { code, rewards };
+    if (existingIdx >= 0) redeemState.customCodes[existingIdx] = entry;
+    else redeemState.customCodes.unshift(entry);
+  });
+  saveRedeemState();
+  if (redeemCustomCodeInput) redeemCustomCodeInput.value = "";
+  if (redeemCustomRewardInput) redeemCustomRewardInput.value = "";
+  renderRedeemList();
+  setCloudFeedback(redeemFeedback, `${rawCodes.length}개의 리딤코드를 추가했습니다!`, "success");
+});
+
+themeToggleBtn?.addEventListener("click", () => {
+  const next = getResolvedTheme(themePreference) === "dark" ? "light" : "dark";
+  applyThemePreference(next, { persist: true });
+});
+document.querySelectorAll(".settings-theme-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    applyThemePreference(pill.dataset.themePref || "light", { persist: true });
+  });
+});
+
+document.querySelectorAll(".timeline-mode-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    timelineViewMode = pill.dataset.timelineMode === "version" ? "version" : "month";
+    selectedTimelineKey = "";
+    document.querySelectorAll(".timeline-mode-pill").forEach((p) => {
+      p.setAttribute("aria-pressed", String(p === pill));
+    });
+    renderWishTimeline();
+  });
+});
 topbarResetBtn.addEventListener("click", () => {
   if (importDialog.open) closeImportDialog();
   else if (cloudDialog.open) closeCloudDialog();
   else if (mobileDialog?.open) closeMobileDialog();
   else if (authDialog?.open) closeAuthDialog();
   else if (settingsDialog?.open) closeSettingsDialog();
+  else if (calcDialog?.open) closeCalcDialog();
+  else if (shareCardDialog?.open) closeShareCardDialog();
+  else if (redeemDialog?.open) closeRedeemDialog();
   else if (dialog.open) dialog.close();
   else {
     wishPoolFilter.value = "";
     switchView("wishes");
     renderBannerCards();
     renderPulledShowcase();
+    renderWishTimeline();
     renderWishHistoryTable();
   }
 });
@@ -4652,6 +6370,7 @@ wishPoolFilter.addEventListener("change", () => {
   wishCurrentPage = 1;
   renderBannerCards();
   renderPulledShowcase();
+  renderWishTimeline();
   renderWishHistoryTable();
 });
 wishTypeFilter.addEventListener("change", () => {
@@ -4823,6 +6542,7 @@ function initPwaSupport() {
 /* ---------------- Init ---------------- */
 
 firebaseState = loadFirebaseState();
+initThemeSupport();
 updateAuthUiState();
 ensureFirebaseSdkAuth();
 loadSiteFirebaseConfig();

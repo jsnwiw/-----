@@ -15,10 +15,10 @@
     <link rel="preconnect" href="https://gi.yatta.moe" />
     <link rel="preconnect" href="https://genshin-db-api.vercel.app" />
     <link rel="preconnect" href="https://enka.network" />
-    <link rel="stylesheet" href="styles.css?v=20261209-sdk" />
+    <link rel="stylesheet" href="styles.css?v=20261209-all6" />
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-auth-compat.js" defer></script>
-    <script src="app.js?v=20261209-sdk" defer></script>
+    <script src="app.js?v=20261209-all6" defer></script>
   </head>
   <body>
     <div class="page-shell">
@@ -58,6 +58,12 @@
           <button id="open-cloud-btn" class="cream-pill-btn compact-pill" type="button" title="본인 클라우드에 저장/복원">
             <span aria-hidden="true">☁</span> <span class="btn-label-hide-xs">클라우드</span>
           </button>
+          <button id="open-redeem-btn" class="cream-pill-btn compact-pill" type="button" title="원신 리딤코드 모아보기 · 복사">
+            <span aria-hidden="true">🎁</span> <span class="btn-label-hide-xs">리딤코드</span>
+          </button>
+          <button id="theme-toggle-btn" class="cream-pill-btn compact-pill" type="button" title="다크 모드 전환 (별밤 티바트 테마)" aria-label="다크 모드 전환" aria-pressed="false">
+            <span id="theme-toggle-icon" aria-hidden="true">🌙</span>
+          </button>
           <button id="open-settings-btn" class="cream-pill-btn compact-pill" type="button" title="앱 · 기원 · 데이터 설정" aria-label="설정 열기">
             <span aria-hidden="true">⚙</span> <span class="btn-label-hide-xs">설정</span>
           </button>
@@ -87,6 +93,12 @@
 
             <div class="tracker-manage">
               <div class="tracker-actions">
+                <button id="open-calc-btn" class="cream-pill-btn" type="button">
+                  <span aria-hidden="true">🎯</span> 원석 계산기
+                </button>
+                <button id="open-share-card-btn" class="cream-pill-btn" type="button" hidden>
+                  <span aria-hidden="true">🖼</span> 통계 카드
+                </button>
                 <button id="export-uigf-btn" class="cream-pill-btn" type="button" hidden>
                   <span aria-hidden="true">↓</span> UIGF 내보내기
                 </button>
@@ -110,6 +122,7 @@
             </p>
             <div class="tracker-empty-actions">
               <button id="empty-import-btn" class="navy-pill-btn" type="button">+ 기원 기록 가져오기</button>
+              <button id="empty-calc-btn" class="cream-pill-btn" type="button">🎯 원석 · 천장 계산기</button>
             </div>
           </div>
 
@@ -183,6 +196,26 @@
               </div>
               <div id="wish-pulled-grid" class="pulled-grid" aria-live="polite"></div>
               <p id="wish-pulled-empty" class="empty-state wish-empty-results" hidden>해당 조건의 획득 기록이 없습니다.</p>
+            </section>
+
+            <!-- 월별 / 버전별 소비 타임라인 -->
+            <section id="wish-timeline-section" class="tracker-section" aria-label="월별 및 버전별 기원 소비 타임라인">
+              <div class="figma-section-head pulled-head">
+                <div class="head-title-group">
+                  <span class="head-star" aria-hidden="true">✦</span>
+                  <h2>기원 소비 타임라인</h2>
+                  <span id="wish-timeline-count" class="head-count">0</span>
+                </div>
+                <div class="timeline-mode-pills" role="group" aria-label="타임라인 기준 전환">
+                  <button class="timeline-mode-pill" type="button" data-timeline-mode="month" aria-pressed="true">월별</button>
+                  <button class="timeline-mode-pill" type="button" data-timeline-mode="version" aria-pressed="false">버전별</button>
+                </div>
+              </div>
+              <div class="timeline-card">
+                <div id="wish-timeline-summary" class="timeline-summary"></div>
+                <div id="wish-timeline-chart" class="timeline-chart" aria-live="polite"></div>
+                <div id="wish-timeline-detail" class="timeline-detail" hidden></div>
+              </div>
             </section>
 
             <!-- 기원 내역과 분포 2단 레이아웃 (Figma 4:8) -->
@@ -974,6 +1007,14 @@ service cloud.firestore {
 
       <div class="settings-panel import-panel" data-settings-panel="general">
         <div class="cloud-card">
+          <h3>화면 테마 (라이트 / 다크)</h3>
+          <div class="settings-theme-pills" role="group" aria-label="화면 테마 선택">
+            <button class="settings-theme-pill" type="button" data-theme-pref="light" aria-pressed="true">☀ 라이트 (양피지)</button>
+            <button class="settings-theme-pill" type="button" data-theme-pref="dark" aria-pressed="false">🌙 다크 (별밤 티바트)</button>
+            <button class="settings-theme-pill" type="button" data-theme-pref="system" aria-pressed="false">🖥 시스템 설정</button>
+          </div>
+        </div>
+        <div class="cloud-card">
           <h3>기원 가져오기 &amp; 경로 설정</h3>
           <div class="cloud-form-grid">
             <label class="cloud-field">
@@ -1065,6 +1106,261 @@ service cloud.firestore {
           </div>
           <p id="settings-data-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
         </div>
+      </div>
+    </dialog>
+
+    <dialog id="calc-dialog" class="import-dialog calc-dialog" aria-labelledby="calc-dialog-title">
+      <div class="import-modal-head">
+        <div>
+          <p class="eyebrow">WISH PLANNER · PROBABILITY SIMULATOR</p>
+          <h2 id="calc-dialog-title">원석 · 천장 목표 계산기</h2>
+        </div>
+        <button id="calc-dialog-close" class="close-pill-btn" type="button" aria-label="계산기 닫기">×</button>
+      </div>
+
+      <div class="import-panel calc-panel">
+        <div id="calc-autofill-bar" class="calc-autofill-bar">
+          <span id="calc-autofill-note">현재 보유 원석과 천장 스택을 입력하면 목표 달성 확률을 정확히 계산합니다.</span>
+          <button id="calc-autofill-btn" class="cream-pill-btn compact-pill" type="button" hidden>✦ 내 기원 기록에서 현재 스택 불러오기</button>
+        </div>
+
+        <div class="calc-mode-pills" role="group" aria-label="목표 기원 종류">
+          <button class="calc-mode-pill" type="button" data-calc-mode="char" aria-pressed="true">캐릭터 픽업</button>
+          <button class="calc-mode-pill" type="button" data-calc-mode="weapon" aria-pressed="false">무기 픽업</button>
+          <button class="calc-mode-pill" type="button" data-calc-mode="both" aria-pressed="false">캐릭터 + 전무</button>
+        </div>
+
+        <div class="cloud-card">
+          <h3>보유 재화 및 예정 수급</h3>
+          <div class="calc-grid-3">
+            <label class="cloud-field">
+              <span>보유 원석</span>
+              <input id="calc-primogems" type="number" min="0" step="160" value="1600" />
+            </label>
+            <label class="cloud-field">
+              <span>뒤얽힌 인연 (티켓)</span>
+              <input id="calc-fates" type="number" min="0" step="1" value="10" />
+            </label>
+            <label class="cloud-field">
+              <span>주인 없는 스타글리터 (5개 = 1뽑)</span>
+              <input id="calc-starglitter" type="number" min="0" step="5" value="0" />
+            </label>
+          </div>
+
+          <div class="calc-income-row">
+            <label class="cloud-field calc-days-field">
+              <span>목표 배너 종료까지 남은 일수</span>
+              <input id="calc-days" type="number" min="0" max="365" step="1" value="0" />
+            </label>
+            <div class="calc-income-controls">
+              <div class="calc-preset-pills" role="group" aria-label="남은 일수 빠른 선택">
+                <button class="calc-preset-btn" type="button" data-days="21">+21일 (반버전)</button>
+                <button class="calc-preset-btn" type="button" data-days="42">+42일 (1버전)</button>
+                <button class="calc-preset-btn" type="button" data-days="0">0일 초기화</button>
+              </div>
+              <label class="checkbox-label">
+                <input id="calc-welkin" type="checkbox" />
+                <span>공월 축복 포함 (일일 의뢰 60 + 공월 90 = 하루 150원석)</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="calc-char-section" class="calc-target-section">
+            <h4>캐릭터 이벤트 기원 목표</h4>
+            <div class="cloud-form-grid">
+              <label class="cloud-field">
+                <span>목표 캐릭터 수 (픽업 기준)</span>
+                <select id="calc-char-target">
+                  <option value="1">명함 (1장)</option>
+                  <option value="2">1돌 (2장)</option>
+                  <option value="3">2돌 (3장)</option>
+                  <option value="4">3돌 (4장)</option>
+                  <option value="5">4돌 (5장)</option>
+                  <option value="6">5돌 (6장)</option>
+                  <option value="7">6돌 풀돌 (7장)</option>
+                </select>
+              </label>
+              <label class="cloud-field">
+                <span>현재 캐릭터 천장 스택 (0~89)</span>
+                <input id="calc-char-pity" type="number" min="0" max="89" step="1" value="0" />
+              </label>
+            </div>
+            <label class="checkbox-label">
+              <input id="calc-char-guaranteed" type="checkbox" />
+              <span>다음 5성 픽업 확정 상태 (직전 5성이 상시 캐릭터)</span>
+            </label>
+            <label class="cloud-field">
+              <span>별빛 포착 (Capturing Radiance) 카운터 (v5.0+ 픽뚫 누적)</span>
+              <select id="calc-char-cr">
+                <option value="-1">미반영 (기본 50/50 보수적 계산)</option>
+                <option value="0">0 스택 (다음 50/50 · 50%)</option>
+                <option value="1">1 스택 (다음 50/50 · 50%)</option>
+                <option value="2">2 스택 (별빛 포착 상승 · 약 75%)</option>
+                <option value="3">3 스택 (다음 50/50 별빛 포착 100% 확정)</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="calc-weapon-section" class="calc-target-section" hidden>
+            <h4>무기 이벤트 기원 목표 (신규 운명 포인트 1/1 기준)</h4>
+            <div class="cloud-form-grid">
+              <label class="cloud-field">
+                <span>목표 무기 수 (지정 전무)</span>
+                <select id="calc-weapon-target">
+                  <option value="1">1재련 명함 (1장)</option>
+                  <option value="2">2재련 (2장)</option>
+                  <option value="3">3재련 (3장)</option>
+                  <option value="4">4재련 (4장)</option>
+                  <option value="5">5재련 풀재 (5장)</option>
+                </select>
+              </label>
+              <label class="cloud-field">
+                <span>현재 무기 천장 스택 (0~79)</span>
+                <input id="calc-weapon-pity" type="number" min="0" max="79" step="1" value="0" />
+              </label>
+            </div>
+            <div class="cloud-options-col">
+              <label class="checkbox-label">
+                <input id="calc-weapon-fate" type="checkbox" />
+                <span>신규 궤도 운명 포인트 1/1 보유 중 (다음 5성은 무조건 지정 무기)</span>
+              </label>
+              <label class="checkbox-label">
+                <input id="calc-weapon-promo-guar" type="checkbox" />
+                <span>직전 5성이 상시 무기였음 (다음 5성은 이벤트 픽업 무기 2종 중 1종)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="cloud-card calc-result-card" aria-live="polite">
+          <div class="calc-prob-hero">
+            <div class="calc-prob-main">
+              <span class="calc-prob-eyebrow">목표 달성 확률</span>
+              <div class="calc-prob-num-row">
+                <strong id="calc-prob-value" class="calc-prob-value">0.0%</strong>
+                <span id="calc-prob-badge" class="calc-prob-badge">계산 중</span>
+              </div>
+            </div>
+            <div id="calc-available-summary" class="calc-available-summary">총 0회 기원 가능</div>
+          </div>
+
+          <div class="calc-prob-track" aria-hidden="true">
+            <div id="calc-prob-bar-fill" class="calc-prob-fill"></div>
+          </div>
+
+          <div class="calc-milestones-grid">
+            <article class="calc-milestone-card">
+              <span class="calc-ms-label">기댓값 (평균)</span>
+              <strong id="calc-ms-avg-pulls" class="calc-ms-pulls">—회</strong>
+              <span id="calc-ms-avg-diff" class="calc-diff">—</span>
+            </article>
+            <article class="calc-milestone-card">
+              <span class="calc-ms-label">안정권 (80%)</span>
+              <strong id="calc-ms-80-pulls" class="calc-ms-pulls">—회</strong>
+              <span id="calc-ms-80-diff" class="calc-diff">—</span>
+            </article>
+            <article class="calc-milestone-card">
+              <span class="calc-ms-label">안심권 (90%)</span>
+              <strong id="calc-ms-90-pulls" class="calc-ms-pulls">—회</strong>
+              <span id="calc-ms-90-diff" class="calc-diff">—</span>
+            </article>
+            <article class="calc-milestone-card">
+              <span class="calc-ms-label">최악 천장 (100%)</span>
+              <strong id="calc-ms-100-pulls" class="calc-ms-pulls">—회</strong>
+              <span id="calc-ms-100-diff" class="calc-diff">—</span>
+            </article>
+          </div>
+
+          <div id="calc-curve-wrap" class="calc-curve-wrap"></div>
+          <p class="calc-footnote">캐릭터(74회 소프트천장·90회 확정·기본 50/50) 및 무기(63회 소프트천장·80회 확정·운명 포인트 최대 1) 공식 확률표 기반 정확한 동적계획법(DP) 계산입니다.</p>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="share-card-dialog" class="import-dialog share-card-dialog" aria-labelledby="share-card-dialog-title">
+      <div class="import-modal-head">
+        <div>
+          <p class="eyebrow">WISH SUMMARY CARD · PNG EXPORT</p>
+          <h2 id="share-card-dialog-title">기원 통계 카드 만들기</h2>
+        </div>
+        <button id="share-card-dialog-close" class="close-pill-btn" type="button" aria-label="카드 만들기 닫기">×</button>
+      </div>
+
+      <div class="import-panel share-card-panel">
+        <div class="cloud-card">
+          <h3>카드 스타일 &amp; 표시 항목</h3>
+          <div class="share-theme-pills" role="group" aria-label="카드 테마 선택">
+            <button class="share-theme-pill" type="button" data-card-theme="parchment" aria-pressed="true">양피지 클래식</button>
+            <button class="share-theme-pill" type="button" data-card-theme="starlight" aria-pressed="false">티바트 별밤</button>
+          </div>
+          <label class="cloud-field">
+            <span>닉네임 또는 한 줄 코멘트 (선택)</span>
+            <input id="share-card-nickname" type="text" maxlength="36" autocomplete="off" placeholder="예: 방랑자 · 5.x 기원 결산 (비우면 UID/기본 이름 표시)" />
+          </label>
+          <div class="share-card-options-row">
+            <label class="checkbox-label">
+              <input id="share-card-show-uid" type="checkbox" checked />
+              <span>카드에 UID 표시</span>
+            </label>
+            <label class="checkbox-label">
+              <input id="share-card-show-dist" type="checkbox" checked />
+              <span>5성 천장 분포 그래프 포함</span>
+            </label>
+            <label class="checkbox-label">
+              <input id="share-card-show-recent" type="checkbox" checked />
+              <span>최근 5성 목록 포함</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="share-card-preview-wrap">
+          <canvas id="share-card-canvas" width="1200" height="760" aria-label="기원 통계 카드 미리보기"></canvas>
+        </div>
+
+        <div class="import-action-row">
+          <button id="share-card-download-btn" class="navy-pill-btn" type="button">↓ PNG 이미지 저장</button>
+          <button id="share-card-copy-btn" class="cream-pill-btn" type="button">📋 이미지 복사 (디스코드/카톡)</button>
+          <button id="share-card-native-share-btn" class="cream-pill-btn" type="button" hidden>↗ 공유하기</button>
+        </div>
+        <p id="share-card-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
+      </div>
+    </dialog>
+
+    <dialog id="redeem-dialog" class="import-dialog redeem-dialog" aria-labelledby="redeem-dialog-title">
+      <div class="import-modal-head">
+        <div>
+          <p class="eyebrow">HOYOVERSE GIFT · ONE-CLICK REDEEM</p>
+          <h2 id="redeem-dialog-title">원신 리딤코드 모아보기</h2>
+        </div>
+        <button id="redeem-dialog-close" class="close-pill-btn" type="button" aria-label="리딤코드 창 닫기">×</button>
+      </div>
+
+      <div class="import-panel">
+        <div class="redeem-toolbar">
+          <div class="import-action-row">
+            <button id="redeem-refresh-btn" class="cream-pill-btn compact-pill" type="button">↻ 최신 코드 불러오기</button>
+            <a class="navy-pill-btn compact-pill" href="https://genshin.hoyoverse.com/ko/gift" target="_blank" rel="noreferrer">공식 입력 페이지 ↗</a>
+          </div>
+          <span id="redeem-status" class="redeem-status">상시 코드 · 직접 추가 지원</span>
+        </div>
+
+        <form id="redeem-add-form" class="cloud-card">
+          <h3>방송 · 이벤트 코드 직접 추가</h3>
+          <div class="redeem-add-grid">
+            <label class="cloud-field">
+              <span>리딤코드 (공백/쉼표로 여러 개 입력 가능)</span>
+              <input id="redeem-custom-code" type="text" autocomplete="off" spellcheck="false" placeholder="예: GENSHIN55GIFT, STREAM123" required />
+            </label>
+            <label class="cloud-field">
+              <span>보상 메모 (선택)</span>
+              <input id="redeem-custom-reward" type="text" maxlength="60" placeholder="예: 원석 ×100, 정제용 마법 광물 ×10" />
+            </label>
+            <button class="navy-pill-btn compact-pill" type="submit">+ 추가</button>
+          </div>
+        </form>
+
+        <div id="redeem-list" class="redeem-list" aria-live="polite"></div>
+        <p id="redeem-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
       </div>
     </dialog>
 

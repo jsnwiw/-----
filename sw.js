@@ -1,4 +1,4 @@
-const CACHE_NAME = "teyvat-station-v10";
+const CACHE_NAME = "teyvat-station-v12";
 const APP_SHELL = [
   "./manifest.webmanifest",
   "./assets/icon-192.png",
