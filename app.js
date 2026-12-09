@@ -47,9 +47,9 @@ const CLOUD_STORAGE_KEY = "teyvat-station-cloud-v1";
 const FIREBASE_STORAGE_KEY = "teyvat-station-firebase-v1";
 const CLOUD_BACKUP_FILENAME = "teyvat-station-backup.json";
 const DEFAULT_FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
+  apiKey: "AIzaSyA345FG2Kzx5Q6M62lN-4UOAafnQnJySAY",
+  authDomain: "genshin-tracker-384f3.firebaseapp.com",
+  projectId: "genshin-tracker-384f3",
   googleClientId: ""
 };
 const PAGE_SIZE = 10;
