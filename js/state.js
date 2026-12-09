@@ -1,4 +1,5 @@
 import {
+  BANNER_ART_CACHE_KEY,
   CALC_STORAGE_KEY,
   CLOUD_STORAGE_KEY,
   DEFAULT_FIREBASE_CONFIG,
@@ -127,10 +128,30 @@ export function loadFirebaseState() {
   }
 }
 
+export function loadBannerArtCache() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(BANNER_ART_CACHE_KEY) || "null");
+    return raw && typeof raw === "object" ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveBannerArtCache() {
+  if (!state.bannerArtCache) return;
+  try {
+    localStorage.setItem(BANNER_ART_CACHE_KEY, JSON.stringify(state.bannerArtCache));
+  } catch {
+    // Ignore storage quota failure
+  }
+}
+
 export const state = {
   characters: [],
   characterIconMap: new Map(),
   weaponIconMap: new Map(),
+  latestWeapons: [],
+  bannerArtCache: loadBannerArtCache(),
   favorites: loadFavorites(),
   showFavoritesOnly: false,
   wishStore: loadWishStore(),

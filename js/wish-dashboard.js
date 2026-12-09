@@ -1,10 +1,12 @@
 import { PAGE_SIZE } from "./constants.js";
 import {
+  attachImageWithFallback,
   findCharacterByNameOrId,
   getWishAvatarUrl,
   isCharacterWishRecord,
   isWeaponWishRecord,
-  openCharacter
+  openCharacter,
+  resolveDynamicBannerArt
 } from "./characters.js";
 import { dom, setWishFeedback } from "./dom.js";
 import { hooks, saveWishStore, state } from "./state.js";
@@ -160,6 +162,7 @@ export function renderBannerCards() {
   dom.wishPoolSummary.replaceChildren(
     ...displayKeys.map((poolKey) => {
       const meta = getPoolMeta(poolKey);
+      const dynamicArt = resolveDynamicBannerArt(poolKey);
       const ps = state.currentAnalysis.poolStateMap.get(poolKey) || {
         poolKey,
         meta,
@@ -173,22 +176,25 @@ export function renderBannerCards() {
 
       const card = document.createElement("article");
       card.className = `banner-card${activePoolFilter === poolKey ? " active-filter" : ""}`;
+      card.dataset.pool = poolKey;
+      if (dynamicArt?.featuredName) card.dataset.featured = dynamicArt.featuredName;
       card.tabIndex = 0;
       card.setAttribute("role", "button");
       card.setAttribute("aria-label", `${meta.shortLabel || meta.label} 필터 전환`);
 
-      const visual = detailElement("div", `banner-visual theme-${poolKey}`);
-      if (meta.bannerImage) {
+      const visual = detailElement("div", `banner-visual theme-${poolKey}${dynamicArt ? " has-dynamic-art" : ""}`);
+      const artCandidates = [...(dynamicArt?.candidates || []), meta.bannerImage].filter(Boolean);
+      if (artCandidates.length) {
         const img = document.createElement("img");
-        img.src = meta.bannerImage;
         img.alt = "";
-        img.className = "banner-visual-img";
+        img.className = `banner-visual-img${dynamicArt?.isGachaArt ? " is-gacha-art" : ""}${dynamicArt?.isWeaponArt ? " is-weapon-art" : ""}`;
+        attachImageWithFallback(img, artCandidates);
         visual.append(img);
       }
       const vText = detailElement("div", "banner-visual-text");
       vText.append(
         detailElement("h3", "", meta.shortLabel || meta.label),
-        detailElement("p", "", meta.sub)
+        detailElement("p", "", dynamicArt?.subtitle || meta.sub)
       );
       const stars = detailElement("span", "banner-stars", "✦ ✦ ✦ ✦ ✦");
       visual.append(vText, stars);

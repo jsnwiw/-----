@@ -10,8 +10,8 @@ import {
   YATTA_WEAPONS
 } from "./constants.js";
 import { dom, setStatus } from "./dom.js";
-import { hooks, saveFavorites, state } from "./state.js";
-import { cleanGameRichText, detailElement, fetchJson, titleCase } from "./utils.js";
+import { hooks, saveBannerArtCache, saveFavorites, state } from "./state.js";
+import { cleanGameRichText, detailElement, fetchJson, isStandard5Star, titleCase } from "./utils.js";
 
 function collectImageCandidates(item) {
   const iconName = item.icon || item.images?.filename_icon || "";
@@ -63,6 +63,8 @@ function normalizeYattaAvatars(payload) {
         weapon: YATTA_WEAPONS[item.weaponType] || item.weaponType || "",
         nation: YATTA_REGIONS[item.region] || item.region || "",
         release: Number(item.release || 0),
+        beta: Boolean(item.beta),
+        idNum: Number(baseId) || 0,
         icon: item.icon || "",
         smallIcon: smallIconUrl(item),
         image: imageCandidates[0] || "",
@@ -70,7 +72,7 @@ function normalizeYattaAvatars(payload) {
         source: "yatta"
       };
     })
-    .sort((a, b) => b.release - a.release || a.name.localeCompare(b.name, "ko"));
+    .sort((a, b) => b.release - a.release || b.idNum - a.idNum || a.name.localeCompare(b.name, "ko"));
 }
 
 function normalizeList(data) {
@@ -175,16 +177,130 @@ export function isWeaponWishRecord(record) {
   return !findCharacterByNameOrId(record?.name);
 }
 
+function buildDynamicCharArt(char, subtitlePrefix) {
+  if (!char) return null;
+  const iconName = char.icon || "";
+  const slug = iconName.startsWith("UI_AvatarIcon_") ? iconName.slice("UI_AvatarIcon_".length) : "";
+  const featuredName = char.rawName || char.name;
+  const candidates = [
+    slug ? `${YATTA_ASSET_BASE}/UI_Gacha_AvatarImg_${encodeURIComponent(slug)}.png` : "",
+    slug ? `${ENKA_ASSET_BASE}/UI_Gacha_AvatarImg_${encodeURIComponent(slug)}.png` : "",
+    iconName ? `${YATTA_ASSET_BASE}/${encodeURIComponent(iconName)}.png` : "",
+    iconName ? `${ENKA_ASSET_BASE}/${encodeURIComponent(iconName)}.png` : "",
+    ...(Array.isArray(char.imageCandidates) ? char.imageCandidates : []),
+    char.image || ""
+  ];
+  const unique = [...new Set(candidates.filter((u) => typeof u === "string" && /^https?:\/\//i.test(u)))];
+  if (!unique.length) return null;
+  return {
+    candidates: unique,
+    isGachaArt: Boolean(slug),
+    isWeaponArt: false,
+    featuredName,
+    subtitle: `${subtitlePrefix} · ${featuredName}`
+  };
+}
+
+function buildDynamicWeaponArt(weapon) {
+  if (!weapon?.icon) return null;
+  const iconName = String(weapon.icon);
+  const gachaIcon = iconName.startsWith("UI_EquipIcon_")
+    ? iconName.replace(/^UI_EquipIcon_/, "UI_Gacha_EquipIcon_")
+    : "";
+  const candidates = [
+    gachaIcon ? `${YATTA_ASSET_BASE}/${encodeURIComponent(gachaIcon)}.png` : "",
+    `${YATTA_ASSET_BASE}/${encodeURIComponent(`${iconName}_Awaken`)}.png`,
+    `${YATTA_ASSET_BASE}/${encodeURIComponent(iconName)}.png`,
+    `${ENKA_ASSET_BASE}/${encodeURIComponent(iconName)}.png`
+  ].filter(Boolean);
+  if (!candidates.length) return null;
+  return {
+    candidates: [...new Set(candidates)],
+    isGachaArt: false,
+    isWeaponArt: true,
+    featuredName: weapon.name,
+    subtitle: `신의 주조 · ${weapon.name}`
+  };
+}
+
+export function resolveDynamicBannerArt(poolKey, {
+  characters = state.characters,
+  weapons = state.latestWeapons,
+  nowSec = Math.floor(Date.now() / 1000)
+} = {}) {
+  const pool = String(poolKey || "");
+  if (Array.isArray(characters) && characters.length > 0) {
+    const validFiveStars = characters.filter((c) => {
+      if (!c || Number(c.rarity) !== 5 || c.beta) return false;
+      const baseId = String(c.baseId || String(c.id || "").split("-")[0]);
+      return baseId !== "10000005" && baseId !== "10000007";
+    });
+    const releasedOnly = validFiveStars.filter((c) => Number(c.release || 0) > 0 && Number(c.release) <= nowSec + 259200);
+    const poolFiveStars = (releasedOnly.length > 0 ? releasedOnly : validFiveStars)
+      .slice()
+      .sort((a, b) => (Number(b.release || 0) - Number(a.release || 0)) || (Number(b.idNum || 0) - Number(a.idNum || 0)));
+
+    const limitedFiveStars = poolFiveStars.filter((c) => !isStandard5Star(c.rawName || c.name));
+    const standardFiveStars = poolFiveStars.filter((c) => isStandard5Star(c.rawName || c.name));
+
+    if (pool === "301") {
+      return buildDynamicCharArt(limitedFiveStars[0] || poolFiveStars[0], "최신 픽업");
+    }
+    if (pool === "500") {
+      return buildDynamicCharArt(limitedFiveStars[1] || limitedFiveStars[0] || poolFiveStars[0], "묶음 기원");
+    }
+    if (pool === "200") {
+      return buildDynamicCharArt(standardFiveStars[0] || poolFiveStars[poolFiveStars.length - 1], "세상 여행");
+    }
+    if (pool === "100") {
+      const noelle = characters.find((c) => {
+        const baseId = String(c?.baseId || String(c?.id || "").split("-")[0]);
+        return (c?.rawName || c?.name) === "노엘" || baseId === "10000034";
+      });
+      return buildDynamicCharArt(noelle || limitedFiveStars[0], "초행자의 추천");
+    }
+  }
+
+  if (pool === "302" && Array.isArray(weapons) && weapons.length > 0) {
+    return buildDynamicWeaponArt(weapons[0]);
+  }
+
+  const cached = state.bannerArtCache?.[pool];
+  if (cached && Array.isArray(cached.candidates) && cached.candidates.length > 0) {
+    return cached;
+  }
+  return null;
+}
+
+export function refreshBannerArtCache() {
+  const nextCache = {};
+  ["301", "302", "200", "500", "100"].forEach((key) => {
+    const resolved = resolveDynamicBannerArt(key);
+    if (resolved) nextCache[key] = resolved;
+  });
+  if (Object.keys(nextCache).length > 0) {
+    state.bannerArtCache = { ...(state.bannerArtCache || {}), ...nextCache };
+    saveBannerArtCache();
+  }
+}
+
 export async function loadYattaWeapons() {
   try {
     const payload = await fetchJson(`${YATTA_API_BASE}/weapon`);
     const items = Object.values(payload?.data?.items || {});
     state.weaponIconMap = new Map();
+    const fiveStarPlayable = [];
     items.forEach((w) => {
       if (w?.name && w?.icon) {
         state.weaponIconMap.set(w.name.trim().toLowerCase(), `${YATTA_ASSET_BASE}/${encodeURIComponent(w.icon)}.png`);
+        const numId = Number(w.id);
+        if (w.rank === 5 && !w.beta && numId > 10000 && numId < 20000) {
+          fiveStarPlayable.push({ id: numId, name: w.name, icon: w.icon, rank: w.rank });
+        }
       }
     });
+    state.latestWeapons = fiveStarPlayable.sort((a, b) => (b.id % 100) - (a.id % 100) || b.id - a.id);
+    refreshBannerArtCache();
     if (state.currentAnalysis) {
       hooks.renderBannerCards?.();
       hooks.renderPulledShowcase?.();
@@ -417,6 +533,7 @@ export async function loadCharacters() {
     const payload = await fetchJson(`${YATTA_API_BASE}/avatar`);
     state.characters = normalizeYattaAvatars(payload);
     rebuildCharacterIconMap();
+    refreshBannerArtCache();
     document.querySelector("#total-count").textContent = state.characters.length;
     setStatus("도감 연결됨", "online");
     populateFilters();

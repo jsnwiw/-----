@@ -227,8 +227,8 @@ export function detectPreferredImportTab() {
   return "pc";
 }
 
-export async function fetchJson(url) {
-  const response = await fetch(url);
+export async function fetchJson(url, options = {}) {
+  const response = await fetch(url, { cache: "no-cache", ...options });
   if (!response.ok) {
     throw new Error(`API 요청 실패 (${response.status})`);
   }

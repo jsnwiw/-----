@@ -49,6 +49,7 @@ export const FIREBASE_STORAGE_KEY = "teyvat-station-firebase-v1";
 export const CALC_STORAGE_KEY = "teyvat-station-calc-v1";
 export const THEME_STORAGE_KEY = "teyvat-station-theme-v1";
 export const REDEEM_STORAGE_KEY = "teyvat-station-redeem-v1";
+export const BANNER_ART_CACHE_KEY = "teyvat-station-banner-art-v1";
 export const CAPTURING_RADIANCE_START = "2024-08-28 00:00:00";
 
 export const GENSHIN_VERSION_DATES = [
