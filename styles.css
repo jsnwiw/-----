@@ -1396,6 +1396,40 @@ h1, h2, h3, p { margin-top: 0; }
 .account-connected-badge[hidden] { display: none; }
 .account-connected-meta { display: grid; gap: 1px; min-width: 0; }
 .account-connected-meta small { font-size: 11px; font-weight: 400; color: #3f6d55; word-break: break-all; }
+.auth-or-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #7c7464;
+  font-size: 11px;
+  font-weight: 600;
+}
+.auth-or-divider::before,
+.auth-or-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #d4c8b1;
+}
+.google-auth-btn {
+  background: #ffffff;
+  border-color: #c5bca9;
+  color: #313a4b;
+  font-weight: 600;
+}
+.google-auth-btn:hover:not(:disabled) { background: #fbf8f1; }
+.google-g-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #4285f4;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
 
 /* 설정 모달 */
 .settings-status-list { display: grid; gap: 8px; }
