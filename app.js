@@ -44,8 +44,14 @@ const FAVORITES_KEY = "teyvat-archive-favorites";
 const WISHES_STORAGE_KEY = "teyvat-station-wishes-v1";
 const OWNED_STORAGE_KEY = "teyvat-station-owned-v1";
 const CLOUD_STORAGE_KEY = "teyvat-station-cloud-v1";
+const FIREBASE_STORAGE_KEY = "teyvat-station-firebase-v1";
 const CLOUD_BACKUP_FILENAME = "teyvat-station-backup.json";
 const DEFAULT_GOOGLE_CLIENT_ID = "";
+const DEFAULT_FIREBASE_CONFIG = {
+  apiKey: "",
+  authDomain: "",
+  projectId: ""
+};
 const PAGE_SIZE = 10;
 
 const WISH_POOLS = {
@@ -165,6 +171,34 @@ const ownedShowAllBtn = document.querySelector("#owned-show-all-btn");
 
 // DOM references — Cloud Backup Modal
 const openCloudBtn = document.querySelector("#open-cloud-btn");
+const openAuthBtn = document.querySelector("#open-auth-btn");
+const authBtnLabel = document.querySelector("#auth-btn-label");
+const authDialog = document.querySelector("#auth-dialog");
+const authDialogClose = document.querySelector("#auth-dialog-close");
+const authForm = document.querySelector("#auth-form");
+const authEmailInput = document.querySelector("#auth-email");
+const authPasswordInput = document.querySelector("#auth-password");
+const authLoginBtn = document.querySelector("#auth-login-btn");
+const authSignupBtn = document.querySelector("#auth-signup-btn");
+const authResetBtn = document.querySelector("#auth-reset-btn");
+const authFeedback = document.querySelector("#auth-feedback");
+const authSignedInPanel = document.querySelector("#auth-signed-in-panel");
+const authAccountBadge = document.querySelector("#auth-account-badge");
+const fbMergeToggle = document.querySelector("#fb-merge-toggle");
+const fbAutoSync = document.querySelector("#fb-auto-sync");
+const fbSaveBtn = document.querySelector("#fb-save-btn");
+const fbLoadBtn = document.querySelector("#fb-load-btn");
+const authLogoutBtn = document.querySelector("#auth-logout-btn");
+const fbSyncFeedback = document.querySelector("#fb-sync-feedback");
+const fbConfigDetails = document.querySelector("#fb-config-details");
+const fbConfigStatus = document.querySelector("#fb-config-status");
+const fbConfigInput = document.querySelector("#fb-config-input");
+const fbSaveConfigBtn = document.querySelector("#fb-save-config-btn");
+const fbClearConfigBtn = document.querySelector("#fb-clear-config-btn");
+const fbConfigFeedback = document.querySelector("#fb-config-feedback");
+const fbRulesCode = document.querySelector("#fb-rules-code");
+const copyFbRulesBtn = document.querySelector("#copy-fb-rules-btn");
+const fbRulesFeedback = document.querySelector("#fb-rules-feedback");
 const openGoogleBtn = document.querySelector("#open-google-btn");
 const googleBtnLabel = document.querySelector("#google-btn-label");
 const installAppBtn = document.querySelector("#install-app-btn");
@@ -296,6 +330,7 @@ let ownedStore = loadOwnedStore();
 let cloudSettings = loadCloudSettings();
 let gdAccessToken = "";
 let gdUserInfo = null;
+let firebaseState = null;
 let autoCloudSyncTimer = null;
 let ownedViewMode = "owned";
 let ownedRankFilter = "";
@@ -3099,12 +3134,409 @@ async function loadFromGitHubGist() {
 function scheduleAutoCloudSync() {
   const canGh = Boolean(cloudSettings.ghAutoSync && cloudSettings.ghToken);
   const canGd = Boolean(cloudSettings.gdAutoSync && gdAccessToken);
-  if (!canGh && !canGd) return;
+  const canFb = Boolean(firebaseState?.autoSync && firebaseState?.session?.refreshToken && getActiveFirebaseConfig()?.apiKey);
+  if (!canGh && !canGd && !canFb) return;
   clearTimeout(autoCloudSyncTimer);
   autoCloudSyncTimer = setTimeout(() => {
     if (canGh) saveToGitHubGist({ silent: true });
     if (canGd) saveToGoogleDrive({ silent: true });
+    if (canFb) saveToFirebaseCloud({ silent: true });
   }, 1500);
+}
+
+/* ---------------- Email Auth & Firebase Firestore Sync ---------------- */
+
+function loadFirebaseState() {
+  try {
+    const raw = localStorage.getItem(FIREBASE_STORAGE_KEY);
+    if (!raw) {
+      return { config: { ...DEFAULT_FIREBASE_CONFIG }, autoSync: true, session: null, lastSyncAt: "" };
+    }
+    const parsed = JSON.parse(raw);
+    return {
+      config: {
+        apiKey: String(parsed?.config?.apiKey || DEFAULT_FIREBASE_CONFIG.apiKey || ""),
+        authDomain: String(parsed?.config?.authDomain || DEFAULT_FIREBASE_CONFIG.authDomain || ""),
+        projectId: String(parsed?.config?.projectId || DEFAULT_FIREBASE_CONFIG.projectId || "")
+      },
+      autoSync: parsed?.autoSync !== undefined ? Boolean(parsed.autoSync) : true,
+      session: parsed?.session && typeof parsed.session === "object" ? parsed.session : null,
+      lastSyncAt: String(parsed?.lastSyncAt || "")
+    };
+  } catch {
+    return { config: { ...DEFAULT_FIREBASE_CONFIG }, autoSync: true, session: null, lastSyncAt: "" };
+  }
+}
+
+function saveFirebaseState() {
+  try {
+    localStorage.setItem(FIREBASE_STORAGE_KEY, JSON.stringify(firebaseState));
+  } catch {
+    // Ignore storage quota errors for auth metadata
+  }
+}
+
+function getActiveFirebaseConfig() {
+  const cfg = firebaseState?.config;
+  if (cfg?.apiKey && cfg?.projectId) return cfg;
+  if (DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) return DEFAULT_FIREBASE_CONFIG;
+  return null;
+}
+
+function parseFirebaseConfigText(rawText) {
+  const text = String(rawText || "").trim();
+  if (!text) {
+    throw new Error("Firebase 설정 내용을 붙여넣어 주세요.");
+  }
+
+  let parsed = null;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    // Support JS snippet pasted directly from Firebase Console (`const firebaseConfig = { apiKey: "...", ... };`)
+    const extract = (key) => {
+      const m = text.match(new RegExp(`["']?${key}["']?\\s*:\\s*["']([^"']+)["']`));
+      return m ? m[1].trim() : "";
+    };
+    parsed = {
+      apiKey: extract("apiKey"),
+      authDomain: extract("authDomain"),
+      projectId: extract("projectId")
+    };
+  }
+
+  const apiKey = String(parsed?.apiKey || "").trim();
+  const projectId = String(parsed?.projectId || "").trim();
+  const authDomain = String(parsed?.authDomain || (projectId ? `${projectId}.firebaseapp.com` : "")).trim();
+  if (!apiKey || !projectId) {
+    throw new Error("apiKey와 projectId를 찾지 못했습니다. Firebase Console의 firebaseConfig 전체를 붙여넣어 주세요.");
+  }
+  return { apiKey, authDomain, projectId };
+}
+
+function mapFirebaseErrorMessage(code) {
+  const map = {
+    EMAIL_EXISTS: "이미 가입된 이메일 주소입니다. 로그인을 진행해 주세요.",
+    EMAIL_NOT_FOUND: "가입되지 않은 이메일입니다. 먼저 회원가입을 눌러 주세요.",
+    INVALID_PASSWORD: "비밀번호가 올바르지 않습니다.",
+    INVALID_LOGIN_CREDENTIALS: "이메일 또는 비밀번호가 올바르지 않습니다.",
+    INVALID_EMAIL: "이메일 주소 형식이 올바르지 않습니다.",
+    WEAK_PASSWORD: "비밀번호는 6자 이상으로 입력해 주세요.",
+    OPERATION_NOT_ALLOWED: "Firebase Console → Authentication에서 '이메일/비밀번호' 로그인을 활성화해 주세요.",
+    TOO_MANY_ATTEMPTS_TRY_LATER: "로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+    USER_DISABLED: "비활성화된 계정입니다.",
+    TOKEN_EXPIRED: "로그인 세션이 만료되었습니다. 다시 로그인해 주세요."
+  };
+  const key = String(code || "").split(":")[0].trim();
+  return map[key] || `Firebase 인증 오류: ${code || "알 수 없는 오류"}`;
+}
+
+function updateAuthUiState() {
+  const cfg = getActiveFirebaseConfig();
+  const session = firebaseState?.session;
+  const loggedIn = Boolean(cfg && session?.email && session?.uid && (session?.idToken || session?.refreshToken));
+
+  if (fbConfigStatus) {
+    fbConfigStatus.textContent = cfg ? `연결됨 (${cfg.projectId})` : "미설정";
+  }
+  if (fbConfigDetails && !cfg && authDialog?.open) {
+    fbConfigDetails.open = true;
+  }
+  if (fbConfigInput && cfg && !fbConfigInput.value.trim()) {
+    fbConfigInput.value = JSON.stringify(cfg, null, 2);
+  }
+  if (fbAutoSync) {
+    fbAutoSync.checked = Boolean(firebaseState?.autoSync);
+  }
+
+  if (authForm) authForm.hidden = loggedIn;
+  if (authSignedInPanel) authSignedInPanel.hidden = !loggedIn;
+
+  if (openAuthBtn) {
+    openAuthBtn.classList.toggle("is-connected", loggedIn);
+    if (authBtnLabel) {
+      authBtnLabel.textContent = loggedIn ? session.email.split("@")[0] : "로그인";
+    }
+  }
+
+  if (authAccountBadge) {
+    if (!loggedIn) {
+      authAccountBadge.hidden = true;
+      authAccountBadge.replaceChildren();
+    } else {
+      authAccountBadge.hidden = false;
+      const syncText = firebaseState.lastSyncAt
+        ? `마지막 동기화: ${new Date(firebaseState.lastSyncAt).toLocaleString("ko-KR")}`
+        : `UID: ${session.uid}`;
+      const meta = detailElement("div", "gd-account-meta");
+      meta.append(
+        detailElement("span", "", `✉ ${session.email} (로그인됨)`),
+        detailElement("small", "", syncText)
+      );
+      authAccountBadge.replaceChildren(meta);
+    }
+  }
+}
+
+function openAuthDialog({ updateHash = true } = {}) {
+  if (importDialog.open) importDialog.close();
+  if (cloudDialog.open) cloudDialog.close();
+  if (mobileDialog?.open) mobileDialog.close();
+  if (!firebaseState) firebaseState = loadFirebaseState();
+  updateAuthUiState();
+  if (!getActiveFirebaseConfig() && fbConfigDetails) {
+    fbConfigDetails.open = true;
+  }
+  if (authDialog && !authDialog.open) {
+    authDialog.showModal();
+  }
+  if (updateHash && window.location.hash !== "#login") {
+    history.replaceState(null, "", "#login");
+  }
+}
+
+function closeAuthDialog() {
+  if (authDialog && authDialog.open) {
+    authDialog.close();
+  }
+  if (window.location.hash === "#login" || window.location.hash === "#auth") {
+    history.replaceState(null, "", "#wishes");
+  }
+}
+
+async function firebaseIdentityRequest(endpoint, body) {
+  const cfg = getActiveFirebaseConfig();
+  if (!cfg) {
+    if (fbConfigDetails) fbConfigDetails.open = true;
+    throw new Error("먼저 아래 'Firebase 연결 설정'에 apiKey와 projectId를 저장해 주세요.");
+  }
+  const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${endpoint}?key=${encodeURIComponent(cfg.apiKey)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(mapFirebaseErrorMessage(data?.error?.message));
+  }
+  return data;
+}
+
+async function ensureFreshFirebaseIdToken() {
+  const cfg = getActiveFirebaseConfig();
+  const session = firebaseState?.session;
+  if (!cfg || !session) {
+    throw new Error("먼저 이메일로 로그인해 주세요.");
+  }
+  if (session.idToken && Number(session.expiresAt || 0) > Date.now() + 60000) {
+    return session.idToken;
+  }
+  if (!session.refreshToken) {
+    firebaseState.session = null;
+    saveFirebaseState();
+    updateAuthUiState();
+    throw new Error("로그인 세션이 만료되었습니다. 다시 로그인해 주세요.");
+  }
+
+  const body = new URLSearchParams({
+    grant_type: "refresh_token",
+    refresh_token: session.refreshToken
+  });
+  const res = await fetch(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(cfg.apiKey)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: body.toString()
+  });
+  const data = await res.json();
+  if (!res.ok || !data?.id_token) {
+    firebaseState.session = null;
+    saveFirebaseState();
+    updateAuthUiState();
+    throw new Error("로그인 세션이 만료되었습니다. 다시 로그인해 주세요.");
+  }
+
+  firebaseState.session = {
+    ...session,
+    idToken: data.id_token,
+    refreshToken: data.refresh_token || session.refreshToken,
+    uid: data.user_id || session.uid,
+    expiresAt: Date.now() + (Number(data.expires_in || 3600) * 1000)
+  };
+  saveFirebaseState();
+  return firebaseState.session.idToken;
+}
+
+function setAuthBusy(busy) {
+  if (authLoginBtn) authLoginBtn.disabled = busy;
+  if (authSignupBtn) authSignupBtn.disabled = busy;
+  if (authResetBtn) authResetBtn.disabled = busy;
+}
+
+async function handleFirebaseAuthSubmit(mode) {
+  const email = (authEmailInput?.value || "").trim();
+  const password = authPasswordInput?.value || "";
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    setCloudFeedback(authFeedback, "올바른 이메일 주소를 입력해 주세요.", "error");
+    authEmailInput?.focus();
+    return;
+  }
+  if (mode !== "reset" && password.length < 6) {
+    setCloudFeedback(authFeedback, "비밀번호는 6자 이상 입력해 주세요.", "error");
+    authPasswordInput?.focus();
+    return;
+  }
+
+  setAuthBusy(true);
+  setCloudFeedback(
+    authFeedback,
+    mode === "signup" ? "회원가입 진행 중..." : mode === "reset" ? "비밀번호 재설정 메일 전송 중..." : "로그인 중...",
+    ""
+  );
+
+  try {
+    if (mode === "reset") {
+      await firebaseIdentityRequest("sendOobCode", { requestType: "PASSWORD_RESET", email });
+      setCloudFeedback(authFeedback, `${email} 로 비밀번호 재설정 메일을 보냈습니다.`, "success");
+      return;
+    }
+
+    const endpoint = mode === "signup" ? "signUp" : "signInWithPassword";
+    const data = await firebaseIdentityRequest(endpoint, {
+      email,
+      password,
+      returnSecureToken: true
+    });
+    firebaseState.session = {
+      uid: data.localId,
+      email: data.email || email,
+      idToken: data.idToken,
+      refreshToken: data.refreshToken,
+      expiresAt: Date.now() + (Number(data.expiresIn || 3600) * 1000)
+    };
+    saveFirebaseState();
+    if (authPasswordInput) authPasswordInput.value = "";
+    updateAuthUiState();
+    setCloudFeedback(authFeedback, "", "");
+    setCloudFeedback(
+      fbSyncFeedback,
+      mode === "signup"
+        ? "회원가입 및 로그인 완료! 'Firebase에 저장'으로 현재 기록을 백업하세요."
+        : "로그인되었습니다! '불러오기'로 다른 기기의 기록을 가져올 수 있습니다.",
+      "success"
+    );
+  } catch (error) {
+    setCloudFeedback(authFeedback, error instanceof Error ? error.message : "이메일 인증에 실패했습니다.", "error");
+  } finally {
+    setAuthBusy(false);
+  }
+}
+
+async function saveToFirebaseCloud({ silent = false } = {}) {
+  const cfg = getActiveFirebaseConfig();
+  const session = firebaseState?.session;
+  if (!cfg || !session?.uid) return;
+
+  if (fbSaveBtn) fbSaveBtn.disabled = true;
+  if (fbLoadBtn) fbLoadBtn.disabled = true;
+  if (!silent) setCloudFeedback(fbSyncFeedback, "Firebase 클라우드에 저장하는 중...", "");
+
+  try {
+    const idToken = await ensureFreshFirebaseIdToken();
+    const uid = firebaseState.session.uid;
+    const nowIso = new Date().toISOString();
+    const payloadJson = JSON.stringify(buildCloudBackupPayload());
+    const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/(default)/documents/users/${encodeURIComponent(uid)}?updateMask.fieldPaths=payloadJson&updateMask.fieldPaths=updatedAt`;
+    const res = await fetch(docUrl, {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        fields: {
+          payloadJson: { stringValue: payloadJson },
+          updatedAt: { stringValue: nowIso }
+        }
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      if (res.status === 403) {
+        throw new Error("Firestore 권한 거부(403). Firebase 설정 아래의 '보안 규칙'을 Firestore에 게시해 주세요.");
+      }
+      throw new Error(data?.error?.message || `Firebase 저장 실패 (HTTP ${res.status})`);
+    }
+    firebaseState.lastSyncAt = nowIso;
+    saveFirebaseState();
+    updateAuthUiState();
+    if (!silent) {
+      setCloudFeedback(fbSyncFeedback, "Firebase 클라우드에 저장했습니다! 다른 기기에서 로그인해 바로 불러올 수 있습니다.", "success");
+    }
+  } catch (error) {
+    if (!silent) {
+      setCloudFeedback(fbSyncFeedback, error instanceof Error ? error.message : "Firebase 저장 실패", "error");
+    }
+  } finally {
+    if (fbSaveBtn) fbSaveBtn.disabled = false;
+    if (fbLoadBtn) fbLoadBtn.disabled = false;
+  }
+}
+
+async function loadFromFirebaseCloud({ silent = false } = {}) {
+  const cfg = getActiveFirebaseConfig();
+  const session = firebaseState?.session;
+  if (!cfg || !session?.uid) return;
+
+  if (fbSaveBtn) fbSaveBtn.disabled = true;
+  if (fbLoadBtn) fbLoadBtn.disabled = true;
+  if (!silent) setCloudFeedback(fbSyncFeedback, "Firebase 클라우드에서 기록을 불러오는 중...", "");
+
+  try {
+    const idToken = await ensureFreshFirebaseIdToken();
+    const uid = firebaseState.session.uid;
+    const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/(default)/documents/users/${encodeURIComponent(uid)}`;
+    const res = await fetch(docUrl, {
+      headers: { Authorization: `Bearer ${idToken}` }
+    });
+    if (res.status === 404) {
+      throw new Error("이 이메일 계정에 아직 저장된 클라우드 기록이 없습니다. 먼저 'Firebase에 저장'을 눌러 주세요.");
+    }
+    const data = await res.json();
+    if (!res.ok) {
+      if (res.status === 403) {
+        throw new Error("Firestore 권한 거부(403). Firebase 설정 아래의 '보안 규칙'을 Firestore에 게시해 주세요.");
+      }
+      throw new Error(data?.error?.message || `Firebase 불러오기 실패 (HTTP ${res.status})`);
+    }
+    const rawJson = data?.fields?.payloadJson?.stringValue;
+    if (!rawJson) {
+      throw new Error("저장된 기원 데이터 형식을 찾을 수 없습니다.");
+    }
+    const parsed = JSON.parse(rawJson);
+    applyCloudBackupPayload(parsed, { merge: fbMergeToggle?.checked !== false });
+    firebaseState.lastSyncAt = data?.fields?.updatedAt?.stringValue || new Date().toISOString();
+    saveFirebaseState();
+    updateAuthUiState();
+    if (!silent) {
+      setCloudFeedback(fbSyncFeedback, "Firebase 클라우드에서 기록을 불러와 반영했습니다!", "success");
+    }
+  } catch (error) {
+    if (!silent) {
+      setCloudFeedback(fbSyncFeedback, error instanceof Error ? error.message : "Firebase 불러오기 실패", "error");
+    }
+  } finally {
+    if (fbSaveBtn) fbSaveBtn.disabled = false;
+    if (fbLoadBtn) fbLoadBtn.disabled = false;
+  }
+}
+
+function logoutFirebaseUser() {
+  if (!firebaseState) firebaseState = loadFirebaseState();
+  firebaseState.session = null;
+  saveFirebaseState();
+  updateAuthUiState();
+  setCloudFeedback(fbSyncFeedback, "", "");
+  setCloudFeedback(authFeedback, "로그아웃되었습니다.", "");
 }
 
 /* Google Drive OAuth (drive.file) */
@@ -3572,23 +4004,30 @@ function handleHashRoute() {
   } else if (hash === "google") {
     if (importDialog.open) importDialog.close();
     if (mobileDialog?.open) mobileDialog.close();
+    if (authDialog?.open) authDialog.close();
     openCloudDialog({ updateHash: false, tab: "gdrive" });
+  } else if (hash === "login" || hash === "auth") {
+    openAuthDialog({ updateHash: false });
   } else if (hash === "mobile") {
+    if (authDialog?.open) authDialog.close();
     openMobileDialog({ updateHash: false });
   } else if (hash === "characters") {
     if (importDialog.open) importDialog.close();
     if (cloudDialog.open) cloudDialog.close();
     if (mobileDialog?.open) mobileDialog.close();
+    if (authDialog?.open) authDialog.close();
     switchView("characters", { updateHash: false });
   } else if (hash === "account") {
     if (importDialog.open) importDialog.close();
     if (cloudDialog.open) cloudDialog.close();
     if (mobileDialog?.open) mobileDialog.close();
+    if (authDialog?.open) authDialog.close();
     switchView("account", { updateHash: false });
   } else {
     if (importDialog.open) importDialog.close();
     if (cloudDialog.open) cloudDialog.close();
     if (mobileDialog?.open) mobileDialog.close();
+    if (authDialog?.open) authDialog.close();
     switchView("wishes", { updateHash: false });
   }
 }
@@ -3624,6 +4063,7 @@ topbarResetBtn.addEventListener("click", () => {
   if (importDialog.open) closeImportDialog();
   else if (cloudDialog.open) closeCloudDialog();
   else if (mobileDialog?.open) closeMobileDialog();
+  else if (authDialog?.open) closeAuthDialog();
   else if (dialog.open) dialog.close();
   else {
     wishPoolFilter.value = "";
@@ -3689,6 +4129,52 @@ importDialog.addEventListener("cancel", (event) => {
 });
 
 openCloudBtn.addEventListener("click", () => openCloudDialog());
+openAuthBtn?.addEventListener("click", () => openAuthDialog());
+authDialogClose?.addEventListener("click", closeAuthDialog);
+authDialog?.addEventListener("click", (event) => {
+  if (event.target === authDialog) closeAuthDialog();
+});
+authDialog?.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeAuthDialog();
+});
+authForm?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  handleFirebaseAuthSubmit("login");
+});
+authSignupBtn?.addEventListener("click", () => handleFirebaseAuthSubmit("signup"));
+authResetBtn?.addEventListener("click", () => handleFirebaseAuthSubmit("reset"));
+authLogoutBtn?.addEventListener("click", logoutFirebaseUser);
+fbSaveBtn?.addEventListener("click", () => saveToFirebaseCloud());
+fbLoadBtn?.addEventListener("click", () => loadFromFirebaseCloud());
+fbAutoSync?.addEventListener("change", () => {
+  if (!firebaseState) firebaseState = loadFirebaseState();
+  firebaseState.autoSync = fbAutoSync.checked;
+  saveFirebaseState();
+});
+fbSaveConfigBtn?.addEventListener("click", () => {
+  try {
+    const parsed = parseFirebaseConfigText(fbConfigInput?.value);
+    if (!firebaseState) firebaseState = loadFirebaseState();
+    firebaseState.config = parsed;
+    saveFirebaseState();
+    updateAuthUiState();
+    setCloudFeedback(fbConfigFeedback, `Firebase(${parsed.projectId}) 연결 설정을 저장했습니다! 이제 이메일 회원가입·로그인을 사용할 수 있습니다.`, "success");
+    if (fbConfigDetails) fbConfigDetails.open = false;
+  } catch (error) {
+    setCloudFeedback(fbConfigFeedback, error instanceof Error ? error.message : "설정을 해석하지 못했습니다.", "error");
+  }
+});
+fbClearConfigBtn?.addEventListener("click", () => {
+  firebaseState = { config: { ...DEFAULT_FIREBASE_CONFIG }, autoSync: true, session: null, lastSyncAt: "" };
+  saveFirebaseState();
+  if (fbConfigInput) fbConfigInput.value = "";
+  updateAuthUiState();
+  setCloudFeedback(fbConfigFeedback, "저장된 Firebase 설정을 초기화했습니다.", "");
+});
+copyFbRulesBtn?.addEventListener("click", () => {
+  copyTextFromTextarea(fbRulesCode, copyFbRulesBtn, fbRulesFeedback, "Firestore 보안 규칙을 복사했습니다!");
+});
 openGoogleBtn?.addEventListener("click", () => openCloudDialog({ tab: "gdrive" }));
 cloudDialogClose.addEventListener("click", closeCloudDialog);
 cloudDialog.addEventListener("click", (event) => {
@@ -4036,6 +4522,8 @@ function initPwaSupport() {
 
 /* ---------------- Init ---------------- */
 
+firebaseState = loadFirebaseState();
+updateAuthUiState();
 initPwaSupport();
 refreshWishPowerShellCommands();
 checkLocalServerSupport();

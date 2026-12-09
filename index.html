@@ -50,6 +50,9 @@
           <button id="open-mobile-btn" class="cream-pill-btn compact-pill" type="button" title="휴대폰에서 열기 · 설치 안내">
             <span aria-hidden="true">📱</span> <span class="btn-label-hide-xs">모바일</span>
           </button>
+          <button id="open-auth-btn" class="cream-pill-btn compact-pill" type="button" title="이메일 로그인 및 Firebase 동기화">
+            <span aria-hidden="true">🔑</span> <span id="auth-btn-label" class="btn-label-hide-xs">로그인</span>
+          </button>
           <button id="open-google-btn" class="cream-pill-btn compact-pill" type="button" title="Google 계정 연결 및 Google Drive 백업">
             <span class="google-g-mark" aria-hidden="true">G</span> <span id="google-btn-label" class="btn-label-hide-xs">Google</span>
           </button>
@@ -885,6 +888,94 @@
             </div>
           </li>
         </ol>
+      </div>
+    </dialog>
+
+    <dialog id="auth-dialog" class="import-dialog" aria-labelledby="auth-dialog-title">
+      <div class="import-modal-head">
+        <div>
+          <p class="eyebrow">EMAIL ACCOUNT · FIREBASE CLOUD</p>
+          <h2 id="auth-dialog-title">이메일 로그인</h2>
+        </div>
+        <button id="auth-dialog-close" class="close-pill-btn" type="button" aria-label="이메일 로그인 창 닫기">×</button>
+      </div>
+
+      <div class="import-panel">
+        <form id="auth-form" class="cloud-card">
+          <h3>이메일과 비밀번호로 로그인</h3>
+          <p>PC와 휴대폰에서 같은 이메일로 로그인하면 기원 기록·보유 캐릭터·내 명단을 Firebase 클라우드에 안전하게 동기화할 수 있습니다.</p>
+          <div class="cloud-form-grid">
+            <label class="cloud-field">
+              <span>이메일 주소</span>
+              <input id="auth-email" type="email" autocomplete="email" placeholder="example@gmail.com" required />
+            </label>
+            <label class="cloud-field">
+              <span>비밀번호 (6자 이상)</span>
+              <input id="auth-password" type="password" autocomplete="current-password" minlength="6" placeholder="••••••" required />
+            </label>
+          </div>
+          <div class="import-action-row">
+            <button id="auth-login-btn" class="navy-pill-btn" type="submit">로그인</button>
+            <button id="auth-signup-btn" class="cream-pill-btn" type="button">회원가입</button>
+            <button id="auth-reset-btn" class="cream-pill-btn compact-pill" type="button">비밀번호 재설정 메일</button>
+          </div>
+          <p id="auth-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
+        </form>
+
+        <div id="auth-signed-in-panel" class="cloud-card" hidden>
+          <div id="auth-account-badge" class="gd-account-badge"></div>
+          <div class="cloud-options-col">
+            <label class="checkbox-label">
+              <input id="fb-merge-toggle" type="checkbox" checked />
+              <span>클라우드에서 불러올 때 기존 로컬 기록과 병합</span>
+            </label>
+            <label class="checkbox-label">
+              <input id="fb-auto-sync" type="checkbox" checked />
+              <span>로그인 상태에서 기원 기록·보유 캐릭터 변경 시 Firebase 자동 동기화</span>
+            </label>
+          </div>
+          <div class="import-action-row">
+            <button id="fb-save-btn" class="navy-pill-btn" type="button">☁ Firebase에 저장</button>
+            <button id="fb-load-btn" class="cream-pill-btn" type="button">↓ Firebase에서 불러오기</button>
+            <button id="auth-logout-btn" class="cream-pill-btn danger-pill compact-pill" type="button">로그아웃</button>
+          </div>
+          <p id="fb-sync-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
+        </div>
+
+        <details id="fb-config-details" class="advanced-options">
+          <summary>Firebase 연결 설정 (<span id="fb-config-status">미설정</span> · 최초 1회)</summary>
+          <div class="paste-box-inner">
+            <ol class="cloud-guide-list">
+              <li><a href="https://console.firebase.google.com/" target="_blank" rel="noreferrer">Firebase Console</a>에서 프로젝트 생성 → <strong>Authentication → 로그인 방법 → 이메일/비밀번호</strong> 사용 설정.</li>
+              <li><strong>Firestore Database</strong> 만들기 후 아래 보안 규칙을 붙여넣고 <strong>게시</strong>하세요.</li>
+              <li>프로젝트 설정 → 웹 앱 추가에서 복사한 <code>firebaseConfig</code> 객체(또는 JSON)를 아래에 그대로 붙여넣으세요.</li>
+            </ol>
+            <label class="cloud-field">
+              <span>Firebase 웹 앱 설정 붙여넣기 (<code>apiKey</code>, <code>authDomain</code>, <code>projectId</code>)</span>
+              <textarea id="fb-config-input" class="url-input" rows="4" spellcheck="false" autocomplete="off" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "..." };'></textarea>
+            </label>
+            <div class="import-action-row">
+              <button id="fb-save-config-btn" class="navy-pill-btn compact-pill" type="button">Firebase 설정 저장</button>
+              <button id="fb-clear-config-btn" class="cream-pill-btn danger-pill compact-pill" type="button">설정 초기화</button>
+            </div>
+            <p id="fb-config-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
+            <details class="advanced-options">
+              <summary>Firestore 보안 규칙 복사하기 (본인 데이터만 접근 허용)</summary>
+              <div class="paste-box-inner">
+                <textarea id="fb-rules-code" rows="6" readonly spellcheck="false">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      allow read, write: if request.auth != null &amp;&amp; request.auth.uid == userId;
+    }
+  }
+}</textarea>
+                <button id="copy-fb-rules-btn" class="cream-pill-btn compact-pill" type="button">보안 규칙 복사</button>
+                <p id="fb-rules-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
+              </div>
+            </details>
+          </div>
+        </details>
       </div>
     </dialog>
 
