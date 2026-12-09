@@ -45,6 +45,7 @@ const WISHES_STORAGE_KEY = "teyvat-station-wishes-v1";
 const OWNED_STORAGE_KEY = "teyvat-station-owned-v1";
 const CLOUD_STORAGE_KEY = "teyvat-station-cloud-v1";
 const CLOUD_BACKUP_FILENAME = "teyvat-station-backup.json";
+const DEFAULT_GOOGLE_CLIENT_ID = "";
 const PAGE_SIZE = 10;
 
 const WISH_POOLS = {
@@ -164,6 +165,8 @@ const ownedShowAllBtn = document.querySelector("#owned-show-all-btn");
 
 // DOM references — Cloud Backup Modal
 const openCloudBtn = document.querySelector("#open-cloud-btn");
+const openGoogleBtn = document.querySelector("#open-google-btn");
+const googleBtnLabel = document.querySelector("#google-btn-label");
 const installAppBtn = document.querySelector("#install-app-btn");
 const openMobileBtn = document.querySelector("#open-mobile-btn");
 const mobileDialog = document.querySelector("#mobile-dialog");
@@ -188,9 +191,14 @@ const ghDisconnectBtn = document.querySelector("#gh-disconnect-btn");
 const ghFeedback = document.querySelector("#gh-feedback");
 const gdClientIdInput = document.querySelector("#gd-client-id");
 const gdCurrentOrigin = document.querySelector("#gd-current-origin");
+const copyGdOriginBtn = document.querySelector("#copy-gd-origin-btn");
+const gdSetupDetails = document.querySelector("#gd-setup-details");
+const gdAccountBadge = document.querySelector("#gd-account-badge");
+const gdAutoSync = document.querySelector("#gd-auto-sync");
 const gdConnectBtn = document.querySelector("#gd-connect-btn");
 const gdSaveBtn = document.querySelector("#gd-save-btn");
 const gdLoadBtn = document.querySelector("#gd-load-btn");
+const gdDisconnectBtn = document.querySelector("#gd-disconnect-btn");
 const gdFeedback = document.querySelector("#gd-feedback");
 const cloudFileSaveBtn = document.querySelector("#cloud-file-save-btn");
 const cloudFileLoadInput = document.querySelector("#cloud-file-load-input");
@@ -287,6 +295,7 @@ let wishStore = loadWishStore();
 let ownedStore = loadOwnedStore();
 let cloudSettings = loadCloudSettings();
 let gdAccessToken = "";
+let gdUserInfo = null;
 let autoCloudSyncTimer = null;
 let ownedViewMode = "owned";
 let ownedRankFilter = "";
@@ -432,18 +441,21 @@ function saveOwnedStore() {
 function loadCloudSettings() {
   try {
     const raw = localStorage.getItem(CLOUD_STORAGE_KEY);
-    if (!raw) return { ghToken: "", ghGistId: "", ghAutoSync: false, gdClientId: "", wishProxyUrl: "", lastSyncAt: "" };
+    if (!raw) {
+      return { ghToken: "", ghGistId: "", ghAutoSync: false, gdClientId: DEFAULT_GOOGLE_CLIENT_ID, gdAutoSync: false, wishProxyUrl: "", lastSyncAt: "" };
+    }
     const parsed = JSON.parse(raw);
     return {
       ghToken: String(parsed?.ghToken || ""),
       ghGistId: String(parsed?.ghGistId || ""),
       ghAutoSync: Boolean(parsed?.ghAutoSync),
-      gdClientId: String(parsed?.gdClientId || ""),
+      gdClientId: String(parsed?.gdClientId || DEFAULT_GOOGLE_CLIENT_ID),
+      gdAutoSync: Boolean(parsed?.gdAutoSync),
       wishProxyUrl: String(parsed?.wishProxyUrl || ""),
       lastSyncAt: String(parsed?.lastSyncAt || "")
     };
   } catch {
-    return { ghToken: "", ghGistId: "", ghAutoSync: false, gdClientId: "", wishProxyUrl: "", lastSyncAt: "" };
+    return { ghToken: "", ghGistId: "", ghAutoSync: false, gdClientId: DEFAULT_GOOGLE_CLIENT_ID, gdAutoSync: false, wishProxyUrl: "", lastSyncAt: "" };
   }
 }
 
@@ -454,6 +466,7 @@ function saveCloudSettings() {
       ghGistId: cloudSettings.ghGistId,
       ghAutoSync: cloudSettings.ghAutoSync,
       gdClientId: cloudSettings.gdClientId,
+      gdAutoSync: cloudSettings.gdAutoSync,
       wishProxyUrl: cloudSettings.wishProxyUrl,
       lastSyncAt: cloudSettings.lastSyncAt
     };
@@ -2918,8 +2931,10 @@ function syncCloudInputsFromState() {
   ghTokenInput.value = cloudSettings.ghToken || "";
   ghGistIdInput.value = cloudSettings.ghGistId || "";
   ghAutoSync.checked = Boolean(cloudSettings.ghAutoSync);
-  gdClientIdInput.value = cloudSettings.gdClientId || "";
+  gdClientIdInput.value = cloudSettings.gdClientId || DEFAULT_GOOGLE_CLIENT_ID || "";
+  if (gdAutoSync) gdAutoSync.checked = Boolean(cloudSettings.gdAutoSync);
   gdCurrentOrigin.textContent = window.location.origin === "null" ? "http://localhost:8765 (file:// 미지원)" : window.location.origin;
+  updateGoogleUiState();
   updateCloudLocalSummary();
 }
 
@@ -3082,10 +3097,13 @@ async function loadFromGitHubGist() {
 }
 
 function scheduleAutoCloudSync() {
-  if (!cloudSettings.ghAutoSync || !cloudSettings.ghToken) return;
+  const canGh = Boolean(cloudSettings.ghAutoSync && cloudSettings.ghToken);
+  const canGd = Boolean(cloudSettings.gdAutoSync && gdAccessToken);
+  if (!canGh && !canGd) return;
   clearTimeout(autoCloudSyncTimer);
   autoCloudSyncTimer = setTimeout(() => {
-    saveToGitHubGist({ silent: true });
+    if (canGh) saveToGitHubGist({ silent: true });
+    if (canGd) saveToGoogleDrive({ silent: true });
   }, 1500);
 }
 
@@ -3099,20 +3117,105 @@ function loadGoogleIdentityScript() {
     script.src = "https://accounts.google.com/gsi/client";
     script.async = true;
     script.onload = resolve;
-    script.onerror = () => reject(new Error("Google 로그인 스크립트를 불러오지 못했습니다."));
+    script.onerror = () => {
+      gsiScriptPromise = null;
+      reject(new Error("Google 로그인 스크립트를 불러오지 못했습니다. 네트워크나 광고 차단기를 확인하세요."));
+    };
     document.head.append(script);
   });
   return gsiScriptPromise;
 }
 
+function updateGoogleUiState() {
+  const connected = Boolean(gdAccessToken);
+  if (gdSaveBtn) gdSaveBtn.disabled = !connected;
+  if (gdLoadBtn) gdLoadBtn.disabled = !connected;
+  if (gdDisconnectBtn) gdDisconnectBtn.hidden = !connected;
+  if (gdConnectBtn) {
+    gdConnectBtn.textContent = connected ? "다른 Google 계정으로 전환" : "Google 계정 연결";
+  }
+  if (openGoogleBtn) {
+    openGoogleBtn.classList.toggle("is-connected", connected);
+    if (googleBtnLabel) {
+      googleBtnLabel.textContent = connected
+        ? (gdUserInfo?.displayName || "Google 연결됨")
+        : "Google";
+    }
+  }
+  if (gdAccountBadge) {
+    if (!connected) {
+      gdAccountBadge.hidden = true;
+      gdAccountBadge.replaceChildren();
+    } else {
+      gdAccountBadge.hidden = false;
+      const meta = detailElement("div", "gd-account-meta");
+      meta.append(
+        detailElement("span", "", gdUserInfo?.displayName ? `${gdUserInfo.displayName} (연결됨)` : "Google 계정 연결됨"),
+        detailElement("small", "", gdUserInfo?.emailAddress || "Google Drive 앱 파일 권한(drive.file) 활성화")
+      );
+      if (gdUserInfo?.photoLink) {
+        const avatar = document.createElement("img");
+        avatar.src = gdUserInfo.photoLink;
+        avatar.alt = "";
+        avatar.referrerPolicy = "no-referrer";
+        avatar.addEventListener("error", () => avatar.remove(), { once: true });
+        gdAccountBadge.replaceChildren(avatar, meta);
+      } else {
+        gdAccountBadge.replaceChildren(meta);
+      }
+    }
+  }
+}
+
+function clearGoogleSession({ revoke = false, message = "" } = {}) {
+  const prevToken = gdAccessToken;
+  gdAccessToken = "";
+  gdUserInfo = null;
+  updateGoogleUiState();
+  if (revoke && prevToken && window.google?.accounts?.oauth2?.revoke) {
+    try {
+      window.google.accounts.oauth2.revoke(prevToken);
+    } catch {
+      // Ignore revoke error
+    }
+  }
+  if (message) {
+    setCloudFeedback(gdFeedback, message, "");
+  }
+}
+
+async function fetchGoogleDriveProfile() {
+  if (!gdAccessToken) return;
+  try {
+    const res = await fetch("https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress,photoLink)", {
+      headers: { Authorization: `Bearer ${gdAccessToken}` }
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data?.user) {
+      gdUserInfo = data.user;
+      updateGoogleUiState();
+    }
+  } catch {
+    // Profile badge is optional
+  }
+}
+
 async function connectGoogleDrive() {
-  const clientId = gdClientIdInput.value.trim();
+  const clientId = (gdClientIdInput?.value || cloudSettings.gdClientId || DEFAULT_GOOGLE_CLIENT_ID || "").trim();
   if (!clientId) {
-    setCloudFeedback(gdFeedback, "먼저 Google OAuth 2.0 Client ID를 입력해 주세요.", "error");
+    if (gdSetupDetails) gdSetupDetails.open = true;
+    setCloudFeedback(gdFeedback, "먼저 Google OAuth 2.0 Client ID를 입력해 주세요. 아래 '발급 방법 보기'에서 1분 만에 생성할 수 있습니다.", "error");
+    gdClientIdInput?.focus();
+    return;
+  }
+  if (!/\.apps\.googleusercontent\.com$/i.test(clientId)) {
+    setCloudFeedback(gdFeedback, "Client ID 형식을 확인해 주세요. 보통 '.apps.googleusercontent.com'으로 끝납니다.", "error");
+    gdClientIdInput?.focus();
     return;
   }
   if (window.location.protocol === "file:") {
-    setCloudFeedback(gdFeedback, "Google Drive OAuth는 file:// 에서 동작하지 않습니다. 실행하기.bat 또는 GitHub Pages에서 열어주세요.", "error");
+    setCloudFeedback(gdFeedback, "Google 로그인은 file:// 에서 동작하지 않습니다. 티바트 스테이션.exe, 실행하기.bat 또는 GitHub Pages에서 열어주세요.", "error");
     return;
   }
 
@@ -3126,19 +3229,31 @@ async function connectGoogleDrive() {
     const tokenClient = window.google.accounts.oauth2.initTokenClient({
       client_id: clientId,
       scope: "https://www.googleapis.com/auth/drive.file",
-      callback: (response) => {
+      callback: async (response) => {
         gdConnectBtn.disabled = false;
         if (response?.error) {
-          setCloudFeedback(gdFeedback, `Google 인증 실패: ${response.error}`, "error");
+          setCloudFeedback(gdFeedback, `Google 인증 실패: ${response.error_description || response.error}`, "error");
           return;
         }
-        gdAccessToken = response.access_token;
-        gdSaveBtn.disabled = false;
-        gdLoadBtn.disabled = false;
-        setCloudFeedback(gdFeedback, "Google Drive에 연결되었습니다! 저장 또는 불러오기를 진행하세요.", "success");
+        gdAccessToken = response.access_token || "";
+        gdUserInfo = null;
+        updateGoogleUiState();
+        await fetchGoogleDriveProfile();
+        setCloudFeedback(gdFeedback, "Google 계정에 연결되었습니다! 이제 저장 또는 불러오기를 진행할 수 있습니다.", "success");
+      },
+      error_callback: (err) => {
+        gdConnectBtn.disabled = false;
+        const type = err?.type || "";
+        if (type === "popup_closed") {
+          setCloudFeedback(gdFeedback, "Google 로그인 창이 닫혔습니다. 다시 시도해 주세요.", "error");
+        } else if (type === "popup_failed_to_open") {
+          setCloudFeedback(gdFeedback, "브라우저 팝업이 차단되었습니다. 이 사이트의 팝업을 허용한 뒤 다시 눌러 주세요.", "error");
+        } else {
+          setCloudFeedback(gdFeedback, `Google 로그인 창을 열지 못했습니다 (${type || "오류"}).`, "error");
+        }
       }
     });
-    tokenClient.requestAccessToken({ prompt: "consent" });
+    tokenClient.requestAccessToken({ prompt: gdAccessToken ? "select_account" : "consent" });
   } catch (error) {
     gdConnectBtn.disabled = false;
     setCloudFeedback(gdFeedback, error instanceof Error ? error.message : "Google 연결에 실패했습니다.", "error");
@@ -3150,16 +3265,20 @@ async function findGoogleDriveBackupFileId() {
   const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`, {
     headers: { Authorization: `Bearer ${gdAccessToken}` }
   });
+  if (res.status === 401) {
+    clearGoogleSession();
+    throw new Error("Google 로그인 세션이 만료되었습니다. 'Google 계정 연결'을 다시 눌러 주세요.");
+  }
   if (!res.ok) throw new Error(`Google Drive 목록 조회 실패 (HTTP ${res.status})`);
   const data = await res.json();
   return data?.files?.[0]?.id || "";
 }
 
-async function saveToGoogleDrive() {
+async function saveToGoogleDrive({ silent = false } = {}) {
   if (!gdAccessToken) return;
   gdSaveBtn.disabled = true;
   gdLoadBtn.disabled = true;
-  setCloudFeedback(gdFeedback, "Google Drive에 저장하는 중...", "");
+  if (!silent) setCloudFeedback(gdFeedback, "Google Drive에 저장하는 중...", "");
 
   try {
     const existingId = await findGoogleDriveBackupFileId();
@@ -3187,17 +3306,24 @@ async function saveToGoogleDrive() {
       },
       body: multipartBody
     });
+    if (res.status === 401) {
+      clearGoogleSession();
+      throw new Error("Google 로그인 세션이 만료되었습니다. 'Google 계정 연결'을 다시 눌러 주세요.");
+    }
     if (!res.ok) throw new Error(`Google Drive 저장 실패 (HTTP ${res.status})`);
 
     cloudSettings.lastSyncAt = new Date().toISOString();
     saveCloudSettings();
     updateCloudLocalSummary();
-    setCloudFeedback(gdFeedback, "내 Google Drive에 백업 파일을 저장했습니다!", "success");
+    if (!silent) {
+      setCloudFeedback(gdFeedback, "내 Google Drive에 백업 파일을 저장했습니다!", "success");
+    }
   } catch (error) {
-    setCloudFeedback(gdFeedback, error instanceof Error ? error.message : "Google Drive 저장 실패", "error");
+    if (!silent) {
+      setCloudFeedback(gdFeedback, error instanceof Error ? error.message : "Google Drive 저장 실패", "error");
+    }
   } finally {
-    gdSaveBtn.disabled = false;
-    gdLoadBtn.disabled = false;
+    updateGoogleUiState();
   }
 }
 
@@ -3213,6 +3339,10 @@ async function loadFromGoogleDrive() {
     const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`, {
       headers: { Authorization: `Bearer ${gdAccessToken}` }
     });
+    if (res.status === 401) {
+      clearGoogleSession();
+      throw new Error("Google 로그인 세션이 만료되었습니다. 'Google 계정 연결'을 다시 눌러 주세요.");
+    }
     if (!res.ok) throw new Error(`Google Drive 다운로드 실패 (HTTP ${res.status})`);
     const parsed = await res.json();
     applyCloudBackupPayload(parsed, { merge: cloudMergeToggle.checked });
@@ -3223,8 +3353,7 @@ async function loadFromGoogleDrive() {
   } catch (error) {
     setCloudFeedback(gdFeedback, error instanceof Error ? error.message : "Google Drive 불러오기 실패", "error");
   } finally {
-    gdSaveBtn.disabled = false;
-    gdLoadBtn.disabled = false;
+    updateGoogleUiState();
   }
 }
 
@@ -3352,14 +3481,19 @@ function closeImportDialog() {
   }
 }
 
-function openCloudDialog({ updateHash = true } = {}) {
+function openCloudDialog({ updateHash = true, tab = "" } = {}) {
   if (importDialog.open) importDialog.close();
+  if (mobileDialog?.open) mobileDialog.close();
   syncCloudInputsFromState();
+  if (tab) {
+    switchCloudTab(tab);
+  }
   if (!cloudDialog.open) {
     cloudDialog.showModal();
   }
-  if (updateHash && window.location.hash !== "#cloud") {
-    history.replaceState(null, "", "#cloud");
+  const targetHash = tab === "gdrive" ? "#google" : "#cloud";
+  if (updateHash && window.location.hash !== targetHash) {
+    history.replaceState(null, "", targetHash);
   }
 }
 
@@ -3367,7 +3501,7 @@ function closeCloudDialog() {
   if (cloudDialog.open) {
     cloudDialog.close();
   }
-  if (window.location.hash === "#cloud") {
+  if (window.location.hash === "#cloud" || window.location.hash === "#google") {
     history.replaceState(null, "", "#wishes");
   }
 }
@@ -3435,6 +3569,10 @@ function handleHashRoute() {
     if (importDialog.open) importDialog.close();
     if (mobileDialog?.open) mobileDialog.close();
     openCloudDialog({ updateHash: false });
+  } else if (hash === "google") {
+    if (importDialog.open) importDialog.close();
+    if (mobileDialog?.open) mobileDialog.close();
+    openCloudDialog({ updateHash: false, tab: "gdrive" });
   } else if (hash === "mobile") {
     openMobileDialog({ updateHash: false });
   } else if (hash === "characters") {
@@ -3551,6 +3689,7 @@ importDialog.addEventListener("cancel", (event) => {
 });
 
 openCloudBtn.addEventListener("click", () => openCloudDialog());
+openGoogleBtn?.addEventListener("click", () => openCloudDialog({ tab: "gdrive" }));
 cloudDialogClose.addEventListener("click", closeCloudDialog);
 cloudDialog.addEventListener("click", (event) => {
   if (event.target === cloudDialog) closeCloudDialog();
@@ -3589,8 +3728,26 @@ ghDisconnectBtn.addEventListener("click", () => {
   setCloudFeedback(ghFeedback, "저장된 GitHub 토큰과 Gist 연결 정보를 지웠습니다.", "");
 });
 gdConnectBtn.addEventListener("click", connectGoogleDrive);
-gdSaveBtn.addEventListener("click", saveToGoogleDrive);
+gdSaveBtn.addEventListener("click", () => saveToGoogleDrive());
 gdLoadBtn.addEventListener("click", loadFromGoogleDrive);
+gdDisconnectBtn?.addEventListener("click", () => clearGoogleSession({ revoke: true, message: "Google 계정 연결을 해제했습니다." }));
+gdClientIdInput?.addEventListener("input", () => {
+  cloudSettings.gdClientId = gdClientIdInput.value.trim();
+  saveCloudSettings();
+});
+gdAutoSync?.addEventListener("change", () => {
+  cloudSettings.gdAutoSync = gdAutoSync.checked;
+  saveCloudSettings();
+});
+copyGdOriginBtn?.addEventListener("click", async () => {
+  const originText = gdCurrentOrigin?.textContent?.trim() || window.location.origin;
+  try {
+    await navigator.clipboard.writeText(originText);
+    setCloudFeedback(gdFeedback, `승인된 원본 주소(${originText})를 복사했습니다!`, "success");
+  } catch {
+    setCloudFeedback(gdFeedback, `아래 주소를 직접 복사해 주세요: ${originText}`, "");
+  }
+});
 cloudFileSaveBtn.addEventListener("click", saveIntegratedBackupFile);
 cloudFileLoadInput.addEventListener("change", () => loadIntegratedBackupFile(cloudFileLoadInput.files[0]));
 

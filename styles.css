@@ -1376,6 +1376,45 @@ h1, h2, h3, p { margin-top: 0; }
 .cloud-options-col { display: grid; gap: 7px; }
 .cloud-guide-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 11px; color: #4b5362; line-height: 1.6; }
 .cloud-guide-list a { color: #3e6480; font-weight: 600; }
+.google-g-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #4285f4;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+.cream-pill-btn.is-connected {
+  border-color: #77a88e;
+  background: #e4f1ea;
+  color: #265a3f;
+}
+.gd-account-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid #96bfa8;
+  border-radius: 8px;
+  background: #e7f3ec;
+  color: #214f37;
+  font-size: 12px;
+  font-weight: 600;
+}
+.gd-account-badge[hidden] { display: none; }
+.gd-account-badge img {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+.gd-account-meta { display: grid; gap: 1px; min-width: 0; }
+.gd-account-meta small { font-size: 11px; font-weight: 400; color: #3f6d55; word-break: break-all; }
 
 /* 캐릭터 상세 모달 */
 .character-dialog {

@@ -12,7 +12,7 @@ $listener = $null
 $port = $StartPort
 for ($candidate = $StartPort; $candidate -le ($StartPort + 20); $candidate++) {
   $testListener = New-Object System.Net.HttpListener
-  $testListener.Prefixes.Add("http://127.0.0.1:$candidate/")
+  $testListener.Prefixes.Add("http://localhost:$candidate/")
   try {
     $testListener.Start()
     $listener = $testListener
@@ -27,7 +27,7 @@ if (-not $listener) {
   throw "사용 가능한 로컬 포트를 찾지 못했습니다 ($StartPort~$($StartPort + 20))."
 }
 
-$baseUrl = "http://127.0.0.1:$port/"
+$baseUrl = "http://localhost:$port/"
 Write-Host ""
 Write-Host "  ✦ Teyvat Station 원신 기원 트래커 서버 실행 중" -ForegroundColor Yellow
 Write-Host "  접속 주소: ${baseUrl}#import" -ForegroundColor Cyan

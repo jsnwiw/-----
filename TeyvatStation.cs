@@ -61,7 +61,7 @@ namespace TeyvatStationApp
 
             if (!headlessTest && !noBrowser && TryCheckExistingInstance(StartPort))
             {
-                LaunchAppWindow("http://127.0.0.1:" + StartPort + "/");
+                LaunchAppWindow("http://localhost:" + StartPort + "/");
                 return;
             }
 
@@ -94,7 +94,7 @@ namespace TeyvatStationApp
 
             using (NotifyIcon tray = CreateTrayIcon())
             {
-                Process browserProc = LaunchAppWindow("http://127.0.0.1:" + _port + "/");
+                Process browserProc = LaunchAppWindow("http://localhost:" + _port + "/");
                 if (browserProc != null)
                 {
                     Thread watchThread = new Thread(() =>
@@ -129,7 +129,7 @@ namespace TeyvatStationApp
         {
             try
             {
-                HttpWebRequest req = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + port + "/api/health");
+                HttpWebRequest req = (HttpWebRequest)WebRequest.Create("http://localhost:" + port + "/api/health");
                 req.Timeout = 700;
                 using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
                 using (StreamReader sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
@@ -149,7 +149,7 @@ namespace TeyvatStationApp
             for (int candidate = StartPort; candidate <= StartPort + MaxPortTries; candidate++)
             {
                 HttpListener test = new HttpListener();
-                test.Prefixes.Add("http://127.0.0.1:" + candidate + "/");
+                test.Prefixes.Add("http://localhost:" + candidate + "/");
                 try
                 {
                     test.Start();
@@ -192,8 +192,8 @@ namespace TeyvatStationApp
             }
 
             ContextMenuStrip menu = new ContextMenuStrip();
-            menu.Items.Add("티바트 스테이션 열기", null, (s, e) => LaunchAppWindow("http://127.0.0.1:" + _port + "/"));
-            menu.Items.Add("기원 기록 바로 가져오기", null, (s, e) => LaunchAppWindow("http://127.0.0.1:" + _port + "/#import"));
+            menu.Items.Add("티바트 스테이션 열기", null, (s, e) => LaunchAppWindow("http://localhost:" + _port + "/"));
+            menu.Items.Add("기원 기록 바로 가져오기", null, (s, e) => LaunchAppWindow("http://localhost:" + _port + "/#import"));
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("종료", null, (s, e) =>
             {
@@ -209,7 +209,7 @@ namespace TeyvatStationApp
                 ContextMenuStrip = menu,
                 Visible = true
             };
-            tray.DoubleClick += (s, e) => LaunchAppWindow("http://127.0.0.1:" + _port + "/");
+            tray.DoubleClick += (s, e) => LaunchAppWindow("http://localhost:" + _port + "/");
             return tray;
         }
 
