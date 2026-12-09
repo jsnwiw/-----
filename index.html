@@ -16,6 +16,8 @@
     <link rel="preconnect" href="https://genshin-db-api.vercel.app" />
     <link rel="preconnect" href="https://enka.network" />
     <link rel="stylesheet" href="styles.css" />
+    <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-auth-compat.js" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -920,7 +922,7 @@
             <ol class="cloud-guide-list">
               <li><a href="https://console.firebase.google.com/" target="_blank" rel="noreferrer">Firebase Console</a> → <strong>Authentication → 로그인 방법</strong>에서 <strong>이메일/비밀번호</strong>와 <strong>Google</strong>을 사용 설정하세요.</li>
               <li><strong>Firestore Database</strong> 만들기 후 아래 보안 규칙을 붙여넣고 <strong>게시</strong>하세요.</li>
-              <li>웹 앱 추가의 <code>firebaseConfig</code>를 아래에 붙여넣고, Google 로그인·연결을 쓰려면 Google 공급업체의 <strong>웹 클라이언트 ID</strong>도 입력해 주세요. (승인된 원본: <code id="fb-current-origin"></code> <button id="copy-fb-origin-btn" class="cream-pill-btn compact-pill" type="button">복사</button>)</li>
+              <li>웹 앱 추가의 <code>firebaseConfig</code>(<code>apiKey</code>, <code>authDomain</code>, <code>projectId</code>)를 아래에 붙여넣고, Authentication → 설정 → <strong>승인된 도메인</strong>에 현재 도메인이 등록되어 있는지 확인하세요. (현재 원본: <code id="fb-current-origin"></code> <button id="copy-fb-origin-btn" class="cream-pill-btn compact-pill" type="button">복사</button>)</li>
             </ol>
             <label class="cloud-field">
               <span>Firebase 웹 앱 설정 붙여넣기 (<code>apiKey</code>, <code>authDomain</code>, <code>projectId</code>)</span>

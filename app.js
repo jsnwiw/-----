@@ -50,7 +50,7 @@ const DEFAULT_FIREBASE_CONFIG = {
   apiKey: "AIzaSyA345FG2Kzx5Q6M62lN-4UOAafnQnJySAY",
   authDomain: "genshin-tracker-384f3.firebaseapp.com",
   projectId: "genshin-tracker-384f3",
-  googleClientId: ""
+  googleClientId: "906500222679-me0adln7org5eb18sri63b9mp7nj9b6i.apps.googleusercontent.com"
 };
 const PAGE_SIZE = 10;
 
@@ -3207,6 +3207,113 @@ function getActiveFirebaseConfig() {
   return null;
 }
 
+let firebaseSdkApp = null;
+let firebaseSdkAuth = null;
+let firebaseSdkConfigKey = "";
+let firebaseSdkRedirectHandled = false;
+
+async function syncSessionFromFirebaseUser(user, explicitIdToken = "") {
+  if (!user) return null;
+  const idToken = explicitIdToken || (await user.getIdToken());
+  const extractedProviders = [
+    ...new Set((user.providerData || []).map((p) => p?.providerId).filter(Boolean))
+  ];
+  if (!firebaseState) firebaseState = loadFirebaseState();
+  const providers = extractedProviders.length
+    ? extractedProviders
+    : Array.isArray(firebaseState.session?.providers)
+      ? firebaseState.session.providers
+      : [];
+  firebaseState.session = {
+    uid: user.uid,
+    email: user.email || firebaseState.session?.email || "",
+    displayName: user.displayName || firebaseState.session?.displayName || "",
+    idToken,
+    refreshToken: user.refreshToken || firebaseState.session?.refreshToken || "",
+    expiresAt: Date.now() + 50 * 60 * 1000,
+    providers
+  };
+  saveFirebaseState();
+  updateAuthUiState();
+  return firebaseState.session;
+}
+
+function ensureFirebaseSdkAuth() {
+  const cfg = getActiveFirebaseConfig();
+  if (!cfg?.apiKey || !cfg?.projectId) return null;
+  if (!window.firebase || typeof window.firebase.initializeApp !== "function" || typeof window.firebase.auth !== "function") {
+    return null;
+  }
+
+  const authDomain = cfg.authDomain || `${cfg.projectId}.firebaseapp.com`;
+  const configKey = `${cfg.apiKey}|${authDomain}|${cfg.projectId}`;
+  if (firebaseSdkAuth && firebaseSdkConfigKey === configKey) {
+    return firebaseSdkAuth;
+  }
+
+  const appName = `teyvat-station-${cfg.projectId}`;
+  const existingApp = Array.isArray(window.firebase.apps)
+    ? window.firebase.apps.find((a) => a.name === appName)
+    : null;
+  firebaseSdkApp = existingApp || window.firebase.initializeApp(
+    { apiKey: cfg.apiKey, authDomain, projectId: cfg.projectId },
+    appName
+  );
+  firebaseSdkAuth = firebaseSdkApp.auth();
+  firebaseSdkConfigKey = configKey;
+
+  firebaseSdkAuth.onAuthStateChanged(async (user) => {
+    if (!user) return;
+    try {
+      await syncSessionFromFirebaseUser(user);
+    } catch {
+      // Ignore background state sync error
+    }
+  });
+
+  if (!firebaseSdkRedirectHandled) {
+    firebaseSdkRedirectHandled = true;
+    firebaseSdkAuth
+      .getRedirectResult()
+      .then(async (result) => {
+        let mode = "";
+        try {
+          mode = sessionStorage.getItem("teyvat-google-redirect-mode") || "";
+          sessionStorage.removeItem("teyvat-google-redirect-mode");
+        } catch {
+          // Ignore sessionStorage restrictions
+        }
+        if (!result?.user) return;
+        await syncSessionFromFirebaseUser(result.user);
+        setCloudFeedback(authFeedback, "", "");
+        setCloudFeedback(
+          fbSyncFeedback,
+          mode === "link"
+            ? "Google 계정을 현재 계정에 연결했습니다! 이제 이메일과 Google 모두로 로그인할 수 있습니다."
+            : result?.additionalUserInfo?.isNewUser
+              ? "Google 계정으로 가입 및 로그인했습니다! 'Firebase에 저장'으로 기록을 백업하세요."
+              : "Google 계정으로 로그인했습니다! '불러오기'로 다른 기기의 기록을 가져올 수 있습니다.",
+          "success"
+        );
+      })
+      .catch((err) => {
+        try {
+          sessionStorage.removeItem("teyvat-google-redirect-mode");
+        } catch {
+          // Ignore sessionStorage restrictions
+        }
+        const targetFeedback = firebaseState?.session ? fbSyncFeedback : authFeedback;
+        setCloudFeedback(
+          targetFeedback,
+          mapFirebaseErrorMessage(err?.code || err?.message),
+          "error"
+        );
+      });
+  }
+
+  return firebaseSdkAuth;
+}
+
 async function loadSiteFirebaseConfig() {
   if (window.location.protocol === "file:") return;
   try {
@@ -3219,6 +3326,7 @@ async function loadSiteFirebaseConfig() {
     const googleClientId = String(data?.googleClientId || "").trim();
     if (apiKey && projectId) {
       siteFirebaseConfig = { apiKey, authDomain, projectId, googleClientId };
+      ensureFirebaseSdkAuth();
       updateAuthUiState();
       if (settingsDialog?.open) syncSettingsUiFromState();
     }
@@ -3261,6 +3369,7 @@ function parseFirebaseConfigText(rawText) {
 }
 
 function mapFirebaseErrorMessage(code) {
+  const domainLabel = window.location.hostname || window.location.origin;
   const map = {
     EMAIL_EXISTS: "이미 가입된 이메일 주소입니다. 로그인을 진행해 주세요.",
     EMAIL_NOT_FOUND: "가입되지 않은 이메일입니다. 먼저 회원가입을 눌러 주세요.",
@@ -3274,9 +3383,29 @@ function mapFirebaseErrorMessage(code) {
     TOKEN_EXPIRED: "로그인 세션이 만료되었습니다. 다시 로그인해 주세요.",
     FEDERATED_USER_ID_ALREADY_LINKED: "이 Google 계정은 이미 다른 Firebase 계정에 연결되어 있습니다.",
     CREDENTIAL_ALREADY_IN_USE_ERROR: "이 Google 계정은 이미 다른 계정에 연결되어 있습니다.",
-    INVALID_IDP_RESPONSE: "Google 인증 응답이 유효하지 않습니다. Firebase의 Google 웹 클라이언트 ID와 승인된 원본을 확인해 주세요."
+    INVALID_IDP_RESPONSE: "Google 인증 응답이 유효하지 않습니다. Firebase의 Google 웹 클라이언트 ID와 승인된 원본을 확인해 주세요.",
+    "auth/email-already-in-use": "이미 가입된 이메일 주소입니다. 로그인을 진행해 주세요.",
+    "auth/user-not-found": "가입되지 않은 이메일입니다. 먼저 회원가입을 눌러 주세요.",
+    "auth/wrong-password": "비밀번호가 올바르지 않습니다.",
+    "auth/invalid-credential": "이메일 또는 비밀번호가 올바르지 않습니다.",
+    "auth/invalid-email": "이메일 주소 형식이 올바르지 않습니다.",
+    "auth/weak-password": "비밀번호는 6자 이상으로 입력해 주세요.",
+    "auth/operation-not-allowed": "Firebase Console → Authentication에서 이메일/비밀번호 및 Google 로그인을 활성화해 주세요.",
+    "auth/too-many-requests": "로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+    "auth/user-disabled": "비활성화된 계정입니다.",
+    "auth/popup-closed-by-user": "Google 로그인 창이 닫혔습니다. 다시 시도해 주세요.",
+    "auth/cancelled-popup-request": "이전 Google 로그인 요청이 취소되었습니다. 다시 시도해 주세요.",
+    "auth/popup-blocked": "브라우저 팝업이 차단되었습니다. 팝업을 허용하거나 리다이렉트 로그인을 진행해 주세요.",
+    "auth/unauthorized-domain": `현재 도메인(${domainLabel})이 Firebase 승인된 도메인에 등록되지 않았습니다.`,
+    "auth/credential-already-in-use": "이 Google 계정은 이미 다른 계정에 연결되어 있습니다.",
+    "auth/provider-already-linked": "이미 Google 계정이 연결되어 있습니다.",
+    "auth/account-exists-with-different-credential": "같은 이메일로 가입된 다른 로그인 방식의 계정이 있습니다. 먼저 이메일로 로그인한 뒤 'Google 계정 연결하기'를 이용해 주세요.",
+    "auth/requires-recent-login": "보안을 위해 다시 로그인한 뒤 Google 계정을 연결해 주세요.",
+    "auth/network-request-failed": "네트워크 연결을 확인한 뒤 다시 시도해 주세요."
   };
-  const key = String(code || "").split(":")[0].trim();
+  const trimmed = String(code || "").trim();
+  if (map[trimmed]) return map[trimmed];
+  const key = trimmed.split(":")[0].trim();
   return map[key] || `Firebase 인증 오류: ${code || "알 수 없는 오류"}`;
 }
 
@@ -3395,6 +3524,16 @@ async function firebaseIdentityRequest(endpoint, body) {
 
 async function ensureFreshFirebaseIdToken() {
   const cfg = getActiveFirebaseConfig();
+  const sdkAuth = ensureFirebaseSdkAuth();
+  if (cfg && sdkAuth?.currentUser) {
+    try {
+      const freshToken = await sdkAuth.currentUser.getIdToken();
+      await syncSessionFromFirebaseUser(sdkAuth.currentUser, freshToken);
+      return freshToken;
+    } catch {
+      // Fall back to stored REST token if SDK refresh fails
+    }
+  }
   const session = firebaseState?.session;
   if (!cfg || !session) {
     throw new Error("먼저 이메일로 로그인해 주세요.");
@@ -3445,24 +3584,6 @@ function setAuthBusy(busy) {
   if (authLinkGoogleBtn) authLinkGoogleBtn.disabled = busy;
 }
 
-let googleGsiLoadPromise = null;
-function loadGoogleIdentityLibrary() {
-  if (window.google?.accounts?.oauth2) return Promise.resolve();
-  if (googleGsiLoadPromise) return googleGsiLoadPromise;
-  googleGsiLoadPromise = new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = "https://accounts.google.com/gsi/client";
-    script.async = true;
-    script.onload = resolve;
-    script.onerror = () => {
-      googleGsiLoadPromise = null;
-      reject(new Error("Google 로그인 스크립트를 불러오지 못했습니다. 네트워크나 광고 차단기를 확인하세요."));
-    };
-    document.head.append(script);
-  });
-  return googleGsiLoadPromise;
-}
-
 async function refreshFirebaseProviders(idToken) {
   try {
     const lookup = await firebaseIdentityRequest("lookup", { idToken });
@@ -3484,122 +3605,84 @@ async function handleFirebaseGoogleAuth({ linkMode = false } = {}) {
     setCloudFeedback(feedbackEl, "먼저 아래 'Firebase 연결 설정'에 apiKey와 projectId를 저장해 주세요.", "error");
     return;
   }
-
-  const googleClientId = String(
-    (isSiteWideFirebaseEnabled() ? cfg.googleClientId : "") ||
-    fbGoogleClientIdInput?.value ||
-    cfg.googleClientId ||
-    DEFAULT_FIREBASE_CONFIG.googleClientId ||
-    ""
-  ).trim();
-  if (!googleClientId) {
-    if (!isSiteWideFirebaseEnabled() && fbConfigDetails) fbConfigDetails.open = true;
-    setCloudFeedback(
-      feedbackEl,
-      isSiteWideFirebaseEnabled()
-        ? "현재 사이트에 Google 웹 클라이언트 ID가 아직 등록되지 않았습니다. 이메일 로그인을 이용해 주세요."
-        : "먼저 아래 'Google 웹 클라이언트 ID'를 입력해 주세요. (Firebase → Authentication → Google 사용 시 확인 가능)",
-      "error"
-    );
-    if (!isSiteWideFirebaseEnabled()) fbGoogleClientIdInput?.focus();
-    return;
-  }
-  if (!/\.apps\.googleusercontent\.com$/i.test(googleClientId)) {
-    if (!isSiteWideFirebaseEnabled() && fbConfigDetails) fbConfigDetails.open = true;
-    setCloudFeedback(feedbackEl, "Google 웹 클라이언트 ID는 '.apps.googleusercontent.com'으로 끝나야 합니다.", "error");
-    if (!isSiteWideFirebaseEnabled()) fbGoogleClientIdInput?.focus();
-    return;
-  }
   if (window.location.protocol === "file:") {
     setCloudFeedback(feedbackEl, "Google 로그인은 file:// 에서 동작하지 않습니다. 티바트 스테이션.exe, 실행하기.bat 또는 GitHub Pages에서 열어주세요.", "error");
     return;
   }
 
-  if (!isSiteWideFirebaseEnabled()) {
-    if (!firebaseState) firebaseState = loadFirebaseState();
-    firebaseState.config = { ...cfg, googleClientId };
-    saveFirebaseState();
+  const sdkAuth = ensureFirebaseSdkAuth();
+  if (!sdkAuth) {
+    setCloudFeedback(
+      feedbackEl,
+      "Firebase 인증 SDK를 불러오지 못했습니다. 페이지를 새로고침(Ctrl+F5)하거나 네트워크·광고 차단기를 확인해 주세요.",
+      "error"
+    );
+    return;
   }
+
+  if (linkMode && !sdkAuth.currentUser) {
+    setCloudFeedback(
+      feedbackEl,
+      "기존 로그인 세션이 구버전 방식입니다. 한 번 '로그아웃' 후 이메일로 다시 로그인한 뒤 'Google 계정 연결하기'를 눌러 주세요.",
+      "error"
+    );
+    return;
+  }
+
+  const provider = new window.firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
 
   setAuthBusy(true);
   setCloudFeedback(feedbackEl, linkMode ? "연결할 Google 계정 선택 창을 여는 중..." : "Google 로그인 창을 여는 중...", "");
 
   try {
-    const existingIdToken = linkMode ? await ensureFreshFirebaseIdToken() : "";
-    await loadGoogleIdentityLibrary();
-
-    const tokenClient = window.google.accounts.oauth2.initTokenClient({
-      client_id: googleClientId,
-      scope: "openid email profile",
-      callback: async (oauthResp) => {
-        if (oauthResp?.error || !oauthResp?.access_token) {
-          setAuthBusy(false);
-          setCloudFeedback(feedbackEl, `Google 인증 실패: ${oauthResp?.error_description || oauthResp?.error || "토큰 없음"}`, "error");
-          return;
-        }
-        try {
-          const requestUri = window.location.origin && window.location.origin !== "null"
-            ? window.location.origin
-            : "https://jsnwiw.github.io";
-          const payload = {
-            requestUri,
-            postBody: `access_token=${encodeURIComponent(oauthResp.access_token)}&providerId=google.com`,
-            returnIdpCredential: true,
-            returnSecureToken: true
-          };
-          if (linkMode && existingIdToken) {
-            payload.idToken = existingIdToken;
-          }
-
-          const fbResp = await firebaseIdentityRequest("signInWithIdp", payload);
-          const nextToken = fbResp.idToken || existingIdToken;
-          const lookedProviders = await refreshFirebaseProviders(nextToken);
-          const prevProviders = Array.isArray(firebaseState.session?.providers) ? firebaseState.session.providers : [];
-          const mergedProviders = lookedProviders || [...new Set([...prevProviders, "google.com"])];
-
-          firebaseState.session = {
-            uid: fbResp.localId || firebaseState.session?.uid,
-            email: fbResp.email || firebaseState.session?.email || "",
-            displayName: fbResp.displayName || fbResp.fullName || firebaseState.session?.displayName || "",
-            idToken: nextToken,
-            refreshToken: fbResp.refreshToken || firebaseState.session?.refreshToken,
-            expiresAt: Date.now() + (Number(fbResp.expiresIn || 3600) * 1000),
-            providers: mergedProviders
-          };
-          saveFirebaseState();
-          updateAuthUiState();
-          setCloudFeedback(authFeedback, "", "");
-          setCloudFeedback(
-            fbSyncFeedback,
-            linkMode
-              ? "Google 계정을 현재 계정에 연결했습니다! 이제 이메일과 Google 모두로 로그인할 수 있습니다."
-              : fbResp.isNewUser
-                ? "Google 계정으로 가입 및 로그인했습니다! 'Firebase에 저장'으로 기록을 백업하세요."
-                : "Google 계정으로 로그인했습니다! '불러오기'로 다른 기기의 기록을 가져올 수 있습니다.",
-            "success"
-          );
-        } catch (err) {
-          setCloudFeedback(feedbackEl, err instanceof Error ? err.message : "Google 계정 처리에 실패했습니다.", "error");
-        } finally {
-          setAuthBusy(false);
-        }
-      },
-      error_callback: (err) => {
-        setAuthBusy(false);
-        const type = err?.type || "";
-        if (type === "popup_closed") {
-          setCloudFeedback(feedbackEl, "Google 로그인 창이 닫혔습니다. 다시 시도해 주세요.", "error");
-        } else if (type === "popup_failed_to_open") {
-          setCloudFeedback(feedbackEl, "브라우저 팝업이 차단되었습니다. 팝업을 허용한 뒤 다시 시도하세요.", "error");
-        } else {
-          setCloudFeedback(feedbackEl, `Google 로그인 창을 열지 못했습니다 (${type || "오류"}).`, "error");
-        }
-      }
-    });
-    tokenClient.requestAccessToken({ prompt: linkMode ? "select_account" : "" });
+    const result = linkMode
+      ? await sdkAuth.currentUser.linkWithPopup(provider)
+      : await sdkAuth.signInWithPopup(provider);
+    await syncSessionFromFirebaseUser(result.user);
+    setCloudFeedback(authFeedback, "", "");
+    setCloudFeedback(
+      fbSyncFeedback,
+      linkMode
+        ? "Google 계정을 현재 계정에 연결했습니다! 이제 이메일과 Google 모두로 로그인할 수 있습니다."
+        : result?.additionalUserInfo?.isNewUser
+          ? "Google 계정으로 가입 및 로그인했습니다! 'Firebase에 저장'으로 기록을 백업하세요."
+          : "Google 계정으로 로그인했습니다! '불러오기'로 다른 기기의 기록을 가져올 수 있습니다.",
+      "success"
+    );
   } catch (error) {
+    const code = error?.code || "";
+    if (code === "auth/popup-blocked") {
+      try {
+        try {
+          sessionStorage.setItem("teyvat-google-redirect-mode", linkMode ? "link" : "signin");
+        } catch {
+          // Ignore sessionStorage restrictions
+        }
+        setCloudFeedback(feedbackEl, "팝업이 차단되어 Google 로그인 페이지로 이동합니다...", "");
+        if (linkMode && sdkAuth.currentUser) {
+          await sdkAuth.currentUser.linkWithRedirect(provider);
+        } else {
+          await sdkAuth.signInWithRedirect(provider);
+        }
+        return;
+      } catch (redirectError) {
+        const redirectCode = redirectError?.code || "";
+        setCloudFeedback(
+          feedbackEl,
+          redirectCode ? mapFirebaseErrorMessage(redirectCode) : (redirectError instanceof Error ? redirectError.message : "Google 로그인에 실패했습니다."),
+          "error"
+        );
+        return;
+      }
+    }
+    setCloudFeedback(
+      feedbackEl,
+      code ? mapFirebaseErrorMessage(code) : (error instanceof Error ? error.message : "Google 연결에 실패했습니다."),
+      "error"
+    );
+  } finally {
     setAuthBusy(false);
-    setCloudFeedback(feedbackEl, error instanceof Error ? error.message : "Google 연결에 실패했습니다.", "error");
   }
 }
 
@@ -3625,6 +3708,29 @@ async function handleFirebaseAuthSubmit(mode) {
   );
 
   try {
+    const sdkAuth = ensureFirebaseSdkAuth();
+    if (sdkAuth) {
+      if (mode === "reset") {
+        await sdkAuth.sendPasswordResetEmail(email);
+        setCloudFeedback(authFeedback, `${email} 로 비밀번호 재설정 메일을 보냈습니다.`, "success");
+        return;
+      }
+      const cred = mode === "signup"
+        ? await sdkAuth.createUserWithEmailAndPassword(email, password)
+        : await sdkAuth.signInWithEmailAndPassword(email, password);
+      await syncSessionFromFirebaseUser(cred.user);
+      if (authPasswordInput) authPasswordInput.value = "";
+      setCloudFeedback(authFeedback, "", "");
+      setCloudFeedback(
+        fbSyncFeedback,
+        mode === "signup"
+          ? "회원가입 및 로그인 완료! 'Firebase에 저장'으로 현재 기록을 백업하세요."
+          : "로그인되었습니다! '불러오기'로 다른 기기의 기록을 가져올 수 있습니다.",
+        "success"
+      );
+      return;
+    }
+
     if (mode === "reset") {
       await firebaseIdentityRequest("sendOobCode", { requestType: "PASSWORD_RESET", email });
       setCloudFeedback(authFeedback, `${email} 로 비밀번호 재설정 메일을 보냈습니다.`, "success");
@@ -3659,7 +3765,11 @@ async function handleFirebaseAuthSubmit(mode) {
       "success"
     );
   } catch (error) {
-    setCloudFeedback(authFeedback, error instanceof Error ? error.message : "이메일 인증에 실패했습니다.", "error");
+    setCloudFeedback(
+      authFeedback,
+      error?.code ? mapFirebaseErrorMessage(error.code) : (error instanceof Error ? error.message : "이메일 인증에 실패했습니다."),
+      "error"
+    );
   } finally {
     setAuthBusy(false);
   }
@@ -3768,6 +3878,7 @@ function logoutFirebaseUser() {
   if (!firebaseState) firebaseState = loadFirebaseState();
   firebaseState.session = null;
   saveFirebaseState();
+  ensureFirebaseSdkAuth()?.signOut().catch(() => {});
   updateAuthUiState();
   setCloudFeedback(fbSyncFeedback, "", "");
   setCloudFeedback(authFeedback, "로그아웃되었습니다.", "");
@@ -4703,6 +4814,7 @@ function initPwaSupport() {
 
 firebaseState = loadFirebaseState();
 updateAuthUiState();
+ensureFirebaseSdkAuth();
 loadSiteFirebaseConfig();
 if (wishInstallPath && cloudSettings.installPath) wishInstallPath.value = cloudSettings.installPath;
 if (wishMergeToggle) wishMergeToggle.checked = cloudSettings.mergeWishes !== false;
