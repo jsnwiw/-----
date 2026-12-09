@@ -1,0 +1,87 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: users
+// Document ID: {userId} (must match Firebase Auth request.auth.uid)
+// Fields:
+//   - payloadJson: string (required, length 1..950000) - JSON-serialized
+//       backup of wishes, owned characters, and favorites.
+//   - updatedAt: string (required, length 1..64) - ISO-8601 timestamp
+//       string recorded at sync time.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request has a valid Firebase Auth token
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the target userId path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Validate that all required fields exist on the resulting document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that no extraneous/undefined fields exist on the document
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate string type and non-empty bounded length (DoS protection)
+    function validStringLength(data, field, minLen, maxLen) {
+      return data[field] is string &&
+             data[field].size() >= minLen &&
+             data[field].size() <= maxLen;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidUserBackup(data) {
+      return hasRequiredFields(['payloadJson', 'updatedAt']) &&
+             hasOnlyAllowedFields(['payloadJson', 'updatedAt']) &&
+             validStringLength(data, 'payloadJson', 1, 950000) &&
+             validStringLength(data, 'updatedAt', 1, 64);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      // Allow owner to fetch their own backup document directly;
+      // explicitly deny list to prevent user enumeration.
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      // Enforce strict schema, type, and size validation on both create and update
+      allow create: if isOwner(userId) && isValidUserBackup(request.resource.data);
+      allow update: if isOwner(userId) && isValidUserBackup(request.resource.data);
+
+      // Allow owner to delete their own backup document
+      allow delete: if isOwner(userId);
+    }
+
+    // Default deny everything else (including any subcollections or other collections)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
