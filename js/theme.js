@@ -220,8 +220,73 @@ const dayState = {
   listenersBound: false,
 };
 
+let themeMorphTimer = 0;
+let transitionCleanupTimer = 0;
+let activeTransitionLayer = null;
+
 function prefersReducedMotion() {
   return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+}
+
+function beginThemeTransition() {
+  if (prefersReducedMotion()) return;
+  const root = document.documentElement;
+  if (!root.dataset.theme) return;
+
+  if (activeTransitionLayer) {
+    activeTransitionLayer.remove();
+    activeTransitionLayer = null;
+  }
+  clearTimeout(transitionCleanupTimer);
+  clearTimeout(themeMorphTimer);
+
+  const layer = document.createElement("div");
+  layer.className = "teyvat-theme-transition";
+  layer.setAttribute("aria-hidden", "true");
+  const bodyCs = getComputedStyle(document.body);
+  layer.style.backgroundColor = bodyCs.backgroundColor;
+  if (bodyCs.backgroundImage && bodyCs.backgroundImage !== "none") {
+    layer.style.backgroundImage = bodyCs.backgroundImage;
+    layer.style.backgroundSize = bodyCs.backgroundSize || "100% 100%";
+  }
+
+  const prevCanvas = root.dataset.theme === "dark" ? skyState.canvas : dayState.canvas;
+  if (prevCanvas && prevCanvas.width > 0 && prevCanvas.height > 0) {
+    const snap = document.createElement("canvas");
+    snap.width = prevCanvas.width;
+    snap.height = prevCanvas.height;
+    const sctx = snap.getContext("2d");
+    if (sctx) {
+      sctx.drawImage(prevCanvas, 0, 0);
+      layer.appendChild(snap);
+    }
+  }
+
+  const pageShell = document.querySelector(".page-shell");
+  if (pageShell && pageShell.parentNode === document.body) {
+    document.body.insertBefore(layer, pageShell);
+  } else {
+    document.body.appendChild(layer);
+  }
+  activeTransitionLayer = layer;
+  root.classList.add("is-theme-switching");
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (layer.isConnected) layer.classList.add("is-fading");
+    });
+  });
+
+  themeMorphTimer = setTimeout(() => {
+    root.classList.remove("is-theme-switching");
+  }, 380);
+
+  transitionCleanupTimer = setTimeout(() => {
+    if (activeTransitionLayer === layer) {
+      layer.remove();
+      activeTransitionLayer = null;
+    }
+  }, 470);
 }
 
 function ensureDayCanvas() {
@@ -864,7 +929,8 @@ export function getResolvedTheme(pref) {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-export function applyThemePreference(pref, { persist = false } = {}) {
+export function applyThemePreference(pref, { persist = false, animate = persist } = {}) {
+  const prevResolved = document.documentElement.dataset.theme || "";
   state.themePreference = ["light", "dark", "system"].includes(pref) ? pref : "light";
   if (persist) {
     try {
@@ -874,6 +940,9 @@ export function applyThemePreference(pref, { persist = false } = {}) {
     }
   }
   const resolved = getResolvedTheme(state.themePreference);
+  if (animate && prevResolved && prevResolved !== resolved) {
+    beginThemeTransition();
+  }
   document.documentElement.dataset.theme = resolved;
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) metaTheme.setAttribute("content", resolved === "dark" ? "#050a18" : "#4a3525");
@@ -897,8 +966,12 @@ export function applyThemePreference(pref, { persist = false } = {}) {
   updateScenicHud();
 }
 
-export function applyNationPreference(nation, { persist = false } = {}) {
+export function applyNationPreference(nation, { persist = false, animate = persist } = {}) {
   const valid = Object.prototype.hasOwnProperty.call(NATION_THEMES, nation) ? nation : "default";
+  const prevNation = document.documentElement.dataset.nation || "default";
+  if (animate && document.documentElement.dataset.theme && prevNation !== valid) {
+    beginThemeTransition();
+  }
   state.nationPreference = valid;
   if (persist) {
     try {
