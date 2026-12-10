@@ -155,7 +155,11 @@ html[data-theme="dark"] .calc-curve-wrap,
 html[data-theme="dark"] .advanced-options,
 html[data-theme="dark"] .countdown-card,
 html[data-theme="dark"] .birthday-card,
-html[data-theme="dark"] .luck-compare-card {
+html[data-theme="dark"] .luck-compare-card,
+html[data-theme="dark"] .rerun-card,
+html[data-theme="dark"] .artifact-piece-card,
+html[data-theme="dark"] .artifact-diag-advice,
+html[data-theme="dark"] .build-diag-strip {
   background: rgba(14, 28, 52, 0.58);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -170,10 +174,52 @@ html[data-theme="dark"] .timeline-detail,
 html[data-theme="dark"] .timeline-five-chip,
 html[data-theme="dark"] .shared-url-import-box,
 html[data-theme="dark"] .cloud-summary-strip,
-html[data-theme="dark"] .luck-metric-card {
+html[data-theme="dark"] .luck-metric-card,
+html[data-theme="dark"] .rerun-summary-pill,
+html[data-theme="dark"] .artifact-metric-pill {
   background: #1d304b;
   border-color: #385275;
   color: #eef3fa;
+}
+html[data-theme="dark"] .rerun-summary-pill.is-highlight {
+  background: rgba(216, 178, 104, 0.22);
+  border-color: rgba(216, 178, 104, 0.56);
+  color: #f7d68d;
+}
+html[data-theme="dark"] .rerun-days-badge.tier-urgent,
+html[data-theme="dark"] .artifact-replace-badge {
+  background: rgba(214, 92, 74, 0.28);
+  color: #ffb2a6;
+}
+html[data-theme="dark"] .rerun-days-badge.tier-waiting {
+  background: rgba(235, 191, 110, 0.24);
+  color: #f7d68d;
+}
+html[data-theme="dark"] .rerun-days-badge.tier-recent {
+  background: rgba(63, 148, 95, 0.26);
+  color: #8ee6ad;
+}
+html[data-theme="dark"] .artifact-sub-row {
+  background: rgba(34, 56, 86, 0.45);
+  color: #b4c4da;
+}
+html[data-theme="dark"] .artifact-sub-row.is-effective {
+  background: rgba(216, 178, 104, 0.2);
+  color: #f6eedf;
+}
+html[data-theme="dark"] .artifact-roll-tag {
+  background: rgba(16, 28, 46, 0.65);
+}
+html[data-theme="dark"] .artifact-main-row strong,
+html[data-theme="dark"] .rerun-name {
+  color: #eef3fa;
+}
+html[data-theme="dark"] .rerun-sub,
+html[data-theme="dark"] .rerun-meta-row,
+html[data-theme="dark"] .artifact-slot-name,
+html[data-theme="dark"] .artifact-meter-meta,
+html[data-theme="dark"] .artifact-chips-label {
+  color: #a3b4cb;
 }
 
 /* ---------- 기원 내역 테이블 · 포착된 별빛 배지 ---------- */
@@ -249,6 +295,8 @@ html[data-theme="dark"] .share-theme-pill,
 html[data-theme="dark"] .build-theme-pill,
 html[data-theme="dark"] .settings-theme-pill,
 html[data-theme="dark"] .settings-dayphase-pill,
+html[data-theme="dark"] .char-subview-pill,
+html[data-theme="dark"] .artifact-prop-chip,
 html[data-theme="dark"] .calc-preset-btn,
 html[data-theme="dark"] .countdown-phase-badge,
 html[data-theme="dark"] .countdown-next-chip,
@@ -279,6 +327,8 @@ html[data-theme="dark"] .countdown-version-badge,
 html[data-theme="dark"] .luck-grade-pill,
 html[data-theme="dark"] .settings-theme-pill[aria-pressed="true"],
 html[data-theme="dark"] .settings-dayphase-pill[aria-pressed="true"],
+html[data-theme="dark"] .char-subview-pill[aria-pressed="true"],
+html[data-theme="dark"] .artifact-prop-chip[aria-pressed="true"],
 html[data-theme="dark"] .import-tab[aria-selected="true"] {
   background: #d8b268;
   border-color: #d8b268;

@@ -39,6 +39,7 @@ import {
 import { dom } from "./js/dom.js";
 import { bindLuckCompareEvents, renderLuckComparison } from "./js/luck-compare.js";
 import { bindRedeemEvents, openRedeemDialog } from "./js/redeem.js";
+import { bindRerunTrackerEvents, renderRerunTracker, switchCharactersSubView } from "./js/rerun-tracker.js";
 import {
   bindSettingsMobileEvents,
   initPwaSupport,
@@ -135,6 +136,10 @@ function handleHashRoute() {
     openBuildCardDialog({ updateHash: false });
   } else if (hash === "redeem") {
     openRedeemDialog({ updateHash: false });
+  } else if (hash === "reruns") {
+    closeAllModalsExcept();
+    switchView("characters", { updateHash: false });
+    switchCharactersSubView("reruns");
   } else if (hash === "characters") {
     closeAllModalsExcept();
     switchView("characters", { updateHash: false });
@@ -180,7 +185,9 @@ Object.assign(hooks, {
   renderBannerCountdown,
   renderBirthdayWidget,
   renderLuckComparison,
+  renderRerunTracker,
   openBuildCardDialog,
+  openCalcDialog,
   refreshBuildCardCatalog
 });
 
@@ -233,6 +240,7 @@ bindCalcEvents();
 bindShareCardEvents();
 bindBuildCardEvents();
 bindCharacterEvents();
+bindRerunTrackerEvents();
 bindAccountRosterEvents();
 bindWishDashboardEvents();
 bindWishImportEvents();

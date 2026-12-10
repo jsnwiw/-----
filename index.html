@@ -17,14 +17,14 @@
     <link rel="preconnect" href="https://gi.yatta.moe" />
     <link rel="preconnect" href="https://genshin-db-api.vercel.app" />
     <link rel="preconnect" href="https://enka.network" />
-    <link rel="stylesheet" href="styles.css?v=20261210-sharepublic" />
-    <link rel="stylesheet" href="css/features.css?v=20261210-sharepublic" />
-    <link rel="stylesheet" href="css/light-handbook.css?v=20261210-sharepublic" />
-    <link rel="stylesheet" href="css/dark-theme.css?v=20261210-sharepublic" />
-    <link rel="stylesheet" href="css/nation-themes.css?v=20261210-sharepublic" />
+    <link rel="stylesheet" href="styles.css?v=20261211-rerunv2" />
+    <link rel="stylesheet" href="css/features.css?v=20261211-rerunv2" />
+    <link rel="stylesheet" href="css/light-handbook.css?v=20261211-rerunv2" />
+    <link rel="stylesheet" href="css/dark-theme.css?v=20261211-rerunv2" />
+    <link rel="stylesheet" href="css/nation-themes.css?v=20261211-rerunv2" />
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-auth-compat.js" defer></script>
-    <script type="module" src="app.js?v=20261210-sharepublic"></script>
+    <script type="module" src="app.js?v=20261211-rerunv2"></script>
   </head>
   <body>
     <div class="page-shell">
@@ -160,6 +160,7 @@
               <div class="countdown-main-row">
                 <strong id="countdown-banner-timer" class="countdown-timer">D-—일 00:00:00</strong>
                 <span id="countdown-next-ver" class="countdown-next-chip">다음 버전 D-—</span>
+                <button id="open-reruns-quick-btn" class="cream-pill-btn compact-pill" type="button">⏳ 미복각 대기열</button>
               </div>
               <p id="countdown-banner-sub" class="countdown-sub">현재 기원 종료까지 남은 시간 계산 중...</p>
               <div class="countdown-progress-track" aria-hidden="true">
@@ -424,9 +425,11 @@
               <h1>티바트 캐릭터 도감</h1>
               <p class="intro-copy">원소와 무기별로 캐릭터를 살펴보고 나만의 모험 명단을 관리하세요.</p>
             </div>
-            <!-- 대시보드 상단 주요 도구 버튼 (원석 계산기, 빌드 카드, 통계 카드, UIGF 내보내기, 가져오기) -->
+            <!-- 도감 · 미복각 대기열 전환 및 내 명단 통계 -->
             <div class="tracker-manage">
               <div class="tracker-actions">
+                <button class="cream-pill-btn char-subview-pill" type="button" data-char-subview="catalog" aria-pressed="true">📚 전체 도감</button>
+                <button class="cream-pill-btn char-subview-pill" type="button" data-char-subview="reruns" aria-pressed="false">⏳ 미복각 대기열</button>
                 <div class="mini-stat-pill"><strong id="total-count">—</strong><span>도감</span></div>
                 <div class="mini-stat-pill"><strong id="favorite-count">0</strong><span>내 명단</span></div>
                 <button id="favorites-toggle" class="cream-pill-btn" type="button" aria-pressed="false">
@@ -436,35 +439,78 @@
             </div>
           </div>
 
-          <!-- 캐릭터 검색 및 원소·무기 필터 툴바 -->
-          <div class="toolbar">
-            <label class="cream-search-box">
-              <input id="search" type="search" placeholder="캐릭터 이름 검색" autocomplete="off" />
-              <span aria-hidden="true">⌕</span>
-            </label>
-            <label class="cream-select-wrap">
-              <span class="sr-only">원소 필터</span>
-              <select id="element-filter">
-                <option value="">모든 원소</option>
-              </select>
-            </label>
-            <label class="cream-select-wrap">
-              <span class="sr-only">무기 필터</span>
-              <select id="weapon-filter">
-                <option value="">모든 무기</option>
-              </select>
-            </label>
+          <div id="characters-catalog-wrap">
+            <!-- 캐릭터 검색 및 원소·무기 필터 툴바 -->
+            <div class="toolbar">
+              <label class="cream-search-box">
+                <input id="search" type="search" placeholder="캐릭터 이름 검색" autocomplete="off" />
+                <span aria-hidden="true">⌕</span>
+              </label>
+              <label class="cream-select-wrap">
+                <span class="sr-only">원소 필터</span>
+                <select id="element-filter">
+                  <option value="">모든 원소</option>
+                </select>
+              </label>
+              <label class="cream-select-wrap">
+                <span class="sr-only">무기 필터</span>
+                <select id="weapon-filter">
+                  <option value="">모든 무기</option>
+                </select>
+              </label>
+            </div>
+
+            <!-- 캐릭터 도감 카드 그리드 및 검색 결과 없음 상태 -->
+            <p id="results-label" class="results-label" aria-live="polite">캐릭터 데이터를 불러오고 있어요...</p>
+            <div id="character-grid" class="character-grid" aria-live="polite"></div>
+            <div id="empty-state" class="empty-state" hidden>
+              <span class="empty-icon" aria-hidden="true">✧</span>
+              <h3 id="empty-title">캐릭터가 없습니다</h3>
+              <p id="empty-copy">검색어나 필터를 바꿔 다시 찾아보세요.</p>
+              <button id="retry-button" class="navy-pill-btn" type="button" hidden>다시 연결하기</button>
+            </div>
           </div>
 
-          <!-- 캐릭터 도감 카드 그리드 및 검색 결과 없음 상태 -->
-          <p id="results-label" class="results-label" aria-live="polite">캐릭터 데이터를 불러오고 있어요...</p>
-          <div id="character-grid" class="character-grid" aria-live="polite"></div>
-          <div id="empty-state" class="empty-state" hidden>
-            <span class="empty-icon" aria-hidden="true">✧</span>
-            <h3 id="empty-title">캐릭터가 없습니다</h3>
-            <p id="empty-copy">검색어나 필터를 바꿔 다시 찾아보세요.</p>
-            <button id="retry-button" class="navy-pill-btn" type="button" hidden>다시 연결하기</button>
-          </div>
+          <!-- 한정 캐릭터 · 무기 미복각 대기열 트래커 (4) -->
+          <section id="rerun-tracker-section" class="rerun-tracker-section" hidden aria-label="한정 캐릭터 및 무기 미복각 대기열">
+            <div class="figma-section-head">
+              <div class="head-title-group">
+                <span class="head-star gold" aria-hidden="true">✦</span>
+                <h2>한정 캐릭터 · 무기 미복각 대기열</h2>
+                <span id="rerun-count-badge" class="head-count">0개</span>
+              </div>
+              <div class="pulled-mode-pills" role="group" aria-label="미복각 대상 종류">
+                <button class="rerun-mode-pill pulled-mode-pill" type="button" data-rerun-mode="char" aria-pressed="true">5★ 캐릭터</button>
+                <button class="rerun-mode-pill pulled-mode-pill" type="button" data-rerun-mode="weapon" aria-pressed="false">5★ 무기</button>
+              </div>
+            </div>
+
+            <div id="rerun-summary-strip" class="rerun-summary-strip"></div>
+
+            <div class="wish-toolbar rerun-toolbar">
+              <label class="cream-select-wrap">
+                <span class="sr-only">정렬 순서</span>
+                <select id="rerun-sort-select">
+                  <option value="longest">오래된 미복각 순</option>
+                  <option value="recent">최근 픽업 순</option>
+                </select>
+              </label>
+              <label class="cream-select-wrap">
+                <span class="sr-only">원소 필터</span>
+                <select id="rerun-element-filter">
+                  <option value="">모든 원소</option>
+                </select>
+              </label>
+              <button id="rerun-fav-only-btn" class="cream-pill-btn compact-pill" type="button" aria-pressed="false">♡ 내 명단만 보기</button>
+              <label class="cream-search-box">
+                <input id="rerun-search" type="search" placeholder="캐릭터 · 무기 이름 검색" autocomplete="off" />
+                <span aria-hidden="true">⌕</span>
+              </label>
+            </div>
+
+            <div id="rerun-grid" class="rerun-grid" aria-live="polite"></div>
+            <p id="rerun-empty" class="empty-state wish-empty-results" hidden>조건에 맞는 미복각 기록이 없습니다.</p>
+          </section>
         </section>
 
         <!-- 계정 캐릭터 뷰: 보유 캐릭터·돌파 관리 및 Enka.Network UID 공개 진열장 조회 -->
@@ -591,6 +637,25 @@
                 <p>게임에서 캐릭터 쇼케이스와 캐릭터 상세 정보 공개 설정을 확인해 주세요.</p>
               </div>
               <div id="account-character-grid" class="character-grid" aria-live="polite"></div>
+
+              <!-- 성유물 부위별 정밀 진단 패널 (5) -->
+              <section id="account-artifact-analyzer" class="artifact-analyzer-section" hidden aria-label="성유물 부위별 정밀 진단">
+                <div class="figma-section-head">
+                  <div class="head-title-group">
+                    <span class="head-star gold" aria-hidden="true">✦</span>
+                    <h2>성유물 부위별 정밀 진단 (RV · 유효 강화)</h2>
+                  </div>
+                  <span class="head-hint">캐릭터 맞춤 유효 옵션 클릭 변경 가능</span>
+                </div>
+                <div id="artifact-char-tabs" class="pulled-mode-pills artifact-char-tabs" role="group" aria-label="진단 캐릭터 선택"></div>
+                <div class="artifact-chips-row">
+                  <span class="artifact-chips-label">유효 옵션:</span>
+                  <div id="artifact-stat-chips" class="rarity-pills" role="group" aria-label="유효 부옵션 필터"></div>
+                </div>
+                <div id="artifact-diag-summary" class="artifact-diag-summary"></div>
+                <p id="artifact-diag-advice" class="artifact-diag-advice"></p>
+                <div id="artifact-diag-grid" class="artifact-diag-grid" aria-live="polite"></div>
+              </section>
             </div>
           </div>
         </section>
@@ -1576,6 +1641,7 @@ service cloud.firestore {
             <button class="build-theme-pill" type="button" data-build-theme="starlight" aria-pressed="true">✦ 원소 별밤</button>
             <button class="build-theme-pill" type="button" data-build-theme="parchment" aria-pressed="false">📜 클래식 양피지</button>
           </div>
+          <div id="build-card-diag-strip" class="build-diag-strip" hidden></div>
         </div>
 
         <details class="advanced-options">

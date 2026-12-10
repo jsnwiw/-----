@@ -9,6 +9,7 @@ import {
   findCharacterByNameOrId,
   openCharacter
 } from "./characters.js";
+import { renderArtifactAnalyzerSection, selectArtifactAnalyzerAvatar } from "./artifact-analyzer.js";
 /**
  * 보유 캐릭터 로스터 & Enka.Network 계정 조회 모듈
  * - 기원 기록, Enka.Network 공개 쇼케이스, GOOD JSON 파일 및 수동 입력으로부터 보유 캐릭터·돌파·레벨을 병합 관리합니다.
@@ -413,13 +414,24 @@ function createAccountCharacter(avatar, index = 0) {
     tags.append(detailElement("span", "", `운명의 자리 ${avatar.talentIdList.length}`));
   }
   meta.append(tags);
+  const actionsRow = detailElement("div", "card-action-row");
   const cardBtn = detailElement("button", "mini-ctrl-btn build-card-mini-btn", "🃏 빌드 카드");
   cardBtn.type = "button";
   cardBtn.addEventListener("click", (event) => {
     event.stopPropagation();
     hooks.openBuildCardDialog?.({ enkaIndex: index, uid: state.enkaProfile?.uid || "" });
   });
-  meta.append(cardBtn);
+  actionsRow.append(cardBtn);
+  if (Array.isArray(avatar.equipList) && avatar.equipList.some((e) => e?.flat?.itemType === "ITEM_RELIQUARY" || e?.reliquary)) {
+    const diagBtn = detailElement("button", "mini-ctrl-btn build-card-mini-btn", "🔍 성유물 진단");
+    diagBtn.type = "button";
+    diagBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      selectArtifactAnalyzerAvatar(index);
+    });
+    actionsRow.append(diagBtn);
+  }
+  meta.append(actionsRow);
   card.append(portrait, meta);
   return card;
 }
@@ -449,6 +461,7 @@ function renderAccountProfile(data, requestedUid = "") {
   document.querySelector("#account-meta").textContent = playerMeta.join(" · ");
   document.querySelector("#account-character-count").textContent = `${profileCharacters.length}명 전시 중`;
   dom.accountCharacterGrid.replaceChildren(...profileCharacters.map((av, idx) => createAccountCharacter(av, idx)));
+  renderArtifactAnalyzerSection(profileCharacters, 0);
   dom.accountEmpty.hidden = profileCharacters.length > 0;
   dom.accountProfile.hidden = false;
   const mergedCount = syncOwnedFromEnka(profileCharacters, resolvedUid);

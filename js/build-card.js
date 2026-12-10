@@ -4,6 +4,7 @@
  *   1200x630(2x 레티나) 빌드 카드를 캔버스에 렌더링하고 PNG 저장/클립보드 복사/공유를 지원합니다.
  */
 import { ENKA_ASSET_BASE, YATTA_ASSET_BASE } from "./constants.js";
+import { analyzeCharacterArtifacts } from "./artifact-analyzer.js";
 import { findCharacterByNameOrId } from "./characters.js";
 import { dom, setCloudFeedback } from "./dom.js";
 import { hooks, saveCloudSettings, state } from "./state.js";
@@ -124,6 +125,9 @@ export function parseEnkaAvatarToBuild(avatar, playerInfo = {}) {
   const affixVals = Object.values(weaponEquip?.weapon?.affixMap || {});
   const weaponRefine = Math.min(5, Math.max(1, Number(affixVals[0] ?? 0) + 1));
 
+  const artifactDiag = analyzeCharacterArtifacts(avatar);
+  const pieceMap = new Map(artifactDiag.pieces.map((p) => [p.equipType, p]));
+
   const artifacts = equipList
     .filter((e) => e?.flat?.itemType === "ITEM_RELIQUARY" || e?.reliquary)
     .map((e) => {
@@ -133,6 +137,7 @@ export function parseEnkaAvatarToBuild(avatar, playerInfo = {}) {
       const mainProp = flat.reliquaryMainstat?.mainPropId || "";
       const mainVal = flat.reliquaryMainstat?.statValue ?? 0;
       const subs = Array.isArray(flat.reliquarySubstats) ? flat.reliquarySubstats : [];
+      const diagPiece = pieceMap.get(flat.equipType);
 
       let pieceCv = 0;
       const subItems = subs.map((s) => {
@@ -152,7 +157,9 @@ export function parseEnkaAvatarToBuild(avatar, playerInfo = {}) {
         mainLabel: PROP_SHORT[mainProp] || "주옵",
         mainValue: formatPropValue(mainProp, mainVal),
         subs: subItems,
-        cv: Number(pieceCv.toFixed(1))
+        cv: Number(pieceCv.toFixed(1)),
+        grade: diagPiece?.grade || "",
+        effectiveRv: diagPiece?.effectiveRv || 0
       };
     });
 
@@ -173,7 +180,8 @@ export function parseEnkaAvatarToBuild(avatar, playerInfo = {}) {
     er,
     elemDmg,
     artifactSet: artifacts.length ? `성유물 ${artifacts.length}부위 장착` : "성유물 정보 없음",
-    artifacts
+    artifacts,
+    artifactDiag
   };
 }
 
@@ -181,7 +189,21 @@ export function parseEnkaAvatarToBuild(avatar, playerInfo = {}) {
 export function applyBuildToState(parsed) {
   Object.assign(state.buildCardState, parsed);
   syncBuildInputsFromState();
+  syncBuildDiagStrip();
   renderBuildCardCanvas();
+}
+
+function syncBuildDiagStrip() {
+  const strip = document.getElementById("build-card-diag-strip");
+  if (!strip) return;
+  const diag = state.buildCardState?.artifactDiag;
+  if (!diag || !Array.isArray(state.buildCardState?.artifacts) || state.buildCardState.artifacts.length === 0) {
+    strip.hidden = true;
+    strip.textContent = "";
+    return;
+  }
+  strip.hidden = false;
+  strip.textContent = `✦ 성유물 종합 ${diag.overallGrade} 등급 · 총 ${diag.totalCv} CV · 유효 RV ${diag.totalEffectiveRv}% (${diag.totalEffectiveRolls}회) · ${diag.adviceText}`;
 }
 
 /** 현재 `state.buildCardState` 값을 모달 내 입력 필드들에 동기화합니다. */
@@ -515,7 +537,8 @@ export async function renderBuildCardCanvas() {
         ctx.textAlign = "right";
         ctx.fillStyle = art.cv >= 35 ? "#52c7a4" : inkSub;
         ctx.font = '700 12px "Noto Sans KR", sans-serif';
-        ctx.fillText(`CV ${art.cv.toFixed(1)}`, 1124, ay + 20);
+        const gradeSuffix = art.grade ? ` · ${art.grade}` : "";
+        ctx.fillText(`CV ${art.cv.toFixed(1)}${gradeSuffix}`, 1124, ay + 20);
 
         const subLine = art.subs.slice(0, 4).map((s) => `${s.label} ${s.valueText}`).join(" · ");
         ctx.fillStyle = inkSub;
@@ -657,6 +680,7 @@ export function openBuildCardDialog({ enkaIndex = null, uid = "", updateHash = t
   if (dom.buildCardShareBtn) {
     dom.buildCardShareBtn.hidden = !(typeof navigator.share === "function" && typeof navigator.canShare === "function" && typeof File !== "undefined");
   }
+  syncBuildDiagStrip();
   setCloudFeedback(dom.buildCardFeedback, "", "");
   renderBuildCardCanvas();
   if (dom.buildCardDialog && !dom.buildCardDialog.open) {
@@ -734,7 +758,11 @@ export function bindBuildCardEvents() {
   ].forEach((el) => {
     if (!el) return;
     el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => {
-      if (el === dom.buildCardCharSelect) state.buildCardState.artifacts = [];
+      if (el === dom.buildCardCharSelect) {
+        state.buildCardState.artifacts = [];
+        state.buildCardState.artifactDiag = null;
+        syncBuildDiagStrip();
+      }
       readBuildInputsToState();
       renderBuildCardCanvas();
     });

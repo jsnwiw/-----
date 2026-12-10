@@ -354,6 +354,7 @@ export async function loadYattaWeapons() {
     state.latestWeapons = fiveStarPlayable.sort((a, b) => (b.id % 100) - (a.id % 100) || b.id - a.id);
     refreshBannerArtCache();
     hooks.refreshBuildCardCatalog?.();
+    hooks.renderRerunTracker?.();
     if (state.currentAnalysis) {
       hooks.renderBannerCards?.();
       hooks.renderPulledShowcase?.();
@@ -385,6 +386,8 @@ export function populateFilters() {
   fillSelect(dom.elementFilter, elements, "모든 원소");
   fillSelect(dom.weaponFilter, weapons, "모든 무기");
   fillSelect(dom.ownedElementFilter, elements, "모든 원소");
+  const rerunElementFilter = document.getElementById("rerun-element-filter");
+  if (rerunElementFilter) fillSelect(rerunElementFilter, elements, "모든 원소");
 }
 
 // 검색어, 원소, 무기, 내 명단(즐겨찾기) 필터를 적용한 캐릭터 목록 반환
@@ -626,6 +629,7 @@ export async function loadCharacters() {
     hooks.renderBirthdayWidget?.();
     hooks.renderBannerCountdown?.();
     hooks.refreshBuildCardCatalog?.();
+    hooks.renderRerunTracker?.();
     document.querySelector("#total-count").textContent = state.characters.length;
     setStatus("도감 연결됨", "online");
     populateFilters();
