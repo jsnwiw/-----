@@ -238,6 +238,7 @@ html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) {
   --gold-ink: var(--n-accent);
   --gold-star: var(--n-accent);
   color: var(--n-ink);
+  accent-color: var(--n-accent);
 }
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) body {
   background-image: var(--n-sky);
@@ -256,14 +257,23 @@ html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .brand-m
   border-color: #ffffffd6;
   color: var(--n-mark-ink);
 }
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .brand-title {
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .brand-sub,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .api-status {
-  color: rgba(255, 255, 255, 0.84);
+  color: rgba(255, 255, 255, 0.88);
 }
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .view-tab {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.24);
   color: #f4f7fb;
+}
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .view-tab:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: var(--n-topbar-border);
+  color: #ffffff;
 }
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .view-tab[aria-selected="true"] {
   background: linear-gradient(180deg, #ffffff 0%, var(--n-row-alt) 100%);
@@ -273,7 +283,10 @@ html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .view-ta
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .view-tab[aria-selected="true"] .tab-star,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .head-star,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .head-star.gold,
-html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .eyebrow {
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .tracker-empty-icon,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .eyebrow,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .teyvat-select-arrow,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .teyvat-select-option-mark {
   color: var(--n-accent);
 }
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .parchment-board {
@@ -289,6 +302,9 @@ html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .parchme
     inset 0 1px 0 rgba(255, 255, 255, 0.55),
     0 20px 50px rgba(16, 32, 54, 0.18);
 }
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .tracker-hero {
+  border-bottom-color: var(--n-card-border);
+}
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .figma-section-head {
   background: linear-gradient(90deg, var(--n-accent-soft) 0%, transparent 100%);
   border-left-color: var(--n-accent);
@@ -296,8 +312,19 @@ html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .figma-s
 }
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .figma-section-head h2,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .stat-num,
-html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .banner-pity-num {
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .banner-pity-num,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .fact strong,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .talent strong,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .detail-content h3 {
   color: var(--n-ink);
+}
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .head-hint,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .head-count,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .last-updated,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .manage-caption,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .fact span,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .talent span {
+  color: var(--n-ink-sub);
 }
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .stats-strip {
   background: linear-gradient(180deg, var(--n-row-alt) 0%, var(--n-head-bg) 100%);
@@ -307,9 +334,11 @@ html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .stat-di
   background: var(--n-card-border);
 }
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .banner-card,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .banner-body,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .pulled-card,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .wish-table-wrap,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .dist-chart-card,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .dist-note,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .character-card,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .owned-card,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .account-card,
@@ -318,16 +347,47 @@ html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .birthda
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .luck-compare-card,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .luck-metric-card,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .cloud-card,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .import-step,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .code-copy-box,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .redeem-item,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .settings-status-row,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .settings-env-box,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .calc-curve-wrap,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .advanced-options,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .timeline-card,
-html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .tracker-empty-card {
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .tracker-empty-card,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .fact,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .talent {
   background: var(--n-card-bg);
   border-color: var(--n-card-border);
 }
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .calc-autofill-bar,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .calc-result-card,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .calc-milestone-card,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .timeline-detail,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .timeline-five-chip,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .shared-url-import-box,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .cloud-summary-strip {
+  background: var(--n-row-alt);
+  border-color: var(--n-card-border);
+  color: var(--n-ink);
+}
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .banner-card:hover,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .pulled-card:hover,
-html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .character-card:hover,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .character-card:hover {
+  border-color: var(--n-accent);
+}
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .banner-card.active-filter {
   border-color: var(--n-accent);
+  box-shadow: 0 0 0 2px var(--n-accent-soft), 0 12px 26px rgba(16, 32, 54, 0.14);
+}
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .banner-gauge-track {
+  background: var(--n-accent-soft);
+}
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .dist-col-bar.peak,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .timeline-bar.has-five,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .luck-bar-fill {
+  background: linear-gradient(180deg, var(--n-accent) 0%, var(--n-accent-strong) 100%);
 }
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .wish-table th {
   background: var(--n-head-bg);
@@ -339,6 +399,9 @@ html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .wish-ta
 }
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .wish-table tbody tr:nth-child(even) {
   background: var(--n-row-alt);
+}
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .wish-table tbody tr:hover {
+  background: var(--n-head-bg);
 }
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .navy-pill-btn,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .cream-pill-btn[aria-pressed="true"],
@@ -354,24 +417,65 @@ html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .setting
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .settings-dayphase-pill[aria-pressed="true"],
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .settings-nation-pill[aria-pressed="true"],
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .import-tab[aria-selected="true"],
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .countdown-version-badge,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .luck-grade-pill,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .teyvat-select-option[aria-selected="true"] {
   background: var(--n-btn-bg);
   border-color: var(--n-btn-border);
   color: #ffffff;
 }
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .navy-pill-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+  border-color: var(--n-topbar-border);
+  color: #ffffff;
+}
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .cream-pill-btn,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .close-pill-btn,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .rarity-pill,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .pulled-mode-pill,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .owned-mode-pill,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .owned-rank-pill,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .timeline-mode-pill,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .calc-mode-pill,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .share-theme-pill,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .build-theme-pill,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .settings-theme-pill,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .settings-dayphase-pill,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .settings-nation-pill,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .calc-preset-btn,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .countdown-phase-badge,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .countdown-next-chip,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .luck-metric-badge,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .banner-cr-badge,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .page-arrow-btn,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .uid-badge,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .uid-select-wrap,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .cream-select-wrap,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .cream-search-box,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .teyvat-select-field-box {
-  background: var(--n-card-bg);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, var(--n-row-alt) 100%);
   border-color: var(--n-card-border);
   color: var(--n-ink);
+}
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .cream-pill-btn:hover:not(:disabled),
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .close-pill-btn:hover,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .rarity-pill:hover,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .settings-nation-pill:hover {
+  background: var(--n-card-bg);
+  border-color: var(--n-accent);
+}
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .teyvat-select-box:focus-within {
+  border-color: var(--n-accent);
+  box-shadow: 0 0 0 3px var(--n-accent-soft);
 }
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .teyvat-select-menu {
   background: linear-gradient(180deg, #ffffff 0%, var(--n-row-alt) 100%);
   border-color: var(--n-accent);
+  color: var(--n-ink);
+}
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .teyvat-select-option:hover:not(:disabled),
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .teyvat-select-option:focus-visible {
+  background: var(--n-accent-soft);
   color: var(--n-ink);
 }
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .import-dialog,
@@ -385,10 +489,20 @@ html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .import-
   background: var(--n-head-bg);
   border-color: var(--n-card-border);
 }
-html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .bottom-bar {
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .scenic-hud {
+  background: var(--n-head-bg);
+  border-color: var(--n-accent);
+  color: var(--n-ink);
+}
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .bottom-bar,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .mobile-bottom-nav {
   background: var(--n-dock-bg);
   border-color: var(--n-topbar-border);
   color: #f4f7fb;
+}
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .mobile-nav-btn[aria-selected="true"] {
+  background: var(--n-btn-bg);
+  color: #ffffff;
 }
 @media (max-width: 640px) {
   html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .view-tabs {
@@ -397,13 +511,16 @@ html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .bottom-
   }
 }
 
-/* ---------- 나라별 다크 팔레트 (야간 티바트: 7개국 CSS 변수) ---------- */
+/* ---------- 나라별 다크 팔레트 (야간 티바트: 7개국 + 노드크라이 CSS 변수) ---------- */
 html[data-theme="dark"][data-nation="mondstadt"] {
   --nd-sky: linear-gradient(155deg, #041317 0%, #09252b 42%, #113e44 76%, #185156 100%);
+  --nd-topbar-bg: linear-gradient(180deg, rgba(7, 29, 32, 0.56) 0%, rgba(5, 22, 25, 0.50) 100%);
+  --nd-mark-bg: radial-gradient(circle at 35% 30%, #e0fff5 0%, #5fd4b0 66%, #1e7a61 100%);
   --nd-board-bg: rgba(8, 28, 32, 0.40);
-  --nd-dialog-bg: rgba(9, 32, 36, 0.90);
+  --nd-dialog-bg: rgba(9, 32, 36, 0.92);
   --nd-border: rgba(100, 224, 184, 0.42);
   --nd-accent: #68e0b8;
+  --nd-accent-soft: rgba(104, 224, 184, 0.16);
   --nd-accent-ink: #07241d;
   --nd-surface: rgba(14, 38, 43, 0.72);
   --nd-surface-alt: rgba(19, 51, 57, 0.72);
@@ -412,10 +529,13 @@ html[data-theme="dark"][data-nation="mondstadt"] {
 
 html[data-theme="dark"][data-nation="liyue"] {
   --nd-sky: linear-gradient(155deg, #120b05 0%, #24160a 42%, #3a2410 76%, #4d3015 100%);
+  --nd-topbar-bg: linear-gradient(180deg, rgba(32, 18, 8, 0.58) 0%, rgba(24, 14, 6, 0.52) 100%);
+  --nd-mark-bg: radial-gradient(circle at 35% 30%, #fff2c4 0%, #e8af48 66%, #995d10 100%);
   --nd-board-bg: rgba(28, 17, 9, 0.40);
-  --nd-dialog-bg: rgba(31, 19, 10, 0.90);
+  --nd-dialog-bg: rgba(31, 19, 10, 0.92);
   --nd-border: rgba(242, 188, 92, 0.44);
   --nd-accent: #f0ba5a;
+  --nd-accent-soft: rgba(240, 186, 90, 0.16);
   --nd-accent-ink: #241405;
   --nd-surface: rgba(34, 22, 12, 0.72);
   --nd-surface-alt: rgba(43, 28, 16, 0.72);
@@ -424,10 +544,13 @@ html[data-theme="dark"][data-nation="liyue"] {
 
 html[data-theme="dark"][data-nation="inazuma"] {
   --nd-sky: linear-gradient(155deg, #0d061c 0%, #1c0f38 42%, #2e1857 76%, #3f216e 100%);
+  --nd-topbar-bg: linear-gradient(180deg, rgba(25, 13, 48, 0.58) 0%, rgba(18, 9, 36, 0.52) 100%);
+  --nd-mark-bg: radial-gradient(circle at 35% 30%, #fae8ff 0%, #c686f5 66%, #6e32a8 100%);
   --nd-board-bg: rgba(21, 11, 41, 0.40);
-  --nd-dialog-bg: rgba(23, 12, 46, 0.90);
+  --nd-dialog-bg: rgba(23, 12, 46, 0.92);
   --nd-border: rgba(204, 146, 255, 0.44);
   --nd-accent: #cf96ff;
+  --nd-accent-soft: rgba(207, 150, 255, 0.16);
   --nd-accent-ink: #1b0a33;
   --nd-surface: rgba(27, 16, 51, 0.72);
   --nd-surface-alt: rgba(35, 21, 64, 0.72);
@@ -436,10 +559,13 @@ html[data-theme="dark"][data-nation="inazuma"] {
 
 html[data-theme="dark"][data-nation="sumeru"] {
   --nd-sky: linear-gradient(155deg, #05140d 0%, #0b2619 42%, #133d29 76%, #1a5236 100%);
+  --nd-topbar-bg: linear-gradient(180deg, rgba(10, 31, 20, 0.58) 0%, rgba(7, 24, 15, 0.52) 100%);
+  --nd-mark-bg: radial-gradient(circle at 35% 30%, #f0ffdc 0%, #83d665 66%, #2f7a26 100%);
   --nd-board-bg: rgba(8, 26, 17, 0.40);
-  --nd-dialog-bg: rgba(10, 30, 20, 0.90);
+  --nd-dialog-bg: rgba(10, 30, 20, 0.92);
   --nd-border: rgba(132, 224, 116, 0.42);
   --nd-accent: #8be072;
+  --nd-accent-soft: rgba(139, 224, 114, 0.16);
   --nd-accent-ink: #08240e;
   --nd-surface: rgba(15, 38, 25, 0.72);
   --nd-surface-alt: rgba(21, 51, 34, 0.72);
@@ -448,10 +574,13 @@ html[data-theme="dark"][data-nation="sumeru"] {
 
 html[data-theme="dark"][data-nation="fontaine"] {
   --nd-sky: linear-gradient(155deg, #040d1f 0%, #091d40 42%, #103266 76%, #174685 100%);
+  --nd-topbar-bg: linear-gradient(180deg, rgba(10, 26, 56, 0.58) 0%, rgba(7, 19, 42, 0.52) 100%);
+  --nd-mark-bg: radial-gradient(circle at 35% 30%, #ecf8ff 0%, #72beff 66%, #246bb8 100%);
   --nd-board-bg: rgba(8, 21, 46, 0.40);
-  --nd-dialog-bg: rgba(10, 24, 52, 0.90);
+  --nd-dialog-bg: rgba(10, 24, 52, 0.92);
   --nd-border: rgba(108, 186, 255, 0.44);
   --nd-accent: #74c2ff;
+  --nd-accent-soft: rgba(116, 194, 255, 0.16);
   --nd-accent-ink: #061b38;
   --nd-surface: rgba(14, 31, 61, 0.72);
   --nd-surface-alt: rgba(19, 41, 79, 0.72);
@@ -460,10 +589,13 @@ html[data-theme="dark"][data-nation="fontaine"] {
 
 html[data-theme="dark"][data-nation="natlan"] {
   --nd-sky: linear-gradient(155deg, #160605 0%, #2b0e0b 42%, #421711 76%, #572017 100%);
+  --nd-topbar-bg: linear-gradient(180deg, rgba(36, 12, 9, 0.60) 0%, rgba(27, 9, 7, 0.54) 100%);
+  --nd-mark-bg: radial-gradient(circle at 35% 30%, #ffefde 0%, #ff8d57 66%, #b53b16 100%);
   --nd-board-bg: rgba(30, 11, 9, 0.42);
-  --nd-dialog-bg: rgba(34, 13, 10, 0.90);
+  --nd-dialog-bg: rgba(34, 13, 10, 0.92);
   --nd-border: rgba(255, 134, 82, 0.44);
   --nd-accent: #ff8b54;
+  --nd-accent-soft: rgba(255, 139, 84, 0.16);
   --nd-accent-ink: #2b0904;
   --nd-surface: rgba(36, 16, 13, 0.72);
   --nd-surface-alt: rgba(46, 21, 17, 0.72);
@@ -472,10 +604,13 @@ html[data-theme="dark"][data-nation="natlan"] {
 
 html[data-theme="dark"][data-nation="snezhnaya"] {
   --nd-sky: linear-gradient(155deg, #05111c 0%, #0b2236 42%, #133654 76%, #1b4b70 100%);
+  --nd-topbar-bg: linear-gradient(180deg, rgba(10, 28, 46, 0.58) 0%, rgba(8, 22, 36, 0.52) 100%);
+  --nd-mark-bg: radial-gradient(circle at 35% 30%, #ffffff 0%, #8ce0fc 66%, #2b7ea6 100%);
   --nd-board-bg: rgba(9, 24, 38, 0.40);
-  --nd-dialog-bg: rgba(11, 28, 44, 0.90);
+  --nd-dialog-bg: rgba(11, 28, 44, 0.92);
   --nd-border: rgba(134, 224, 255, 0.44);
   --nd-accent: #86e0ff;
+  --nd-accent-soft: rgba(134, 224, 255, 0.16);
   --nd-accent-ink: #062133;
   --nd-surface: rgba(15, 35, 54, 0.72);
   --nd-surface-alt: rgba(20, 46, 69, 0.72);
@@ -484,10 +619,13 @@ html[data-theme="dark"][data-nation="snezhnaya"] {
 
 html[data-theme="dark"][data-nation="nodkrai"] {
   --nd-sky: linear-gradient(155deg, #050d1a 0%, #0a1b30 42%, #112d4a 76%, #184261 100%);
+  --nd-topbar-bg: linear-gradient(180deg, rgba(9, 24, 40, 0.60) 0%, rgba(7, 18, 32, 0.54) 100%);
+  --nd-mark-bg: radial-gradient(circle at 35% 30%, #f0feff 0%, #7ce2ee 66%, #23748a 100%);
   --nd-board-bg: rgba(8, 20, 34, 0.42);
-  --nd-dialog-bg: rgba(10, 24, 40, 0.90);
+  --nd-dialog-bg: rgba(10, 24, 40, 0.92);
   --nd-border: rgba(124, 228, 242, 0.44);
   --nd-accent: #7ce6f5;
+  --nd-accent-soft: rgba(124, 230, 245, 0.16);
   --nd-accent-ink: #052029;
   --nd-surface: rgba(13, 30, 48, 0.72);
   --nd-surface-alt: rgba(18, 40, 62, 0.72);
@@ -501,20 +639,49 @@ html[data-theme="dark"][data-nation]:not([data-nation="default"]) {
   --border-card: var(--nd-border);
   --gold-ink: var(--nd-accent);
   --gold-star: var(--nd-accent);
+  accent-color: var(--nd-accent);
 }
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) body {
   background-image: var(--nd-sky);
   background-attachment: fixed;
   background-size: 100% 100%;
 }
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) header.topbar {
+  background: var(--nd-topbar-bg);
+  border-color: var(--nd-border);
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .brand-mark {
+  background: var(--nd-mark-bg);
+  border-color: var(--nd-border);
+  color: var(--nd-accent-ink);
+}
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .parchment-board {
   background: var(--nd-board-bg);
   border-color: var(--nd-border);
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .tracker-hero {
+  border-bottom-color: var(--nd-border);
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .figma-section-head {
+  background: linear-gradient(90deg, var(--nd-accent-soft) 0%, transparent 100%);
+  border-left-color: var(--nd-accent);
+  border-bottom-color: var(--nd-border);
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .stat-divider {
+  background: var(--nd-border);
 }
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .import-dialog,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .character-dialog {
   background: var(--nd-dialog-bg);
   border-color: var(--nd-border);
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .detail-hero {
+  background:
+    linear-gradient(0deg, var(--nd-dialog-bg) 0%, rgba(10, 18, 32, 0.35) 60%, transparent 100%),
+    var(--nd-sky);
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .detail-title .eyebrow {
+  color: var(--nd-accent);
 }
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .import-modal-head,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .import-tabs,
@@ -523,34 +690,110 @@ html[data-theme="dark"][data-nation]:not([data-nation="default"]) .wish-table th
   border-color: var(--nd-border);
 }
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .banner-card,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .banner-body,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .pulled-card,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .wish-table-wrap,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .dist-chart-card,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .dist-note,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .character-card,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .owned-card,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .account-card,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .countdown-card,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .birthday-card,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .luck-compare-card,
-html[data-theme="dark"][data-nation]:not([data-nation="default"]) .luck-metric-card,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .cloud-card,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .import-step,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .code-copy-box,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .timeline-card,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .tracker-empty-card,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .redeem-item,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .settings-status-row,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .settings-env-box,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .calc-curve-wrap,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .advanced-options,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .stats-strip,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .fact,
-html[data-theme="dark"][data-nation]:not([data-nation="default"]) .talent,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .talent {
+  background: var(--nd-surface);
+  border-color: var(--nd-border);
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .calc-autofill-bar,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .calc-result-card,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .calc-milestone-card,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .timeline-detail,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .timeline-five-chip,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .shared-url-import-box,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .cloud-summary-strip,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .luck-metric-card,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .cream-pill-btn,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .close-pill-btn,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .rarity-pill,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .pulled-mode-pill,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .owned-mode-pill,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .owned-rank-pill,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .timeline-mode-pill,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .calc-mode-pill,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .share-theme-pill,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .build-theme-pill,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .settings-theme-pill,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .settings-dayphase-pill,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .settings-nation-pill,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .calc-preset-btn,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .countdown-phase-badge,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .countdown-next-chip,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .luck-metric-badge,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .banner-cr-badge,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .page-arrow-btn,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .uid-badge,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .cream-search-box,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .cream-select-wrap,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .uid-select-wrap,
-html[data-theme="dark"][data-nation]:not([data-nation="default"]) .teyvat-select-field-box,
-html[data-theme="dark"][data-nation]:not([data-nation="default"]) .settings-nation-pill {
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .teyvat-select-field-box {
   background: var(--nd-surface);
   border-color: var(--nd-border);
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) input,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) select,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) textarea,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) code,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) kbd {
+  background: var(--nd-surface-alt);
+  border-color: var(--nd-border);
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .cream-select-wrap select,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .uid-select-wrap select {
+  background: transparent;
+  border-color: transparent;
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .cream-pill-btn:hover:not(:disabled),
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .close-pill-btn:hover,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .banner-card:hover,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .pulled-card:hover,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .character-card:hover,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .settings-nation-pill:hover {
+  background: var(--nd-surface-alt);
+  border-color: var(--nd-accent);
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .banner-card.active-filter {
+  border-color: var(--nd-accent);
+  box-shadow: 0 0 0 2px var(--nd-accent-soft), 0 12px 26px rgba(3, 8, 20, 0.45);
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .banner-gauge-track {
+  background: var(--nd-accent-soft);
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .dist-col-bar.peak,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .timeline-bar.has-five,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .luck-bar-fill {
+  background: var(--nd-accent);
 }
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .wish-table tbody tr:nth-child(odd) {
   background: var(--nd-surface);
 }
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .wish-table tbody tr:nth-child(even) {
   background: var(--nd-surface-alt);
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .wish-table tbody tr:hover {
+  background: var(--nd-head-bg);
 }
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .view-tab[aria-selected="true"],
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .teyvat-select-option[aria-selected="true"] {
@@ -571,6 +814,8 @@ html[data-theme="dark"][data-nation]:not([data-nation="default"]) .build-theme-p
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .settings-theme-pill[aria-pressed="true"],
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .settings-dayphase-pill[aria-pressed="true"],
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .settings-nation-pill[aria-pressed="true"],
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .countdown-version-badge,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .luck-grade-pill,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .import-tab[aria-selected="true"] {
   background: var(--nd-accent);
   border-color: var(--nd-accent);
@@ -578,18 +823,42 @@ html[data-theme="dark"][data-nation]:not([data-nation="default"]) .import-tab[ar
 }
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .head-star,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .head-star.gold,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .tracker-empty-icon,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .eyebrow,
-html[data-theme="dark"][data-nation]:not([data-nation="default"]) .brand-mark,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .teyvat-select-arrow,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .teyvat-select-option-mark {
   color: var(--nd-accent);
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .teyvat-select-box:focus-within {
+  border-color: var(--nd-accent);
+  box-shadow: 0 0 0 3px var(--nd-accent-soft);
 }
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .teyvat-select-menu {
   background: linear-gradient(180deg, var(--nd-surface-alt) 0%, var(--nd-surface) 100%);
   border-color: var(--nd-accent);
 }
-html[data-theme="dark"][data-nation]:not([data-nation="default"]) .mobile-bottom-nav,
-html[data-theme="dark"][data-nation]:not([data-nation="default"]) .view-tabs {
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .teyvat-select-option:hover:not(:disabled),
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .teyvat-select-option:focus-visible {
+  background: var(--nd-accent-soft);
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .scenic-hud {
+  background: var(--nd-dialog-bg);
+  border-color: var(--nd-accent);
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .bottom-bar,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .mobile-bottom-nav {
+  background: var(--nd-topbar-bg);
   border-color: var(--nd-border);
+}
+@media (max-width: 640px) {
+  html[data-theme="dark"][data-nation]:not([data-nation="default"]) .view-tabs {
+    background: var(--nd-topbar-bg);
+    border-color: var(--nd-border);
+  }
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .mobile-nav-btn[aria-selected="true"] {
+  background: var(--nd-accent);
+  color: var(--nd-accent-ink);
 }
 
 /* ---------- 각 나라 풍경 감상 모드(Scenic HUD) & 모바일 레이아웃 ---------- */
