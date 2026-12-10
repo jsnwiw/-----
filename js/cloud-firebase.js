@@ -1161,6 +1161,7 @@ export function bindCloudFirebaseEvents() {
   });
 
   dom.openCloudBtn.addEventListener("click", () => openCloudDialog());
+  document.getElementById("cloud-goto-auth-btn")?.addEventListener("click", () => openAuthDialog());
   dom.cloudDialogClose.addEventListener("click", closeCloudDialog);
   dom.cloudDialog.addEventListener("click", (event) => {
     if (event.target === dom.cloudDialog) closeCloudDialog();
