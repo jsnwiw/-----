@@ -23,20 +23,6 @@ html[data-theme="dark"] {
   --gold-star: #ebbf6e;
 }
 
-#teyvat-sky-canvas {
-  display: none;
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
-}
-
-html[data-theme="dark"] #teyvat-sky-canvas {
-  display: block;
-}
-
 html[data-theme="dark"] body {
   background-color: #050a18;
   background-image:
@@ -52,50 +38,6 @@ html[data-theme="dark"] body {
 html[data-theme="dark"] .page-shell {
   position: relative;
   z-index: 1;
-}
-
-html[data-theme="dark"] body::before,
-html[data-theme="dark"] body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-
-html[data-theme="dark"] body::before {
-  background-image:
-    radial-gradient(2px 2px at 8% 14%, #f7e2aa 60%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 18% 42%, #eef5ff 60%, transparent 100%),
-    radial-gradient(2.2px 2.2px at 29% 21%, #f7e2aa 60%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 41% 68%, #dbe9ff 60%, transparent 100%),
-    radial-gradient(2px 2px at 54% 12%, #f7e2aa 60%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 66% 36%, #eef5ff 60%, transparent 100%),
-    radial-gradient(2.4px 2.4px at 78% 19%, #f7e2aa 60%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 89% 48%, #dbe9ff 60%, transparent 100%),
-    radial-gradient(2px 2px at 14% 82%, #f7e2aa 60%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 93% 81%, #eef5ff 60%, transparent 100%);
-  opacity: 0.45;
-  animation: starfieldTwinkle 4.8s ease-in-out infinite alternate;
-}
-
-html[data-theme="dark"] body::after {
-  background-image:
-    radial-gradient(1.5px 1.5px at 12% 28%, #eef5ff 60%, transparent 100%),
-    radial-gradient(2px 2px at 24% 62%, #f7e2aa 60%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 36% 11%, #dbe9ff 60%, transparent 100%),
-    radial-gradient(2px 2px at 48% 47%, #f7e2aa 60%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 61% 79%, #eef5ff 60%, transparent 100%),
-    radial-gradient(2px 2px at 73% 63%, #f7e2aa 60%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 84% 13%, #dbe9ff 60%, transparent 100%),
-    radial-gradient(1.8px 1.8px at 95% 27%, #f7e2aa 60%, transparent 100%);
-  opacity: 0.35;
-  animation: starfieldTwinkle 6.4s ease-in-out infinite alternate-reverse;
-}
-
-@keyframes starfieldTwinkle {
-  from { opacity: 0.28; }
-  to { opacity: 0.55; }
 }
 
 html[data-theme="dark"] header.topbar {
@@ -119,11 +61,6 @@ html[data-theme="dark"] .head-star.gold,
 html[data-theme="dark"] .eyebrow,
 html[data-theme="dark"] .tracker-empty-icon {
   color: #ebbf6e;
-}
-
-html[data-theme="dark"] .brand-mark,
-html[data-theme="dark"] .head-star {
-  text-shadow: 0 0 12px rgba(246, 210, 125, 0.55);
 }
 
 html[data-theme="dark"] .figma-section-head h2 {
