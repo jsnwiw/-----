@@ -107,8 +107,6 @@ html.is-theme-switching *::after {
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, #000 18%, #000 88%, rgba(0, 0, 0, 0.85) 100%);
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, #000 18%, #000 88%, rgba(0, 0, 0, 0.85) 100%);
 }
 .teyvat-scene-backdrop::after {
   content: "";
@@ -146,38 +144,38 @@ html[data-dayphase="night"] .teyvat-scene-backdrop::after {
   will-change: opacity, transform;
 }
 html:not([data-theme="dark"]) .teyvat-scene-img.is-active {
-  opacity: 0.74;
+  opacity: 0.88;
   transform: scale(1);
-  filter: saturate(1.06) brightness(1.01);
+  filter: saturate(1.05) brightness(1.01);
 }
 html:not([data-theme="dark"])[data-dayphase="dawn"] .teyvat-scene-img.is-active {
-  opacity: 0.76;
-  filter: saturate(1.08) brightness(1.0);
+  opacity: 0.90;
+  filter: saturate(1.06) brightness(1.0);
 }
 html:not([data-theme="dark"])[data-dayphase="sunset"] .teyvat-scene-img.is-active {
-  opacity: 0.78;
-  filter: saturate(1.10) brightness(1.0);
+  opacity: 0.90;
+  filter: saturate(1.08) brightness(1.0);
 }
 html:not([data-theme="dark"])[data-dayphase="night"] .teyvat-scene-img.is-active {
-  opacity: 0.76;
-  filter: contrast(1.04) saturate(1.04) brightness(0.95);
+  opacity: 0.88;
+  filter: contrast(1.04) saturate(1.04) brightness(0.96);
 }
 html[data-theme="dark"] .teyvat-scene-img.is-active {
-  opacity: 0.62;
+  opacity: 0.78;
   transform: scale(1);
-  filter: brightness(0.78) contrast(1.06) saturate(1.02);
+  filter: brightness(0.84) contrast(1.05) saturate(1.02);
 }
 html[data-theme="dark"][data-dayphase="dawn"] .teyvat-scene-img.is-active {
-  opacity: 0.64;
-  filter: brightness(0.84) contrast(1.05) saturate(1.06);
+  opacity: 0.80;
+  filter: brightness(0.88) contrast(1.04) saturate(1.06);
 }
 html[data-theme="dark"][data-dayphase="day"] .teyvat-scene-img.is-active {
-  opacity: 0.64;
-  filter: brightness(0.86) contrast(1.04) saturate(1.04);
+  opacity: 0.80;
+  filter: brightness(0.88) contrast(1.04) saturate(1.04);
 }
 html[data-theme="dark"][data-dayphase="sunset"] .teyvat-scene-img.is-active {
-  opacity: 0.66;
-  filter: brightness(0.84) contrast(1.06) saturate(1.08);
+  opacity: 0.82;
+  filter: brightness(0.88) contrast(1.05) saturate(1.08);
 }
 html[data-scenic="true"] .teyvat-scene-backdrop {
   -webkit-mask-image: none;

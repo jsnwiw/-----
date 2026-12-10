@@ -63,14 +63,14 @@ html:not([data-theme="dark"]) kbd {
 
 /* 플로팅 크리스탈 글래스 상단 HUD & 뷰 탭 */
 html:not([data-theme="dark"]) header.topbar {
-  background: linear-gradient(180deg, rgba(248, 252, 255, 0.76) 0%, rgba(232, 242, 253, 0.66) 100%);
-  backdrop-filter: blur(20px) saturate(1.28);
-  -webkit-backdrop-filter: blur(20px) saturate(1.28);
-  border: 1px solid rgba(255, 255, 255, 0.82);
+  background: linear-gradient(180deg, rgba(248, 252, 255, 0.56) 0%, rgba(232, 242, 253, 0.46) 100%);
+  backdrop-filter: blur(10px) saturate(1.2);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.76);
   border-radius: 16px;
   padding: 8px 18px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
     0 12px 32px rgba(18, 42, 74, 0.14);
 }
 
@@ -128,20 +128,20 @@ html:not([data-theme="dark"]) .view-tab[aria-selected="true"] .tab-star {
   color: #2c6eb8;
 }
 
-/* 풍경이 비치는 반투명 프로스트 글래스 보드 */
+/* 풍경이 선명하게 비치는 반투명 프로스트 글래스 보드 */
 html:not([data-theme="dark"]) .parchment-board {
-  background-color: rgba(246, 250, 255, 0.66);
-  backdrop-filter: blur(20px) saturate(1.24);
-  -webkit-backdrop-filter: blur(20px) saturate(1.24);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(242, 248, 255, 0.60) 58%, rgba(235, 245, 254, 0.66) 100%);
+  background-color: rgba(246, 250, 255, 0.36);
+  backdrop-filter: blur(6px) saturate(1.16);
+  -webkit-backdrop-filter: blur(6px) saturate(1.16);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(242, 248, 255, 0.30) 58%, rgba(235, 245, 254, 0.38) 100%);
   background-position: 0 0;
   background-repeat: no-repeat;
   background-size: 100% 100%;
   border: 1.5px solid rgba(255, 255, 255, 0.8);
   border-radius: 18px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 0 0 1px rgba(176, 208, 242, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 0 0 1px rgba(176, 208, 242, 0.30),
     0 24px 58px rgba(16, 40, 74, 0.16);
 }
 
@@ -194,12 +194,12 @@ html:not([data-theme="dark"]) .head-count {
 }
 
 html:not([data-theme="dark"]) .stats-strip {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(235, 244, 254, 0.72) 100%);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.68) 0%, rgba(235, 244, 254, 0.62) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(168, 198, 232, 0.62);
   border-radius: 12px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 6px 18px rgba(24, 52, 92, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.84), 0 6px 18px rgba(24, 52, 92, 0.06);
 }
 
 html:not([data-theme="dark"]) .stat-divider {
@@ -233,12 +233,12 @@ html:not([data-theme="dark"]) .countdown-card,
 html:not([data-theme="dark"]) .birthday-card,
 html:not([data-theme="dark"]) .luck-compare-card,
 html:not([data-theme="dark"]) .luck-metric-card {
-  background: rgba(255, 255, 255, 0.74);
-  backdrop-filter: blur(12px) saturate(1.16);
-  -webkit-backdrop-filter: blur(12px) saturate(1.16);
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(8px) saturate(1.14);
+  -webkit-backdrop-filter: blur(8px) saturate(1.14);
   border-color: rgba(164, 196, 232, 0.58);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    inset 0 1px 0 rgba(255, 255, 255, 0.84),
     0 6px 20px rgba(20, 48, 86, 0.08);
 }
 
@@ -471,7 +471,7 @@ html:not([data-theme="dark"])[data-dayphase="sunset"] .parchment-board {
 
 html:not([data-theme="dark"])[data-dayphase="night"] header.topbar,
 html:not([data-theme="dark"])[data-dayphase="night"] .parchment-board {
-  background: linear-gradient(180deg, rgba(242, 248, 255, 0.78) 0%, rgba(226, 237, 252, 0.72) 100%);
+  background: linear-gradient(180deg, rgba(242, 248, 255, 0.54) 0%, rgba(226, 237, 252, 0.46) 100%);
   border-color: rgba(176, 206, 244, 0.76);
 }
 

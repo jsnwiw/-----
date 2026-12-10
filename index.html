@@ -15,14 +15,14 @@
     <link rel="preconnect" href="https://gi.yatta.moe" />
     <link rel="preconnect" href="https://genshin-db-api.vercel.app" />
     <link rel="preconnect" href="https://enka.network" />
-    <link rel="stylesheet" href="styles.css?v=20261210-phaseimages" />
-    <link rel="stylesheet" href="css/features.css?v=20261210-phaseimages" />
-    <link rel="stylesheet" href="css/light-handbook.css?v=20261210-phaseimages" />
-    <link rel="stylesheet" href="css/dark-theme.css?v=20261210-phaseimages" />
-    <link rel="stylesheet" href="css/nation-themes.css?v=20261210-phaseimages" />
+    <link rel="stylesheet" href="styles.css?v=20261210-viewwithui" />
+    <link rel="stylesheet" href="css/features.css?v=20261210-viewwithui" />
+    <link rel="stylesheet" href="css/light-handbook.css?v=20261210-viewwithui" />
+    <link rel="stylesheet" href="css/dark-theme.css?v=20261210-viewwithui" />
+    <link rel="stylesheet" href="css/nation-themes.css?v=20261210-viewwithui" />
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-auth-compat.js" defer></script>
-    <script type="module" src="app.js?v=20261210-phaseimages"></script>
+    <script type="module" src="app.js?v=20261210-viewwithui"></script>
   </head>
   <body>
     <div class="page-shell">
@@ -75,6 +75,9 @@
               <option value="snezhnaya">❄ 스네즈나야</option>
             </select>
           </label>
+          <button id="topbar-dayphase-btn" class="cream-pill-btn compact-pill" type="button" title="UI를 띄운 채 풍경 시간대 전환 (자동 · 새벽 · 낮 · 노을 · 밤)">
+            <span id="topbar-dayphase-icon" aria-hidden="true">🕒</span> <span id="topbar-dayphase-label" class="btn-label-hide-xs">자동</span>
+          </button>
           <button id="scenic-toggle-btn" class="cream-pill-btn compact-pill" type="button" title="각 나라 풍경 전체 화면으로 감상" aria-pressed="false">
             <span aria-hidden="true">🏞</span> <span class="btn-label-hide-xs">풍경</span>
           </button>

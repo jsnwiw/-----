@@ -1288,6 +1288,9 @@ function updateScenicHud() {
   const titleEl = document.getElementById("scenic-hud-title");
   const subEl = document.getElementById("scenic-hud-sub");
   const phaseBtn = document.getElementById("scenic-phase-btn");
+  const topbarPhaseBtn = document.getElementById("topbar-dayphase-btn");
+  const topbarPhaseIcon = document.getElementById("topbar-dayphase-icon");
+  const topbarPhaseLabel = document.getElementById("topbar-dayphase-label");
   const themeBtn = document.getElementById("scenic-theme-btn");
   const info = NATION_THEMES[state.nationPreference] || NATION_THEMES.default;
   const resolvedTheme = getResolvedTheme(state.themePreference);
@@ -1309,6 +1312,17 @@ function updateScenicHud() {
       ? `🕒 자동 · ${phaseMeta.shortLabel}`
       : `${phaseMeta.icon} ${phaseMeta.shortLabel}`;
     phaseBtn.title = `풍경 시간대 전환 (현재: ${phaseLabel})`;
+  }
+  if (topbarPhaseIcon) {
+    topbarPhaseIcon.textContent = phasePref === "auto" ? "🕒" : phaseMeta.icon;
+  }
+  if (topbarPhaseLabel) {
+    topbarPhaseLabel.textContent = phasePref === "auto"
+      ? `자동 · ${phaseMeta.shortLabel}`
+      : phaseMeta.shortLabel;
+  }
+  if (topbarPhaseBtn) {
+    topbarPhaseBtn.title = `UI를 띄운 채 풍경 시간대 전환 (${info.shortLabel}: ${baseDesc || phaseLabel})`;
   }
   if (themeBtn) {
     themeBtn.textContent = resolvedTheme === "dark" ? "☀ 낮 보기" : "🌙 밤 보기";
@@ -1420,6 +1434,7 @@ export function bindThemeEvents() {
   document.getElementById("scenic-prev-btn")?.addEventListener("click", () => stepNation(-1));
   document.getElementById("scenic-next-btn")?.addEventListener("click", () => stepNation(1));
   document.getElementById("scenic-phase-btn")?.addEventListener("click", () => stepDayPhase());
+  document.getElementById("topbar-dayphase-btn")?.addEventListener("click", () => stepDayPhase());
   document.getElementById("scenic-theme-btn")?.addEventListener("click", () => {
     const next = getResolvedTheme(state.themePreference) === "dark" ? "light" : "dark";
     applyThemePreference(next, { persist: true });
