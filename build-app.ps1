@@ -28,8 +28,8 @@ $resources = @(
   'assets/banner-chronicled.png'
 )
 
-foreach ($dirName in @('js', 'css')) {
-  $subDir = Join-Path $root $dirName
+foreach ($dirName in @('js', 'css', 'assets/scenes')) {
+  $subDir = Join-Path $root ($dirName -replace '/', '\')
   if (Test-Path -LiteralPath $subDir) {
     $dynamicFiles = Get-ChildItem -LiteralPath $subDir -File | Sort-Object Name | ForEach-Object { "$dirName/$($_.Name)" }
     $resources += $dynamicFiles

@@ -5,14 +5,24 @@ import { state } from "./state.js";
 
 const NATION_ORDER = Object.keys(NATION_THEMES);
 const NATION_SCENIC_DESCS = {
-  default: "셀레스티아 · 티바트의 낮과 밤",
-  mondstadt: "바람이 시작되는 곳 · 대떡갈나무와 풍차",
-  liyue: "절운간 · 옥빛 산봉우리와 군옥각 · 리월항",
-  inazuma: "나루카미 다이샤 · 토리이와 천수각",
-  sumeru: "수메르성 · 거대 신목과 선나원",
-  fontaine: "오페라 에피클레스 · 아쿠아버스 수로교",
-  natlan: "성화 경기장 · 밤혼의 흑요석 기둥",
-  snezhnaya: "즈네즈나야 궁전 · 얼음 산맥과 극광 오로라"
+  default: "별이 떨어지는 호수 · 티바트 여정의 시작",
+  mondstadt: "몬드성 전경 · 자유와 바람의 도시",
+  liyue: "리월항 · 만선이 모이는 황금의 항구",
+  inazuma: "나루카미 다이샤 · 신성한 벚나무와 신사",
+  sumeru: "수메르성 · 모든 지혜가 모이는 거대 신목",
+  fontaine: "폰타인성 · 맑은 물과 루키나 광장",
+  natlan: "성화 경기장 · 영광과 승리의 투기장",
+  snezhnaya: "극북의 메아리 · 서리와 극광의 설원"
+};
+const SCENE_IMAGES = {
+  default: "./assets/scenes/default.png",
+  mondstadt: "./assets/scenes/mondstadt.png",
+  liyue: "./assets/scenes/liyue.png",
+  inazuma: "./assets/scenes/inazuma.png",
+  sumeru: "./assets/scenes/sumeru.png",
+  fontaine: "./assets/scenes/fontaine.png",
+  natlan: "./assets/scenes/natlan.png",
+  snezhnaya: "./assets/scenes/snezhnaya.png"
 };
 
 const STAR_COLORS = ["#ffe6a3", "#f4f8ff", "#9fc6ff", "#d8c2ff"];
@@ -223,9 +233,123 @@ const dayState = {
 let themeMorphTimer = 0;
 let transitionCleanupTimer = 0;
 let activeTransitionLayer = null;
+let activeViewTransition = null;
+
+const sceneState = {
+  container: null,
+  layers: [],
+  activeIdx: 0,
+  currentNation: "",
+  loaded: false
+};
 
 function prefersReducedMotion() {
   return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+}
+
+function ensureSceneBackdrop() {
+  if (sceneState.container && document.body.contains(sceneState.container)) {
+    return sceneState;
+  }
+  let container = document.getElementById("teyvat-scene-backdrop");
+  if (!container) {
+    container = document.createElement("div");
+    container.id = "teyvat-scene-backdrop";
+    container.className = "teyvat-scene-backdrop";
+    container.setAttribute("aria-hidden", "true");
+    const imgA = document.createElement("img");
+    const imgB = document.createElement("img");
+    imgA.className = "teyvat-scene-img";
+    imgB.className = "teyvat-scene-img";
+    imgA.alt = "";
+    imgB.alt = "";
+    imgA.decoding = "async";
+    imgB.decoding = "async";
+    container.append(imgA, imgB);
+    document.body.prepend(container);
+  }
+  sceneState.container = container;
+  sceneState.layers = Array.from(container.querySelectorAll(".teyvat-scene-img"));
+  return sceneState;
+}
+
+function isSceneImageReady() {
+  const active = sceneState.layers[sceneState.activeIdx];
+  return Boolean(active && active.complete && active.naturalWidth > 0 && active.classList.contains("is-active"));
+}
+
+function updateSceneBackdrop(nation, { immediate = false } = {}) {
+  const { layers } = ensureSceneBackdrop();
+  if (layers.length < 2) return;
+  const src = SCENE_IMAGES[nation] || SCENE_IMAGES.default;
+  if (sceneState.currentNation === nation && isSceneImageReady()) return;
+  sceneState.currentNation = nation;
+
+  const currentIdx = sceneState.activeIdx;
+  const nextIdx = currentIdx === 0 ? 1 : 0;
+  const curImg = layers[currentIdx];
+  const nextImg = layers[nextIdx];
+
+  const activate = () => {
+    if (sceneState.currentNation !== nation) return;
+    sceneState.activeIdx = nextIdx;
+    sceneState.loaded = true;
+    nextImg.classList.add("is-active");
+    curImg.classList.remove("is-active");
+    if (dayState.active) drawDayFrame(performance.now(), { animate: !prefersReducedMotion() });
+    if (skyState.active) drawSkyFrame(performance.now(), { animate: !prefersReducedMotion() });
+  };
+
+  nextImg.onload = activate;
+  nextImg.onerror = () => {
+    if (sceneState.currentNation === nation) {
+      sceneState.loaded = false;
+      nextImg.classList.remove("is-active");
+    }
+  };
+  if (nextImg.getAttribute("src") !== src) {
+    nextImg.src = src;
+  }
+  if (nextImg.complete && nextImg.naturalWidth > 0) {
+    if (immediate) {
+      curImg.classList.remove("is-active");
+    }
+    activate();
+  }
+}
+
+function runSmoothThemeTransition(applySync) {
+  if (prefersReducedMotion()) {
+    applySync();
+    return;
+  }
+  const root = document.documentElement;
+  root.classList.add("is-theme-switching");
+  clearTimeout(themeMorphTimer);
+  themeMorphTimer = setTimeout(() => {
+    root.classList.remove("is-theme-switching");
+  }, 600);
+
+  if (typeof document.startViewTransition === "function") {
+    try {
+      if (activeViewTransition?.skipTransition) {
+        activeViewTransition.skipTransition();
+      }
+      const vt = document.startViewTransition(() => {
+        applySync();
+      });
+      activeViewTransition = vt;
+      vt.ready?.catch(() => {});
+      vt.finished?.catch(() => {}).finally(() => {
+        if (activeViewTransition === vt) activeViewTransition = null;
+      });
+      return;
+    } catch {
+      // Fallback to canvas snapshot crossfade
+    }
+  }
+  beginThemeTransition();
+  applySync();
 }
 
 function beginThemeTransition() {
@@ -302,7 +426,12 @@ function ensureDayCanvas() {
   const canvas = document.createElement("canvas");
   canvas.id = "teyvat-day-canvas";
   canvas.setAttribute("aria-hidden", "true");
-  document.body.prepend(canvas);
+  const { container: sceneContainer } = ensureSceneBackdrop();
+  if (sceneContainer?.parentNode === document.body) {
+    sceneContainer.after(canvas);
+  } else {
+    document.body.prepend(canvas);
+  }
   dayState.canvas = canvas;
   dayState.ctx = canvas.getContext("2d");
   return canvas;
@@ -498,7 +627,9 @@ function drawDayFrame(now, { animate = true } = {}) {
   ctx.fillRect(0, 0, w, h);
 
   drawCelestiaSilhouette(ctx, w, h);
-  drawNationLandscape(ctx, w, h, state.nationPreference, false, now);
+  if (!isSceneImageReady()) {
+    drawNationLandscape(ctx, w, h, state.nationPreference, false, now);
+  }
 
   for (const cloud of dayState.clouds) {
     if (animate) {
@@ -623,7 +754,12 @@ function ensureSkyCanvas() {
   const canvas = document.createElement("canvas");
   canvas.id = "teyvat-sky-canvas";
   canvas.setAttribute("aria-hidden", "true");
-  document.body.prepend(canvas);
+  const { container: sceneContainer } = ensureSceneBackdrop();
+  if (sceneContainer?.parentNode === document.body) {
+    sceneContainer.after(canvas);
+  } else {
+    document.body.prepend(canvas);
+  }
   skyState.canvas = canvas;
   skyState.ctx = canvas.getContext("2d");
   return canvas;
@@ -834,7 +970,9 @@ function drawSkyFrame(now, { animate = true } = {}) {
     }
   }
 
-  drawNationLandscape(ctx, w, h, state.nationPreference, true, now);
+  if (!isSceneImageReady()) {
+    drawNationLandscape(ctx, w, h, state.nationPreference, true, now);
+  }
 }
 
 function resizeSkyCanvas() {
@@ -940,38 +1078,41 @@ export function applyThemePreference(pref, { persist = false, animate = persist 
     }
   }
   const resolved = getResolvedTheme(state.themePreference);
+  const commitDom = () => {
+    document.documentElement.dataset.theme = resolved;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute("content", resolved === "dark" ? "#050a18" : "#4a3525");
+
+    updateSceneBackdrop(state.nationPreference, { immediate: !animate });
+    if (resolved === "dark") {
+      stopDaySky();
+      startStarrySky();
+    } else {
+      stopStarrySky();
+      startDaySky();
+    }
+
+    if (dom.themeToggleIcon) dom.themeToggleIcon.textContent = resolved === "dark" ? "☀" : "🌙";
+    if (dom.themeToggleBtn) {
+      dom.themeToggleBtn.setAttribute("aria-pressed", String(resolved === "dark"));
+      dom.themeToggleBtn.title = resolved === "dark" ? "라이트 모드(모험 핸드북)로 전환" : "다크 모드(별밤 티바트)로 전환";
+    }
+    document.querySelectorAll(".settings-theme-pill").forEach((pill) => {
+      pill.setAttribute("aria-pressed", String(pill.dataset.themePref === state.themePreference));
+    });
+    updateScenicHud();
+  };
+
   if (animate && prevResolved && prevResolved !== resolved) {
-    beginThemeTransition();
-  }
-  document.documentElement.dataset.theme = resolved;
-  const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute("content", resolved === "dark" ? "#050a18" : "#4a3525");
-
-  if (resolved === "dark") {
-    stopDaySky();
-    startStarrySky();
+    runSmoothThemeTransition(commitDom);
   } else {
-    stopStarrySky();
-    startDaySky();
+    commitDom();
   }
-
-  if (dom.themeToggleIcon) dom.themeToggleIcon.textContent = resolved === "dark" ? "☀" : "🌙";
-  if (dom.themeToggleBtn) {
-    dom.themeToggleBtn.setAttribute("aria-pressed", String(resolved === "dark"));
-    dom.themeToggleBtn.title = resolved === "dark" ? "라이트 모드(모험 핸드북)로 전환" : "다크 모드(별밤 티바트)로 전환";
-  }
-  document.querySelectorAll(".settings-theme-pill").forEach((pill) => {
-    pill.setAttribute("aria-pressed", String(pill.dataset.themePref === state.themePreference));
-  });
-  updateScenicHud();
 }
 
 export function applyNationPreference(nation, { persist = false, animate = persist } = {}) {
   const valid = Object.prototype.hasOwnProperty.call(NATION_THEMES, nation) ? nation : "default";
   const prevNation = document.documentElement.dataset.nation || "default";
-  if (animate && document.documentElement.dataset.theme && prevNation !== valid) {
-    beginThemeTransition();
-  }
   state.nationPreference = valid;
   if (persist) {
     try {
@@ -980,16 +1121,26 @@ export function applyNationPreference(nation, { persist = false, animate = persi
       // Ignore storage quota restrictions
     }
   }
-  document.documentElement.dataset.nation = valid;
-  if (dom.nationThemeSelect && dom.nationThemeSelect.value !== valid) {
-    dom.nationThemeSelect.value = valid;
+
+  const commitDom = () => {
+    document.documentElement.dataset.nation = valid;
+    if (dom.nationThemeSelect && dom.nationThemeSelect.value !== valid) {
+      dom.nationThemeSelect.value = valid;
+    }
+    document.querySelectorAll(".settings-nation-pill").forEach((pill) => {
+      pill.setAttribute("aria-pressed", String(pill.dataset.nationPref === valid));
+    });
+    updateSceneBackdrop(valid, { immediate: !animate });
+    updateScenicHud();
+    if (dayState.active) resizeDayCanvas();
+    if (skyState.active) resizeSkyCanvas();
+  };
+
+  if (animate && document.documentElement.dataset.theme && prevNation !== valid) {
+    runSmoothThemeTransition(commitDom);
+  } else {
+    commitDom();
   }
-  document.querySelectorAll(".settings-nation-pill").forEach((pill) => {
-    pill.setAttribute("aria-pressed", String(pill.dataset.nationPref === valid));
-  });
-  updateScenicHud();
-  if (dayState.active) resizeDayCanvas();
-  if (skyState.active) resizeSkyCanvas();
 }
 
 function updateScenicHud() {
