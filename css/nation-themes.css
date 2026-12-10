@@ -197,6 +197,28 @@ html:not([data-theme="dark"])[data-nation="snezhnaya"] {
   --n-dock-bg: rgba(21, 44, 65, 0.80);
 }
 
+html:not([data-theme="dark"])[data-nation="nodkrai"] {
+  --n-sky: linear-gradient(175deg, #275878 0%, #4d90ad 36%, #99d3de 72%, #e6f4f7 100%);
+  --n-topbar-bg: linear-gradient(180deg, rgba(16, 40, 58, 0.60) 0%, rgba(12, 30, 46, 0.54) 100%);
+  --n-topbar-border: #8be6f2;
+  --n-mark-bg: radial-gradient(circle at 35% 30%, #f0feff 0%, #7ce2ee 68%, #287f96 100%);
+  --n-mark-ink: #0c2b3a;
+  --n-board-bg: rgba(239, 249, 252, 0.38);
+  --n-board-border: #2c7a8f;
+  --n-accent: #1d8299;
+  --n-accent-strong: #135c70;
+  --n-accent-soft: rgba(45, 168, 194, 0.14);
+  --n-btn-bg: linear-gradient(180deg, #236c82 0%, #164c5e 100%);
+  --n-btn-border: #8ae5f2;
+  --n-card-bg: rgba(246, 252, 254, 0.76);
+  --n-card-border: rgba(154, 212, 224, 0.72);
+  --n-head-bg: rgba(218, 240, 246, 0.84);
+  --n-row-alt: rgba(232, 247, 250, 0.70);
+  --n-ink: #173442;
+  --n-ink-sub: #476c7a;
+  --n-dock-bg: rgba(14, 38, 52, 0.80);
+}
+
 /* ---------- 공유 라이트 나라 테마 적용 규칙 (모바일 640px 대응 포함) ---------- */
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) {
   --parchment: var(--n-card-bg);
@@ -458,6 +480,18 @@ html[data-theme="dark"][data-nation="snezhnaya"] {
   --nd-surface: rgba(15, 35, 54, 0.72);
   --nd-surface-alt: rgba(20, 46, 69, 0.72);
   --nd-head-bg: rgba(25, 57, 84, 0.84);
+}
+
+html[data-theme="dark"][data-nation="nodkrai"] {
+  --nd-sky: linear-gradient(155deg, #050d1a 0%, #0a1b30 42%, #112d4a 76%, #184261 100%);
+  --nd-board-bg: rgba(8, 20, 34, 0.42);
+  --nd-dialog-bg: rgba(10, 24, 40, 0.90);
+  --nd-border: rgba(124, 228, 242, 0.44);
+  --nd-accent: #7ce6f5;
+  --nd-accent-ink: #052029;
+  --nd-surface: rgba(13, 30, 48, 0.72);
+  --nd-surface-alt: rgba(18, 40, 62, 0.72);
+  --nd-head-bg: rgba(22, 50, 74, 0.84);
 }
 
 /* ---------- 공유 다크 나라 테마 적용 규칙 ---------- */

@@ -17,14 +17,14 @@
     <link rel="preconnect" href="https://gi.yatta.moe" />
     <link rel="preconnect" href="https://genshin-db-api.vercel.app" />
     <link rel="preconnect" href="https://enka.network" />
-    <link rel="stylesheet" href="styles.css?v=20261210-nationfx" />
-    <link rel="stylesheet" href="css/features.css?v=20261210-nationfx" />
-    <link rel="stylesheet" href="css/light-handbook.css?v=20261210-nationfx" />
-    <link rel="stylesheet" href="css/dark-theme.css?v=20261210-nationfx" />
-    <link rel="stylesheet" href="css/nation-themes.css?v=20261210-nationfx" />
+    <link rel="stylesheet" href="styles.css?v=20261210-nodkrai" />
+    <link rel="stylesheet" href="css/features.css?v=20261210-nodkrai" />
+    <link rel="stylesheet" href="css/light-handbook.css?v=20261210-nodkrai" />
+    <link rel="stylesheet" href="css/dark-theme.css?v=20261210-nodkrai" />
+    <link rel="stylesheet" href="css/nation-themes.css?v=20261210-nodkrai" />
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-auth-compat.js" defer></script>
-    <script type="module" src="app.js?v=20261210-nationfx"></script>
+    <script type="module" src="app.js?v=20261210-nodkrai"></script>
   </head>
   <body>
     <div class="page-shell">
@@ -78,6 +78,7 @@
               <option value="fontaine">💧 폰타인</option>
               <option value="natlan">🔥 나타</option>
               <option value="snezhnaya">❄ 스네즈나야</option>
+              <option value="nodkrai">🌒 노드크라이</option>
             </select>
           </label>
           <button id="topbar-dayphase-btn" class="cream-pill-btn compact-pill" type="button" title="UI를 띄운 채 풍경 시간대 전환 (자동 · 새벽 · 낮 · 노을 · 밤)">
@@ -1173,6 +1174,7 @@ service cloud.firestore {
             <button class="settings-nation-pill" type="button" data-nation-pref="fontaine" aria-pressed="false">💧 폰타인 (물)</button>
             <button class="settings-nation-pill" type="button" data-nation-pref="natlan" aria-pressed="false">🔥 나타 (불)</button>
             <button class="settings-nation-pill" type="button" data-nation-pref="snezhnaya" aria-pressed="false">❄ 스네즈나야 (얼음)</button>
+            <button class="settings-nation-pill" type="button" data-nation-pref="nodkrai" aria-pressed="false">🌒 노드크라이 (달빛)</button>
           </div>
         </div>
         <div class="cloud-card">

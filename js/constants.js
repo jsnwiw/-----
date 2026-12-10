@@ -77,7 +77,8 @@ export const NATION_THEMES = {
   sumeru: { id: "sumeru", label: "수메르 · 지혜의 숲", shortLabel: "수메르", icon: "🌿" },
   fontaine: { id: "fontaine", label: "폰타인 · 정의의 물", shortLabel: "폰타인", icon: "💧" },
   natlan: { id: "natlan", label: "나타 · 성화의 불", shortLabel: "나타", icon: "🔥" },
-  snezhnaya: { id: "snezhnaya", label: "스네즈나야 · 서리의 극광", shortLabel: "스네즈나야", icon: "❄" }
+  snezhnaya: { id: "snezhnaya", label: "스네즈나야 · 서리의 극광", shortLabel: "스네즈나야", icon: "❄" },
+  nodkrai: { id: "nodkrai", label: "노드크라이 · 달빛의 변경", shortLabel: "노드크라이", icon: "🌒" }
 };
 // 리딤 코드 및 배너 아트 캐시 키
 export const REDEEM_STORAGE_KEY = "teyvat-station-redeem-v1";

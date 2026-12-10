@@ -230,6 +230,21 @@ function createParticle(nation, w, h, scatterY = true) {
         alpha: isCrystal ? rand(0.48, 0.84) : rand(0.35, 0.72),
       };
     }
+    case "nodkrai": {
+      const isKuuvahki = Math.random() < 0.42;
+      return {
+        kind: isKuuvahki ? "kuuvahki" : "moonMote",
+        x,
+        y: scatterY ? rand(0, h) : h + rand(12, 60),
+        vx: rand(-10, 10),
+        vy: isKuuvahki ? -rand(12, 26) : -rand(6, 16),
+        size: isKuuvahki ? rand(4.5, 8.5) : rand(2.2, 5.0),
+        rot: rand(0, TAU),
+        vRot: rand(-1.1, 1.1),
+        phase: rand(0, TAU),
+        alpha: rand(0.48, 0.9),
+      };
+    }
     default: {
       return {
         kind: Math.random() < 0.42 ? "star4" : "mote",
@@ -258,6 +273,7 @@ function seedSceneActors() {
     fontaine: 28,
     natlan: 36,
     snezhnaya: 38,
+    nodkrai: 32,
   };
   const target = counts[nation] || 26;
   fxState.particles = Array.from({ length: target }, () => createParticle(nation, w, h, true));
@@ -836,6 +852,62 @@ function renderSnezhnaya(ctx, w, h, dt, t, weights, globalFade) {
   ctx.restore();
 }
 
+function renderNodKrai(ctx, w, h, dt, t, weights, globalFade) {
+  // 상공 서리달(Frostmoon) 은청색 광륜 & 은빛 월광 샤프트
+  const lunarScale = (weights.isNightLike ? 1.0 : fxState.dayPhase === "sunset" ? 0.72 : 0.48) * weights.scenicBoost * globalFade;
+  drawGodRays(ctx, w, h, t * 0.75, "186, 240, 255", 0.065 * lunarScale);
+
+  const moonX = w * 0.76;
+  const moonY = h * 0.19;
+  const coronaR = Math.min(w, h) * 0.24;
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const corona = ctx.createRadialGradient(moonX, moonY, 0, moonX, moonY, coronaR);
+  corona.addColorStop(0, `rgba(220, 252, 255, ${(0.22 * lunarScale).toFixed(3)})`);
+  corona.addColorStop(0.38, `rgba(128, 224, 246, ${(0.11 * lunarScale).toFixed(3)})`);
+  corona.addColorStop(1, "rgba(128, 224, 246, 0)");
+  ctx.fillStyle = corona;
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, coronaR, 0, TAU);
+  ctx.fill();
+
+  // 쿠바키(Kuuvahki) 회전 자기 결정 & 달맞이 반딧불 모트
+  for (const p of fxState.particles) {
+    p.x += (p.vx + Math.sin(t * 1.1 + p.phase) * 12) * dt;
+    p.y += p.vy * dt;
+    p.rot += p.vRot * dt;
+    if (p.y < -30) {
+      Object.assign(p, createParticle("nodkrai", w, h, false));
+    }
+    const pulse = 0.55 + 0.45 * Math.sin(t * 2.6 + p.phase);
+    const a = p.alpha * pulse * weights.glowScale * globalFade;
+    if (p.kind === "kuuvahki") {
+      // 은청빛 쿠바키 육각 자기 결정
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      const r = p.size;
+      ctx.fillStyle = `rgba(146, 238, 255, ${(a * 0.72).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(232, 252, 255, ${(a * 0.92).toFixed(3)})`;
+      ctx.lineWidth = 1.05;
+      ctx.beginPath();
+      ctx.moveTo(0, -r);
+      ctx.lineTo(r * 0.62, -r * 0.32);
+      ctx.lineTo(r * 0.62, r * 0.32);
+      ctx.lineTo(0, r);
+      ctx.lineTo(-r * 0.62, r * 0.32);
+      ctx.lineTo(-r * 0.62, -r * 0.32);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      drawFourPointStar(ctx, p.x, p.y, p.size * 1.15, a, "164, 240, 255");
+    }
+  }
+  ctx.restore();
+}
+
 const RENDERERS = {
   default: renderDefault,
   mondstadt: renderMondstadt,
@@ -845,6 +917,7 @@ const RENDERERS = {
   fontaine: renderFontaine,
   natlan: renderNatlan,
   snezhnaya: renderSnezhnaya,
+  nodkrai: renderNodKrai,
 };
 
 /* =========================================================
