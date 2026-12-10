@@ -1160,7 +1160,7 @@ export function applyThemePreference(pref, { persist = false, animate = persist 
     if (dom.themeToggleIcon) dom.themeToggleIcon.textContent = resolved === "dark" ? "☀" : "🌙";
     if (dom.themeToggleBtn) {
       dom.themeToggleBtn.setAttribute("aria-pressed", String(resolved === "dark"));
-      dom.themeToggleBtn.title = resolved === "dark" ? "라이트 모드(모험 핸드북)로 전환" : "다크 모드(별밤 티바트)로 전환";
+      dom.themeToggleBtn.title = resolved === "dark" ? "라이트 모드(낮 풍경)로 전환" : "다크 모드(별밤 티바트)로 전환";
     }
     document.querySelectorAll(".settings-theme-pill").forEach((pill) => {
       pill.setAttribute("aria-pressed", String(pill.dataset.themePref === state.themePreference));
