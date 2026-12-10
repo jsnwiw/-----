@@ -10,26 +10,63 @@ import { drawNationLandscape } from "./nation-landscapes.js";
 import { state } from "./state.js";
 
 const NATION_ORDER = Object.keys(NATION_THEMES);
-const NATION_SCENIC_DESCS = {
-  default: "별이 떨어지는 호수 · 티바트 여정의 시작",
-  mondstadt: "몬드성 전경 · 자유와 바람의 도시",
-  liyue: "리월항 · 만선이 모이는 황금의 항구",
-  inazuma: "나루카미 다이샤 · 신성한 벚나무와 신사",
-  sumeru: "수메르성 · 모든 지혜가 모이는 거대 신목",
-  fontaine: "폰타인성 · 맑은 물과 루키나 광장",
-  natlan: "성화 경기장 · 영광과 승리의 투기장",
-  snezhnaya: "극지의 별 왕궁 · 영구 동토와 얼음 여왕의 궁전"
+const NATION_PHASE_DESCS = {
+  default: {
+    dawn: "별이 떨어지는 호수 · 고요한 새벽 안개",
+    day: "바람이 모이는 해안 · 청명한 낮",
+    sunset: "절운간 운해 · 황금빛 노을",
+    night: "극지의 별 왕궁 · 별밤과 오로라",
+  },
+  mondstadt: {
+    dawn: "별이 떨어지는 호수 · 이른 아침",
+    day: "몬드성 전경 · 자유와 바람의 도시",
+    sunset: "페보니우스 대성당 · 노을빛 창가",
+    night: "바람드래곤의 폐허 · 푸른 밤안개",
+  },
+  liyue: {
+    dawn: "현련산 청천 · 이른 아침 계곡",
+    day: "리월항 · 만선이 모이는 항구의 낮",
+    sunset: "절운간 · 불타는 황금빛 노을",
+    night: "남천문 달빛 고목 · 달밤의 여운",
+  },
+  inazuma: {
+    dawn: "산호궁 · 진줏빛 아침 안개",
+    day: "백호의 들판 · 맑은 낮 벚꽃과 천수각",
+    sunset: "나루카미 다이샤 · 저녁 어스름의 벚나무",
+    night: "고세키 마을 · 보랏빛 야경",
+  },
+  sumeru: {
+    dawn: "간다르바 성곽 · 이른 아침 숲",
+    day: "수메르성 · 맑은 낮 거대 신목",
+    sunset: "영원의 오아시스 · 장밋빛 황혼",
+    night: "비마라 마을 · 등불이 빛나는 밤",
+  },
+  fontaine: {
+    dawn: "베릴 산 · 맑고 상쾌한 아침",
+    day: "폰타인성 · 투명한 낮과 루키나 분수",
+    sunset: "에피클레스 오페라 하우스 · 황혼의 금빛 조명",
+    night: "잿빛 강 · 등불이 밝힌 밤",
+  },
+  natlan: {
+    dawn: "나무살이 절벽 마을 · 상쾌한 아침 바람",
+    day: "성화 경기장 · 찬란한 한낮의 투기장",
+    sunset: "테즈카테페톤코 산맥 · 주홍빛 노을",
+    night: "성야의 제단 · 밤영혼의 푸른 밤빛",
+  },
+  snezhnaya: {
+    dawn: "여명이 밝아오는 눈마을 · 스네즈나야의 새벽",
+    day: "얼지 않는 항구 · 맑은 낮 설원의 철교",
+    sunset: "중앙 철도 허브 · 따뜻한 황혼 햇살",
+    night: "극지의 별 왕궁 · 오로라가 수놓인 밤",
+  },
 };
-const SCENE_IMAGES = {
-  default: "./assets/scenes/default.png",
-  mondstadt: "./assets/scenes/mondstadt.png",
-  liyue: "./assets/scenes/liyue.png",
-  inazuma: "./assets/scenes/inazuma.png",
-  sumeru: "./assets/scenes/sumeru.png",
-  fontaine: "./assets/scenes/fontaine.png",
-  natlan: "./assets/scenes/natlan.png",
-  snezhnaya: "./assets/scenes/snezhnaya.png"
-};
+
+/** Resolve the bundled 1024x512 landscape asset path for a nation and day phase. */
+export function getSceneImageSrc(nation = state.nationPreference, phase = getResolvedDayPhase()) {
+  const validNation = Object.prototype.hasOwnProperty.call(NATION_THEMES, nation) ? nation : "default";
+  const validPhase = RESOLVED_DAYPHASES.includes(phase) ? phase : "day";
+  return `./assets/scenes/${validNation}-${validPhase}.png`;
+}
 
 const STAR_COLORS = ["#ffe6a3", "#f4f8ff", "#9fc6ff", "#d8c2ff"];
 
@@ -245,7 +282,7 @@ const sceneState = {
   container: null,
   layers: [],
   activeIdx: 0,
-  currentNation: "",
+  currentKey: "",
   loaded: false
 };
 
@@ -284,12 +321,15 @@ function isSceneImageReady() {
   return Boolean(active && active.complete && active.naturalWidth > 0 && active.classList.contains("is-active"));
 }
 
-function updateSceneBackdrop(nation, { immediate = false } = {}) {
+function updateSceneBackdrop(nation, { immediate = false, phase = getResolvedDayPhase() } = {}) {
   const { layers } = ensureSceneBackdrop();
   if (layers.length < 2) return;
-  const src = SCENE_IMAGES[nation] || SCENE_IMAGES.default;
-  if (sceneState.currentNation === nation && isSceneImageReady()) return;
-  sceneState.currentNation = nation;
+  const validNation = Object.prototype.hasOwnProperty.call(NATION_THEMES, nation) ? nation : "default";
+  const validPhase = RESOLVED_DAYPHASES.includes(phase) ? phase : "day";
+  const sceneKey = `${validNation}:${validPhase}`;
+  const src = getSceneImageSrc(validNation, validPhase);
+  if (sceneState.currentKey === sceneKey && isSceneImageReady()) return;
+  sceneState.currentKey = sceneKey;
 
   const currentIdx = sceneState.activeIdx;
   const nextIdx = currentIdx === 0 ? 1 : 0;
@@ -297,7 +337,7 @@ function updateSceneBackdrop(nation, { immediate = false } = {}) {
   const nextImg = layers[nextIdx];
 
   const activate = () => {
-    if (sceneState.currentNation !== nation) return;
+    if (sceneState.currentKey !== sceneKey) return;
     sceneState.activeIdx = nextIdx;
     sceneState.loaded = true;
     nextImg.classList.add("is-active");
@@ -308,7 +348,7 @@ function updateSceneBackdrop(nation, { immediate = false } = {}) {
 
   nextImg.onload = activate;
   nextImg.onerror = () => {
-    if (sceneState.currentNation === nation) {
+    if (sceneState.currentKey === sceneKey) {
       sceneState.loaded = false;
       nextImg.classList.remove("is-active");
     }
@@ -1227,6 +1267,7 @@ export function applyDayPhasePreference(pref, { persist = false, animate = persi
     document.querySelectorAll(".settings-dayphase-pill").forEach((pill) => {
       pill.setAttribute("aria-pressed", String(pill.dataset.dayphasePref === valid));
     });
+    updateSceneBackdrop(state.nationPreference, { immediate: !animate, phase: resolved });
     updateScenicHud();
     if (dayState.active) {
       drawDayFrame(performance.now(), { animate: !prefersReducedMotion() });
@@ -1253,7 +1294,8 @@ function updateScenicHud() {
   const phasePref = state.dayPhasePreference || "auto";
   const resolvedPhase = getResolvedDayPhase(phasePref);
   const phaseMeta = getDayPhaseMeta(resolvedPhase);
-  const baseDesc = NATION_SCENIC_DESCS[info.id] || "";
+  const nationDescs = NATION_PHASE_DESCS[info.id] || NATION_PHASE_DESCS.default;
+  const baseDesc = nationDescs[resolvedPhase] || nationDescs.day || "";
   const phaseLabel = phasePref === "auto"
     ? `🕒 자동 (${phaseMeta.icon} ${phaseMeta.shortLabel})`
     : `${phaseMeta.icon} ${phaseMeta.shortLabel}`;

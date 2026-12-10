@@ -1,4 +1,4 @@
-const CACHE_NAME = "teyvat-station-v36";
+const CACHE_NAME = "teyvat-station-v37";
 const APP_SHELL = [
   "./manifest.webmanifest",
   "./assets/icon-192.png",
@@ -7,15 +7,7 @@ const APP_SHELL = [
   "./assets/banner-char.png",
   "./assets/banner-weapon.png",
   "./assets/banner-standard.png",
-  "./assets/banner-chronicled.png",
-  "./assets/scenes/default.png",
-  "./assets/scenes/mondstadt.png",
-  "./assets/scenes/liyue.png",
-  "./assets/scenes/inazuma.png",
-  "./assets/scenes/sumeru.png",
-  "./assets/scenes/fontaine.png",
-  "./assets/scenes/natlan.png",
-  "./assets/scenes/snezhnaya.png"
+  "./assets/banner-chronicled.png"
 ];
 
 self.addEventListener("install", (event) => {
