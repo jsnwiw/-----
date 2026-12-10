@@ -80,20 +80,25 @@ code, kbd {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 10px 14px;
   padding: 0 4px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 12px;
   text-decoration: none;
   white-space: nowrap;
+  flex-shrink: 0;
+  min-width: 0;
 }
 .brand-mark {
   color: #e9d9b4;
-  font-size: 34px;
+  font-size: 32px;
   line-height: 1;
 }
 .brand-titles {
@@ -104,7 +109,7 @@ code, kbd {
 .brand-title {
   font-family: "Noto Serif KR", serif;
   font-weight: 700;
-  font-size: 27px;
+  font-size: 25px;
   color: #f4eddc;
   letter-spacing: -0.02em;
 }
@@ -117,19 +122,20 @@ code, kbd {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  flex: 1;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .view-tab {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 9px 20px;
+  gap: 6px;
+  padding: 8px 15px;
   border: 1px solid transparent;
   border-radius: 24px;
   background: transparent;
   color: #d9dfe4;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -150,8 +156,12 @@ code, kbd {
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 7px;
   white-space: nowrap;
+  max-width: 100%;
+  min-width: 0;
 }
 .api-status {
   display: inline-flex;
@@ -200,7 +210,7 @@ code, kbd {
   border-color: var(--navy);
   color: #f3ebd8;
 }
-.cream-pill-btn.compact-pill { padding: 7px 14px; font-size: 12px; }
+.cream-pill-btn.compact-pill { padding: 7px 11px; font-size: 12px; gap: 5px; }
 .cream-pill-btn.danger-pill:hover:not(:disabled) {
   border-color: #c26464;
   color: #a13939;
@@ -1586,6 +1596,11 @@ h1, h2, h3, p { margin-top: 0; }
 }
 
 /* Responsive */
+@media (max-width: 1220px) {
+  .topbar { gap: 8px 12px; }
+  .view-tabs { order: 3; flex: 1 0 100%; justify-content: center; padding-top: 2px; }
+}
+
 @media (max-width: 1140px) {
   .banner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .history-dist-layout { grid-template-columns: 1fr; }
