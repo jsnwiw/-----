@@ -13,6 +13,7 @@ import { hooks, saveWishStore, state } from "./state.js";
 import {
   clampInt,
   detailElement,
+  elementSlugFromVision,
   formatNumber,
   formatWishDateShort,
   getPoolMeta,
@@ -80,7 +81,14 @@ export function renderPulledShowcase() {
         const card = detailElement("article", `pulled-card rank-${record.rank}`);
         const info = detailElement("div", "pulled-info");
         const nameRow = detailElement("div", "pulled-name-row");
-        nameRow.append(detailElement("span", "pulled-name", record.name));
+        const nameSpan = detailElement("span", "pulled-name", record.name);
+        const matchedChar = findCharacterByNameOrId(record.name);
+        if (matchedChar) {
+          nameSpan.classList.add("element-name");
+          const elSlug = elementSlugFromVision(matchedChar.vision);
+          if (elSlug) nameSpan.dataset.element = elSlug;
+        }
+        nameRow.append(nameSpan);
         if (record.winStatus === "win") nameRow.append(detailElement("span", "chip-tag win", "승리"));
         else if (record.winStatus === "lose") nameRow.append(detailElement("span", "chip-tag lose", "픽뚫"));
         else if (record.winStatus === "guaranteed") nameRow.append(detailElement("span", "chip-tag guar", "확정"));
@@ -132,7 +140,14 @@ export function renderPulledShowcase() {
       const card = detailElement("article", `pulled-card rank-${entry.rank}`);
       const info = detailElement("div", "pulled-info");
       const nameRow = detailElement("div", "pulled-name-row");
-      nameRow.append(detailElement("span", "pulled-name", entry.name));
+      const nameSpan = detailElement("span", "pulled-name", entry.name);
+      const matchedChar = findCharacterByNameOrId(entry.name);
+      if (matchedChar) {
+        nameSpan.classList.add("element-name");
+        const elSlug = elementSlugFromVision(matchedChar.vision);
+        if (elSlug) nameSpan.dataset.element = elSlug;
+      }
+      nameRow.append(nameSpan);
 
       const meta = getPoolMeta(entry.latestPool);
       const constText = wantChar
@@ -477,7 +492,14 @@ export function renderWishHistoryTable() {
         avatar.addEventListener("error", () => avatar.remove(), { once: true });
         nameWrap.append(avatar);
       }
-      nameWrap.append(detailElement("span", "", record.name));
+      const tableNameSpan = detailElement("span", "", record.name);
+      const tableChar = findCharacterByNameOrId(record.name);
+      if (tableChar) {
+        tableNameSpan.classList.add("element-name");
+        const elSlug = elementSlugFromVision(tableChar.vision);
+        if (elSlug) tableNameSpan.dataset.element = elSlug;
+      }
+      nameWrap.append(tableNameSpan);
       if (record.winStatus === "win") nameWrap.append(detailElement("span", "chip-tag win", "승리"));
       else if (record.winStatus === "lose") nameWrap.append(detailElement("span", "chip-tag lose", "픽뚫"));
       else if (record.winStatus === "guaranteed") nameWrap.append(detailElement("span", "chip-tag guar", "확정"));

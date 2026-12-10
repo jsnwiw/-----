@@ -332,3 +332,95 @@ html[data-theme="dark"] .mobile-nav-btn[aria-selected="true"] {
   background: #243957;
   color: #f5d896;
 }
+
+/* =========================================================
+   다크 모드 원소 그라데이션 캐릭터 이름 & 상세 모달 대비
+   ========================================================= */
+html[data-theme="dark"] .element-name {
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
+  font-weight: 700;
+  background-image: linear-gradient(120deg, #fffdf5 0%, #f7dfa0 55%, #e5b75a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 6px rgba(235, 191, 110, 0.35));
+}
+
+html[data-theme="dark"] .card-meta h3.element-name,
+html[data-theme="dark"] .pulled-name.element-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-theme="dark"] .element-name[data-element="pyro"] {
+  background-image: linear-gradient(120deg, #fff1df 0%, #ffb37b 46%, #ff6b4a 100%);
+  filter: drop-shadow(0 1px 7px rgba(255, 107, 74, 0.45));
+}
+html[data-theme="dark"] .element-name[data-element="hydro"] {
+  background-image: linear-gradient(120deg, #eaf8ff 0%, #7ad4ff 48%, #4b9aff 100%);
+  filter: drop-shadow(0 1px 7px rgba(75, 154, 255, 0.45));
+}
+html[data-theme="dark"] .element-name[data-element="anemo"] {
+  background-image: linear-gradient(120deg, #ebfff9 0%, #86f2d4 48%, #3dd4b2 100%);
+  filter: drop-shadow(0 1px 7px rgba(61, 212, 178, 0.45));
+}
+html[data-theme="dark"] .element-name[data-element="electro"] {
+  background-image: linear-gradient(120deg, #f8eeff 0%, #d9a7ff 48%, #a970ff 100%);
+  filter: drop-shadow(0 1px 7px rgba(169, 112, 255, 0.48));
+}
+html[data-theme="dark"] .element-name[data-element="dendro"] {
+  background-image: linear-gradient(120deg, #f4ffe8 0%, #b7f279 48%, #6fd44e 100%);
+  filter: drop-shadow(0 1px 7px rgba(111, 212, 78, 0.42));
+}
+html[data-theme="dark"] .element-name[data-element="cryo"] {
+  background-image: linear-gradient(120deg, #f4fdff 0%, #b4eeff 48%, #6ecdf5 100%);
+  filter: drop-shadow(0 1px 7px rgba(110, 205, 245, 0.45));
+}
+html[data-theme="dark"] .element-name[data-element="geo"] {
+  background-image: linear-gradient(120deg, #fff9e3 0%, #ffe08a 48%, #f0b443 100%);
+  filter: drop-shadow(0 1px 7px rgba(240, 180, 67, 0.45));
+}
+
+html[data-theme="dark"] .character-card .card-tags,
+html[data-theme="dark"] .character-card .card-tags span,
+html[data-theme="dark"] .pulled-meta {
+  color: #b8cbe2;
+}
+
+html[data-theme="dark"] .detail-hero {
+  background:
+    linear-gradient(0deg, rgba(13, 25, 47, 0.96) 0%, rgba(13, 25, 47, 0.42) 55%, rgba(13, 25, 47, 0.12) 100%),
+    linear-gradient(145deg, #101e38, #1d3557);
+}
+html[data-theme="dark"] .detail-title .eyebrow {
+  color: #f2cf88;
+  text-shadow: 0 1px 6px rgba(5, 10, 24, 0.9);
+}
+html[data-theme="dark"] .detail-title h2.element-name {
+  filter: drop-shadow(0 2px 10px rgba(5, 10, 24, 0.92));
+}
+html[data-theme="dark"] .detail-description {
+  color: #cfdced;
+}
+html[data-theme="dark"] .fact,
+html[data-theme="dark"] .talent {
+  background: rgba(22, 39, 68, 0.85);
+  border-color: #365074;
+  color: #eef3fa;
+}
+html[data-theme="dark"] .fact span,
+html[data-theme="dark"] .talent span {
+  color: #adc0d8;
+}
+html[data-theme="dark"] .fact strong,
+html[data-theme="dark"] .talent strong,
+html[data-theme="dark"] .detail-content h3 {
+  color: #eef3fa;
+}
+html[data-theme="dark"] .talent p {
+  color: #c8d6e8;
+}

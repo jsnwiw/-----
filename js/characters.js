@@ -11,7 +11,7 @@ import {
 } from "./constants.js";
 import { dom, setStatus } from "./dom.js";
 import { hooks, saveBannerArtCache, saveFavorites, state } from "./state.js";
-import { cleanGameRichText, detailElement, fetchJson, isStandard5Star, titleCase } from "./utils.js";
+import { cleanGameRichText, detailElement, elementSlugFromVision, fetchJson, isStandard5Star, titleCase } from "./utils.js";
 
 function collectImageCandidates(item) {
   const iconName = item.icon || item.images?.filename_icon || "";
@@ -399,7 +399,11 @@ function createCard(character) {
 
   const meta = document.createElement("div");
   meta.className = "card-meta";
+  const elSlug = elementSlugFromVision(character.vision);
+  if (elSlug) card.dataset.element = elSlug;
   const name = document.createElement("h3");
+  name.className = "element-name";
+  if (elSlug) name.dataset.element = elSlug;
   name.textContent = character.name || titleCase(character.id);
   const tags = document.createElement("div");
   tags.className = "card-tags";
@@ -441,9 +445,12 @@ export function toggleFavorite(id) {
 }
 
 function renderDetail(detail, id) {
+  const elSlug = elementSlugFromVision(detail.vision);
   const hero = detailElement("div", "detail-hero");
+  if (elSlug) hero.dataset.element = elSlug;
   const title = detailElement("div", "detail-title");
-  const characterName = detailElement("h2", "", detail.name || titleCase(id));
+  const characterName = detailElement("h2", "element-name", detail.name || titleCase(id));
+  if (elSlug) characterName.dataset.element = elSlug;
   title.append(
     detailElement("p", "eyebrow", detail.title || "CHARACTER PROFILE"),
     characterName

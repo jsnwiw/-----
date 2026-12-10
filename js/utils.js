@@ -331,3 +331,16 @@ export async function fetchEnkaUidProfile(uid, { customProxyUrl = "", localServe
   }
   throw (lastError instanceof Error ? lastError : new Error("UID 프로필을 불러오지 못했습니다."));
 }
+
+export function elementSlugFromVision(vision) {
+  const s = String(vision || "").trim().toLowerCase();
+  if (!s) return "";
+  if (s === "불" || s === "pyro" || s === "fire") return "pyro";
+  if (s === "물" || s === "hydro" || s === "water") return "hydro";
+  if (s === "바람" || s === "anemo" || s === "wind") return "anemo";
+  if (s === "번개" || s === "electro" || s === "electric") return "electro";
+  if (s === "풀" || s === "dendro" || s === "grass") return "dendro";
+  if (s === "얼음" || s === "cryo" || s === "ice") return "cryo";
+  if (s === "바위" || s === "geo" || s === "rock") return "geo";
+  return "";
+}

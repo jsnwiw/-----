@@ -15,6 +15,7 @@ import {
 } from "./state.js";
 import {
   detailElement,
+  elementSlugFromVision,
   fetchEnkaUidProfile,
   fetchJson
 } from "./utils.js";
@@ -217,7 +218,11 @@ function createOwnedCharacterCard(character, ownedEntry) {
 
   const meta = document.createElement("div");
   meta.className = "card-meta";
-  meta.append(detailElement("h3", "", character.displayName));
+  const elSlug = elementSlugFromVision(character.vision);
+  if (elSlug) card.dataset.element = elSlug;
+  const nameEl = detailElement("h3", "element-name", character.displayName);
+  if (elSlug) nameEl.dataset.element = elSlug;
+  meta.append(nameEl);
   const tags = detailElement("div", "card-tags");
   [character.vision, character.weapon].filter(Boolean).forEach((t) => tags.append(detailElement("span", "", t)));
   if (ownedEntry?.level) tags.append(detailElement("span", "", `Lv.${ownedEntry.level}`));
@@ -367,7 +372,11 @@ function createAccountCharacter(avatar, index = 0) {
 
   const meta = document.createElement("div");
   meta.className = "card-meta";
-  meta.append(detailElement("h3", "", character?.name || `캐릭터 ${avatarId}`));
+  const elSlug = elementSlugFromVision(character?.vision);
+  if (elSlug) card.dataset.element = elSlug;
+  const nameEl = detailElement("h3", "element-name", character?.name || `캐릭터 ${avatarId}`);
+  if (elSlug) nameEl.dataset.element = elSlug;
+  meta.append(nameEl);
   const tags = detailElement("div", "card-tags");
   if (character?.vision) tags.append(detailElement("span", "", character.vision));
   if (avatar.level) tags.append(detailElement("span", "", `Lv. ${avatar.level}`));

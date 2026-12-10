@@ -1,6 +1,7 @@
 import { attachImageWithFallback, openCharacter } from "./characters.js";
 import { dom } from "./dom.js";
 import { state } from "./state.js";
+import { elementSlugFromVision } from "./utils.js";
 
 export function resolveBirthdayHighlights(characters = state.characters, nowDate = new Date()) {
   if (!Array.isArray(characters) || characters.length === 0) {
@@ -63,6 +64,10 @@ export function renderBirthdayWidget() {
   dom.birthdayBadge.className = todayList.length > 0 ? "birthday-badge is-today" : "birthday-badge";
 
   dom.birthdayName.textContent = targetList.map((c) => c.rawName || c.name).join(" · ");
+  dom.birthdayName.classList.add("element-name");
+  const elSlug = elementSlugFromVision(primary.vision);
+  if (elSlug) dom.birthdayName.dataset.element = elSlug;
+  else delete dom.birthdayName.dataset.element;
   const metaParts = [
     `${m}월 ${d}일`,
     primary.vision || "",
