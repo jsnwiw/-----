@@ -48,6 +48,17 @@ export const CLOUD_STORAGE_KEY = "teyvat-station-cloud-v1";
 export const FIREBASE_STORAGE_KEY = "teyvat-station-firebase-v1";
 export const CALC_STORAGE_KEY = "teyvat-station-calc-v1";
 export const THEME_STORAGE_KEY = "teyvat-station-theme-v1";
+export const NATION_STORAGE_KEY = "teyvat-station-nation-v1";
+export const NATION_THEMES = {
+  default: { id: "default", label: "티바트 기본", shortLabel: "티바트", icon: "✦" },
+  mondstadt: { id: "mondstadt", label: "몬드 · 자유의 바람", shortLabel: "몬드", icon: "🍃" },
+  liyue: { id: "liyue", label: "리월 · 계약의 황금", shortLabel: "리월", icon: "🪨" },
+  inazuma: { id: "inazuma", label: "이나즈마 · 영원의 번개", shortLabel: "이나즈마", icon: "⚡" },
+  sumeru: { id: "sumeru", label: "수메르 · 지혜의 숲", shortLabel: "수메르", icon: "🌿" },
+  fontaine: { id: "fontaine", label: "폰타인 · 정의의 물", shortLabel: "폰타인", icon: "💧" },
+  natlan: { id: "natlan", label: "나타 · 성화의 불", shortLabel: "나타", icon: "🔥" },
+  snezhnaya: { id: "snezhnaya", label: "스네즈나야 · 서리의 극광", shortLabel: "스네즈나야", icon: "❄" }
+};
 export const REDEEM_STORAGE_KEY = "teyvat-station-redeem-v1";
 export const BANNER_ART_CACHE_KEY = "teyvat-station-banner-art-v1";
 export const CAPTURING_RADIANCE_START = "2024-08-28 00:00:00";

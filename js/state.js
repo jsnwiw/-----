@@ -201,6 +201,7 @@ export const state = {
   detectedServerMode: "",
   shareCardTheme: "parchment",
   themePreference: "light",
+  nationPreference: "default",
   calcState: {
     mode: "char",
     primogems: 1600,

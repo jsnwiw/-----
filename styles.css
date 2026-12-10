@@ -1846,7 +1846,7 @@ h1, h2, h3, p { margin-top: 0; }
 }
 
 /* Responsive */
-@media (max-width: 1220px) {
+@media (max-width: 1320px) {
   .topbar { gap: 8px 12px; }
   .view-tabs { order: 3; flex: 1 0 100%; justify-content: center; padding-top: 2px; }
 }
@@ -1880,8 +1880,9 @@ h1, h2, h3, p { margin-top: 0; }
   .brand-mark { font-size: 22px; }
   .brand-title { font-size: 16px; }
   .brand-sub { font-size: 10px; }
-  .topbar-actions { gap: 5px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
+  .topbar-actions { gap: 5px; flex: 0 1 auto; max-width: 100%; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
   .topbar-actions .cream-pill-btn { padding: 6px 9px; font-size: 12px; }
+  .topbar-actions .nation-select-wrap { min-width: 0; height: 28px; padding: 0 9px; }
   .topbar-actions .close-pill-btn { padding: 2px 11px 3px; font-size: 20px; }
   .btn-label-hide-xs { display: none; }
 

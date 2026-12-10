@@ -1,8 +1,119 @@
-import { THEME_STORAGE_KEY } from "./constants.js";
+import { NATION_STORAGE_KEY, NATION_THEMES, THEME_STORAGE_KEY } from "./constants.js";
 import { dom } from "./dom.js";
 import { state } from "./state.js";
 
 const STAR_COLORS = ["#ffe6a3", "#f4f8ff", "#9fc6ff", "#d8c2ff"];
+
+const NATION_CANVAS_PALETTES = {
+  default: {
+    sunGlow: "rgba(255, 248, 214, 0.42)",
+    celestiaFill: "rgba(182, 208, 234, 0.42)",
+    moteShape: "circle",
+    moteDir: -1,
+    moteColors: ["#fff6d4", "#ffe39c", "#d8f5ff", "#b8f2de"],
+    dayPrisms: ["#fffbe8", "#ffe6a6"],
+    nebulae: ["rgba(56, 108, 194, 0.16)", "rgba(92, 86, 178, 0.14)", "rgba(44, 128, 176, 0.13)"],
+    starColors: STAR_COLORS,
+    constellationStroke: "rgba(176, 206, 255, 0.2)",
+    meteorHead: "#ffe69c",
+    meteorCore: "#f4b942"
+  },
+  mondstadt: {
+    sunGlow: "rgba(222, 255, 238, 0.42)",
+    celestiaFill: "rgba(164, 224, 212, 0.46)",
+    moteShape: "circle",
+    moteDir: -1,
+    moteColors: ["#e8fff7", "#9df0d4", "#fff6cf", "#b6f7e2"],
+    dayPrisms: ["#e6fff6", "#8cf0cf"],
+    nebulae: ["rgba(40, 168, 138, 0.16)", "rgba(74, 196, 176, 0.13)", "rgba(42, 132, 166, 0.14)"],
+    starColors: ["#d4fff0", "#ffeaa8", "#8ae8ca", "#eef8ff"],
+    constellationStroke: "rgba(138, 236, 206, 0.24)",
+    meteorHead: "#a8ffe4",
+    meteorCore: "#4ad4a8"
+  },
+  liyue: {
+    sunGlow: "rgba(255, 226, 158, 0.46)",
+    celestiaFill: "rgba(235, 192, 128, 0.46)",
+    moteShape: "ember",
+    moteDir: -1,
+    moteColors: ["#ffe29a", "#ffc257", "#ff9e4a", "#fff3cf"],
+    dayPrisms: ["#ffe8a8", "#ffc761"],
+    nebulae: ["rgba(204, 136, 46, 0.16)", "rgba(176, 94, 40, 0.14)", "rgba(222, 168, 72, 0.12)"],
+    starColors: ["#ffe59c", "#ffd073", "#fff4db", "#ffb469"],
+    constellationStroke: "rgba(242, 196, 114, 0.24)",
+    meteorHead: "#ffeaad",
+    meteorCore: "#f0a635"
+  },
+  inazuma: {
+    sunGlow: "rgba(255, 214, 245, 0.42)",
+    celestiaFill: "rgba(202, 166, 234, 0.46)",
+    moteShape: "petal",
+    moteDir: 1,
+    moteColors: ["#ffd2ea", "#f7a8d4", "#e3b8ff", "#fff0f8"],
+    dayPrisms: ["#f5d4ff", "#ffbde4"],
+    nebulae: ["rgba(146, 76, 214, 0.18)", "rgba(196, 102, 184, 0.14)", "rgba(104, 64, 178, 0.15)"],
+    starColors: ["#eed4ff", "#ffbfe6", "#c694ff", "#fff0fc"],
+    constellationStroke: "rgba(212, 164, 255, 0.25)",
+    meteorHead: "#f2c4ff",
+    meteorCore: "#b86eff"
+  },
+  sumeru: {
+    sunGlow: "rgba(236, 255, 198, 0.42)",
+    celestiaFill: "rgba(168, 220, 154, 0.46)",
+    moteShape: "diamond",
+    moteDir: -1,
+    moteColors: ["#dcffba", "#9ae878", "#f6f09e", "#c2f5a8"],
+    dayPrisms: ["#ebffcf", "#a4e879"],
+    nebulae: ["rgba(56, 164, 88, 0.16)", "rgba(124, 188, 72, 0.13)", "rgba(38, 134, 104, 0.14)"],
+    starColors: ["#d8ffb8", "#a4eb82", "#fff2aa", "#e8ffe2"],
+    constellationStroke: "rgba(154, 232, 128, 0.24)",
+    meteorHead: "#d6ffb3",
+    meteorCore: "#6fd45a"
+  },
+  fontaine: {
+    sunGlow: "rgba(214, 242, 255, 0.44)",
+    celestiaFill: "rgba(158, 204, 244, 0.48)",
+    moteShape: "droplet",
+    moteDir: -1,
+    moteColors: ["#d4f1ff", "#88d0ff", "#fff3cf", "#b2e2ff"],
+    dayPrisms: ["#e0f5ff", "#7acbff"],
+    nebulae: ["rgba(42, 126, 224, 0.18)", "rgba(68, 168, 235, 0.14)", "rgba(32, 92, 188, 0.15)"],
+    starColors: ["#cfefff", "#84cbff", "#ffe8ad", "#eef8ff"],
+    constellationStroke: "rgba(134, 202, 255, 0.24)",
+    meteorHead: "#bce8ff",
+    meteorCore: "#4baeff"
+  },
+  natlan: {
+    sunGlow: "rgba(255, 204, 148, 0.48)",
+    celestiaFill: "rgba(234, 164, 118, 0.46)",
+    moteShape: "ember",
+    moteDir: -1,
+    moteColors: ["#ffd28c", "#ff8d4a", "#ff5c38", "#fff0c4"],
+    dayPrisms: ["#ffd694", "#ff8647"],
+    nebulae: ["rgba(214, 78, 42, 0.18)", "rgba(232, 128, 46, 0.14)", "rgba(164, 48, 36, 0.16)"],
+    starColors: ["#ffd196", "#ff9457", "#ffe8ba", "#ff7252"],
+    constellationStroke: "rgba(255, 162, 108, 0.25)",
+    meteorHead: "#ffcf87",
+    meteorCore: "#ff6933"
+  },
+  snezhnaya: {
+    sunGlow: "rgba(224, 248, 255, 0.45)",
+    celestiaFill: "rgba(176, 218, 240, 0.5)",
+    moteShape: "snowflake",
+    moteDir: 1,
+    moteColors: ["#ffffff", "#d4f3ff", "#9ee5ff", "#e8f8ff"],
+    dayPrisms: ["#ffffff", "#9be7ff"],
+    nebulae: ["rgba(72, 178, 224, 0.16)", "rgba(128, 212, 244, 0.14)", "rgba(54, 134, 196, 0.15)"],
+    starColors: ["#ffffff", "#aee8ff", "#d8f5ff", "#ffeeb8"],
+    constellationStroke: "rgba(166, 228, 255, 0.25)",
+    meteorHead: "#dcf6ff",
+    meteorCore: "#6fd4ff"
+  }
+};
+
+function getNationPalette() {
+  return NATION_CANVAS_PALETTES[state.nationPreference] || NATION_CANVAS_PALETTES.default;
+}
 
 const CONSTELLATION_TEMPLATES = [
   {
@@ -120,6 +231,7 @@ function ensureDayCanvas() {
 }
 
 function buildDayScene(w, h) {
+  const pal = getNationPalette();
   dayState.clouds = Array.from({ length: 8 }, (_, idx) => {
     const bandY = h * (0.12 + (idx % 4) * 0.14) + (Math.random() - 0.5) * 24;
     const widthScale = 150 + Math.random() * 190;
@@ -133,17 +245,18 @@ function buildDayScene(w, h) {
     };
   });
 
-  const moteColors = ["#fff6d4", "#ffe39c", "#d8f5ff", "#b8f2de"];
-  dayState.motes = Array.from({ length: 42 }, (_, idx) => ({
+  const dir = pal.moteDir || -1;
+  dayState.motes = Array.from({ length: 44 }, (_, idx) => ({
     x: Math.random() * w,
     y: Math.random() * h,
-    r: 1.3 + Math.random() * 2.4,
-    vx: 4 + Math.random() * 9,
-    vy: -(6 + Math.random() * 11),
+    r: 1.5 + Math.random() * 2.8,
+    vx: (dir > 0 ? 6 : 4) + Math.random() * 10,
+    vy: dir * (7 + Math.random() * 12),
     phase: Math.random() * Math.PI * 2,
     speed: 0.0014 + Math.random() * 0.002,
-    baseAlpha: 0.32 + Math.random() * 0.42,
-    color: moteColors[idx % moteColors.length],
+    baseAlpha: 0.35 + Math.random() * 0.45,
+    color: pal.moteColors[idx % pal.moteColors.length],
+    shape: pal.moteShape || "circle",
   }));
 
   dayState.prisms = Array.from({ length: 12 }, (_, idx) => ({
@@ -153,8 +266,50 @@ function buildDayScene(w, h) {
     baseAlpha: 0.35 + Math.random() * 0.4,
     phase: Math.random() * Math.PI * 2,
     speed: 0.0012 + Math.random() * 0.0016,
-    color: idx % 2 === 0 ? "#fffbe8" : "#ffe6a6",
+    color: pal.dayPrisms[idx % pal.dayPrisms.length],
   }));
+}
+
+function drawDayMote(ctx, m, alpha, now) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = m.color;
+  ctx.strokeStyle = m.color;
+  ctx.translate(m.x, m.y);
+  if (m.shape === "petal") {
+    ctx.rotate(m.phase + now * 0.0012);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, m.r * 1.45, m.r * 0.72, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (m.shape === "snowflake") {
+    const s = m.r * 1.45;
+    ctx.lineWidth = 1.1;
+    ctx.rotate(m.phase + now * 0.0007);
+    ctx.beginPath();
+    ctx.moveTo(-s, 0); ctx.lineTo(s, 0);
+    ctx.moveTo(0, -s); ctx.lineTo(0, s);
+    ctx.moveTo(-s * 0.7, -s * 0.7); ctx.lineTo(s * 0.7, s * 0.7);
+    ctx.moveTo(s * 0.7, -s * 0.7); ctx.lineTo(-s * 0.7, s * 0.7);
+    ctx.stroke();
+  } else if (m.shape === "diamond") {
+    const s = m.r * 1.4;
+    ctx.beginPath();
+    ctx.moveTo(0, -s); ctx.lineTo(s * 0.7, 0); ctx.lineTo(0, s); ctx.lineTo(-s * 0.7, 0);
+    ctx.closePath();
+    ctx.fill();
+  } else if (m.shape === "droplet") {
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, m.r * 1.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = Math.min(1, alpha * 1.2);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.arc(0, 0, m.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 function drawCelestiaSilhouette(ctx, w, h) {
@@ -254,10 +409,12 @@ function drawDayFrame(now, { animate = true } = {}) {
   ctx.imageSmoothingQuality = "high";
   ctx.clearRect(0, 0, w, h);
 
+  const pal = getNationPalette();
+
   // Warm sunbeams from top-left sky
   const sunGlow = ctx.createRadialGradient(w * 0.14, h * 0.08, 0, w * 0.14, h * 0.08, Math.max(w, h) * 0.58);
-  sunGlow.addColorStop(0, "rgba(255, 248, 214, 0.42)");
-  sunGlow.addColorStop(0.45, "rgba(255, 243, 204, 0.14)");
+  sunGlow.addColorStop(0, pal.sunGlow);
+  sunGlow.addColorStop(0.45, "rgba(255, 243, 204, 0.12)");
   sunGlow.addColorStop(1, "rgba(255, 255, 255, 0)");
   ctx.fillStyle = sunGlow;
   ctx.fillRect(0, 0, w, h);
@@ -276,17 +433,13 @@ function drawDayFrame(now, { animate = true } = {}) {
     if (animate) {
       m.x += (m.vx + Math.sin(now * 0.001 + m.phase) * 4) * dt;
       m.y += m.vy * dt;
-      if (m.y < -12) m.y = h + 12;
-      if (m.x > w + 12) m.x = -12;
+      if (m.y < -14) m.y = h + 14;
+      if (m.y > h + 14) m.y = -14;
+      if (m.x > w + 14) m.x = -14;
     }
     const pulse = animate ? 0.58 + 0.42 * Math.sin(now * m.speed + m.phase) : 0.85;
-    ctx.globalAlpha = Math.max(0.15, Math.min(0.95, m.baseAlpha * pulse));
-    ctx.fillStyle = m.color;
-    ctx.beginPath();
-    ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-    ctx.fill();
+    drawDayMote(ctx, m, Math.max(0.15, Math.min(0.95, m.baseAlpha * pulse)), now);
   }
-  ctx.globalAlpha = 1;
 
   for (const p of dayState.prisms) {
     const twinkle = animate ? 0.45 + 0.55 * Math.sin(now * p.speed + p.phase) : 0.85;
@@ -398,6 +551,7 @@ function ensureSkyCanvas() {
 }
 
 function buildSkyScene(w, h) {
+  const pal = getNationPalette();
   skyState.stars = Array.from({ length: 170 }, (_, idx) => ({
     x: Math.random() * w,
     y: Math.random() * h,
@@ -405,7 +559,7 @@ function buildSkyScene(w, h) {
     baseAlpha: 0.35 + Math.random() * 0.55,
     phase: Math.random() * Math.PI * 2,
     speed: 0.0008 + Math.random() * 0.0022,
-    color: STAR_COLORS[idx % STAR_COLORS.length],
+    color: pal.starColors[idx % pal.starColors.length],
   }));
 
   skyState.prisms = Array.from({ length: 14 }, (_, idx) => ({
@@ -415,7 +569,7 @@ function buildSkyScene(w, h) {
     baseAlpha: 0.45 + Math.random() * 0.45,
     phase: Math.random() * Math.PI * 2,
     speed: 0.0011 + Math.random() * 0.0018,
-    color: idx % 3 === 0 ? "#ffe6a3" : idx % 3 === 1 ? "#eef6ff" : "#a9ceff",
+    color: pal.starColors[idx % pal.starColors.length],
   }));
 
   const minSide = Math.min(w, h);
@@ -433,7 +587,8 @@ function buildSkyScene(w, h) {
 }
 
 function spawnMeteor(w, h) {
-  const isGold = Math.random() < 0.72;
+  const pal = getNationPalette();
+  const isNation = Math.random() < 0.78;
   const startX = w * (0.28 + Math.random() * 0.68);
   const startY = h * (-0.05 + Math.random() * 0.38);
   const angle = Math.PI * (0.68 + Math.random() * 0.14);
@@ -446,8 +601,8 @@ function spawnMeteor(w, h) {
     length: 95 + Math.random() * 90,
     life: 0,
     maxLife: 0.9 + Math.random() * 0.55,
-    headColor: isGold ? "#ffe69c" : "#e0baff",
-    coreColor: isGold ? "#f4b942" : "#a972ff",
+    headColor: isNation ? pal.meteorHead : "#e0baff",
+    coreColor: isNation ? pal.meteorCore : "#a972ff",
   });
 }
 
@@ -495,11 +650,13 @@ function drawSkyFrame(now, { animate = true } = {}) {
   ctx.imageSmoothingQuality = "high";
   ctx.clearRect(0, 0, w, h);
 
+  const pal = getNationPalette();
+
   // Diagonal Milky Way nebula glows
   const nebulae = [
-    { x: w * 0.22, y: h * 0.18, r: Math.max(w, h) * 0.45, color: "rgba(56, 108, 194, 0.16)" },
-    { x: w * 0.56, y: h * 0.44, r: Math.max(w, h) * 0.48, color: "rgba(92, 86, 178, 0.14)" },
-    { x: w * 0.82, y: h * 0.78, r: Math.max(w, h) * 0.42, color: "rgba(44, 128, 176, 0.13)" },
+    { x: w * 0.22, y: h * 0.18, r: Math.max(w, h) * 0.45, color: pal.nebulae[0] },
+    { x: w * 0.56, y: h * 0.44, r: Math.max(w, h) * 0.48, color: pal.nebulae[1] },
+    { x: w * 0.82, y: h * 0.78, r: Math.max(w, h) * 0.42, color: pal.nebulae[2] },
   ];
   for (const n of nebulae) {
     const grad = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
@@ -511,7 +668,7 @@ function drawSkyFrame(now, { animate = true } = {}) {
 
   // Constellations
   ctx.save();
-  ctx.strokeStyle = "rgba(176, 206, 255, 0.2)";
+  ctx.strokeStyle = pal.constellationStroke;
   ctx.lineWidth = 1;
   for (const c of skyState.constellations) {
     ctx.beginPath();
@@ -723,6 +880,27 @@ export function applyThemePreference(pref, { persist = false } = {}) {
   });
 }
 
+export function applyNationPreference(nation, { persist = false } = {}) {
+  const valid = Object.prototype.hasOwnProperty.call(NATION_THEMES, nation) ? nation : "default";
+  state.nationPreference = valid;
+  if (persist) {
+    try {
+      localStorage.setItem(NATION_STORAGE_KEY, valid);
+    } catch {
+      // Ignore storage quota restrictions
+    }
+  }
+  document.documentElement.dataset.nation = valid;
+  if (dom.nationThemeSelect && dom.nationThemeSelect.value !== valid) {
+    dom.nationThemeSelect.value = valid;
+  }
+  document.querySelectorAll(".settings-nation-pill").forEach((pill) => {
+    pill.setAttribute("aria-pressed", String(pill.dataset.nationPref === valid));
+  });
+  if (dayState.active) resizeDayCanvas();
+  if (skyState.active) resizeSkyCanvas();
+}
+
 export function initThemeSupport() {
   let saved = "light";
   try {
@@ -731,7 +909,19 @@ export function initThemeSupport() {
   } catch {
     // Ignore storage read failure
   }
+  let savedNation = "default";
+  try {
+    const rawNation = localStorage.getItem(NATION_STORAGE_KEY);
+    if (rawNation && Object.prototype.hasOwnProperty.call(NATION_THEMES, rawNation)) {
+      savedNation = rawNation;
+    }
+  } catch {
+    // Ignore storage read failure
+  }
+  state.nationPreference = savedNation;
+  document.documentElement.dataset.nation = savedNation;
   applyThemePreference(saved, { persist: false });
+  applyNationPreference(savedNation, { persist: false });
   window.matchMedia?.("(prefers-color-scheme: dark)")?.addEventListener?.("change", () => {
     if (state.themePreference === "system") applyThemePreference("system", { persist: false });
   });
@@ -745,6 +935,14 @@ export function bindThemeEvents() {
   document.querySelectorAll(".settings-theme-pill").forEach((pill) => {
     pill.addEventListener("click", () => {
       applyThemePreference(pill.dataset.themePref || "light", { persist: true });
+    });
+  });
+  dom.nationThemeSelect?.addEventListener("change", () => {
+    applyNationPreference(dom.nationThemeSelect.value || "default", { persist: true });
+  });
+  document.querySelectorAll(".settings-nation-pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      applyNationPreference(pill.dataset.nationPref || "default", { persist: true });
     });
   });
 }

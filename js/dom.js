@@ -40,6 +40,7 @@ export const dom = {
   // Cloud / Settings / Auth / Mobile Modals
   openCloudBtn: q("#open-cloud-btn"),
   openSettingsBtn: q("#open-settings-btn"),
+  nationThemeSelect: q("#nation-theme-select"),
   settingsDialog: q("#settings-dialog"),
   settingsDialogClose: q("#settings-dialog-close"),
   settingsInstallPath: q("#settings-install-path"),
