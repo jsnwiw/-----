@@ -76,8 +76,24 @@ html[data-theme="dark"] .head-hint,
 html[data-theme="dark"] .head-count,
 html[data-theme="dark"] .last-updated,
 html[data-theme="dark"] .manage-caption,
-html[data-theme="dark"] .tracker-empty-card p {
+html[data-theme="dark"] .tracker-empty-card p,
+html[data-theme="dark"] .dist-col-label,
+html[data-theme="dark"] .dist-legend-row span,
+html[data-theme="dark"] .dist-note,
+html[data-theme="dark"] .board-footer {
   color: #a3b4cb;
+}
+html[data-theme="dark"] .dist-avg-row strong {
+  color: #eef3fa;
+}
+html[data-theme="dark"] .dist-legend-row strong {
+  color: #ebbf6e;
+}
+html[data-theme="dark"] .board-footer {
+  border-top-color: rgba(116, 152, 204, 0.28);
+}
+html[data-theme="dark"] .text-action-btn {
+  color: #c8d7eb;
 }
 
 html[data-theme="dark"] .uid-badge {
@@ -238,7 +254,8 @@ html[data-theme="dark"] .countdown-phase-badge,
 html[data-theme="dark"] .countdown-next-chip,
 html[data-theme="dark"] .luck-metric-badge,
 html[data-theme="dark"] .close-pill-btn,
-html[data-theme="dark"] .page-arrow-btn {
+html[data-theme="dark"] .page-arrow-btn,
+html[data-theme="dark"] .page-info {
   background: #21344f;
   border-color: #3c5477;
   color: #e8eef7;

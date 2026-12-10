@@ -148,10 +148,19 @@ html:not([data-theme="dark"]) .eyebrow {
 html:not([data-theme="dark"]) .uid-badge,
 html:not([data-theme="dark"]) .uid-select-wrap,
 html:not([data-theme="dark"]) .cream-select-wrap,
+html:not([data-theme="dark"]) .cream-search-box,
+html:not([data-theme="dark"]) .page-arrow-btn,
+html:not([data-theme="dark"]) .page-info,
 html:not([data-theme="dark"]) .teyvat-select-field-box {
   background: rgba(255, 255, 255, 0.78);
   border-color: rgba(154, 188, 226, 0.65);
   color: #1f334d;
+}
+html:not([data-theme="dark"]) .cream-search-box input {
+  color: #1f334d;
+}
+html:not([data-theme="dark"]) .cream-search-box input::placeholder {
+  color: #5b7290;
 }
 html:not([data-theme="dark"]) .uid-select-wrap select,
 html:not([data-theme="dark"]) .cream-select-wrap select {
@@ -318,20 +327,28 @@ html:not([data-theme="dark"]) .wish-table th {
 }
 
 html:not([data-theme="dark"]) .wish-table td {
-  border-color: rgba(182, 206, 234, 0.55);
+  border-color: rgba(182, 206, 234, 0.45);
   color: #1f334d;
 }
 
 html:not([data-theme="dark"]) .wish-table tbody tr:nth-child(odd) {
-  background: rgba(255, 255, 255, 0.68);
+  background: rgba(255, 255, 255, 0.56);
 }
 
 html:not([data-theme="dark"]) .wish-table tbody tr:nth-child(even) {
-  background: rgba(235, 244, 254, 0.64);
+  background: rgba(235, 244, 254, 0.50);
 }
 
 html:not([data-theme="dark"]) .wish-table tbody tr:hover {
-  background: rgba(216, 233, 252, 0.78);
+  background: rgba(216, 233, 252, 0.74);
+}
+
+html:not([data-theme="dark"]) .board-footer {
+  border-top-color: rgba(145, 182, 224, 0.44);
+  color: #3e5573;
+}
+html:not([data-theme="dark"]) .dist-legend-row strong {
+  color: #2c6cb6;
 }
 
 html:not([data-theme="dark"]) .wish-table td.stars-5,

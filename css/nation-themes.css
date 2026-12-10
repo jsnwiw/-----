@@ -313,6 +313,7 @@ html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .figma-s
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .figma-section-head h2,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .stat-num,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .banner-pity-num,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .dist-avg-row strong,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .fact strong,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .talent strong,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .detail-content h3 {
@@ -322,9 +323,22 @@ html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .head-hi
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .head-count,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .last-updated,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .manage-caption,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .dist-col-label,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .dist-legend-row span,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .dist-note,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .board-footer,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .fact span,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .talent span {
   color: var(--n-ink-sub);
+}
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .dist-legend-row strong {
+  color: var(--n-accent-strong);
+}
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .board-footer {
+  border-top-color: var(--n-card-border);
+}
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .text-action-btn {
+  color: var(--n-ink);
 }
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .stats-strip {
   background: linear-gradient(180deg, var(--n-row-alt) 0%, var(--n-head-bg) 100%);
@@ -448,6 +462,7 @@ html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .countdo
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .luck-metric-badge,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .banner-cr-badge,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .page-arrow-btn,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .page-info,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .uid-badge,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .uid-select-wrap,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .cream-select-wrap,
@@ -744,6 +759,7 @@ html[data-theme="dark"][data-nation]:not([data-nation="default"]) .countdown-nex
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .luck-metric-badge,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .banner-cr-badge,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .page-arrow-btn,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .page-info,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .uid-badge,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .cream-search-box,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .cream-select-wrap,
@@ -826,8 +842,19 @@ html[data-theme="dark"][data-nation]:not([data-nation="default"]) .head-star.gol
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .tracker-empty-icon,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .eyebrow,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .teyvat-select-arrow,
-html[data-theme="dark"][data-nation]:not([data-nation="default"]) .teyvat-select-option-mark {
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .teyvat-select-option-mark,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .dist-legend-row strong {
   color: var(--nd-accent);
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .dist-avg-row strong {
+  color: #f2f5fa;
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .board-footer {
+  border-top-color: var(--nd-border);
+  color: #a8bbd3;
+}
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .text-action-btn {
+  color: #dbe6f7;
 }
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .teyvat-select-box:focus-within {
   border-color: var(--nd-accent);
