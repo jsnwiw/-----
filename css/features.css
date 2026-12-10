@@ -943,3 +943,23 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 640px) {
+  .teyvat-live-strip {
+    gap: 10px;
+  }
+  .luck-compare-card,
+  .countdown-card,
+  .birthday-card {
+    padding: 12px 14px;
+    min-width: 0;
+  }
+  .luck-compare-head,
+  .countdown-card-top {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .countdown-timer {
+    font-size: 18px;
+  }
+}

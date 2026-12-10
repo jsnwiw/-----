@@ -366,6 +366,15 @@ html:not([data-theme="dark"]) .bottom-bar {
 }
 
 @media (max-width: 640px) {
+  html:not([data-theme="dark"]) header.topbar {
+    padding: 8px 12px;
+  }
+  html:not([data-theme="dark"]) .brand-mark {
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
   html:not([data-theme="dark"]) .view-tabs {
     background: rgba(66, 47, 32, 0.96);
     border: 1px solid rgba(212, 178, 114, 0.55);
