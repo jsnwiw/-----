@@ -1,8 +1,14 @@
+/**
+ * 기원 운(Luck) 비교 및 커뮤니티 통계 모듈
+ * - 사용자의 기원 분석 결과(5성 평균 천장, 5성 획득률, 50/50 승률)를 공식 확률 기반 이론 정규분포 및
+ *   Firebase Firestore의 익명 커뮤니티 표본(`luck_stats`)과 결합해 상위 백분위(%)와 등급을 산출·표시합니다.
+ */
 import { dom, setCloudFeedback } from "./dom.js";
 import { hooks, state } from "./state.js";
 import { detailElement, formatNumber } from "./utils.js";
 import { evaluateLuckGrade } from "./wish-engine.js";
 
+// 정규분포 CDF 계산을 위한 오차함수(erf) 수치 근사 (Abramowitz & Stegun 근사식)
 function erfApprox(x) {
   const sign = x < 0 ? -1 : 1;
   const ax = Math.abs(x);
@@ -11,14 +17,17 @@ function erfApprox(x) {
   return sign * y;
 }
 
+// 표준정규분포 누적분포함수 Φ(z)
 function normalCdf(z) {
   return 0.5 * (1 + erfApprox(z / Math.SQRT2));
 }
 
+// 상위 백분위 표시 범위를 0.1% ~ 99.9%로 제한
 function clampTopPct(val) {
   return Number(Math.min(99.9, Math.max(0.1, val)).toFixed(1));
 }
 
+// 표본 배열 내 사용자 값의 경험적 상위 백분위 계산 (lowerIsBetter가 true면 낮을수록 상위)
 function empiricalTopPct(values, userVal, lowerIsBetter = true) {
   if (!values.length) return null;
   let better = 0;
@@ -30,6 +39,10 @@ function empiricalTopPct(values, userVal, lowerIsBetter = true) {
   return clampTopPct(((better + equal * 0.5) / values.length) * 100);
 }
 
+/**
+ * 개인 기원 분석 데이터와 커뮤니티 표본을 바탕으로 종합·지표별 상위 백분위 및 기준 평균을 계산합니다.
+ * 표본이 5개 이상이면 표본 수(최대 20개 가중치 1)에 비례해 이론치와 실측 백분위를 혼합합니다.
+ */
 export function computeLuckComparison(analysis, communitySamples = []) {
   const g = analysis?.global || {};
   const totalPulls = Number(g.totalPulls || 0);
@@ -41,7 +54,7 @@ export function computeLuckComparison(analysis, communitySamples = []) {
   const fiftyTotal = fiftyWins + fiftyLosses;
   const winRate = fiftyTotal > 0 ? (fiftyWins / fiftyTotal) * 100 : null;
 
-  // Theoretical HoYoverse baseline
+  // 공식 호요버스 확률 기반 이론적 기준치 (평균 천장 62.5회, 5성 확률 1.60%, 픽뚫 방어 50%)
   const sigmaAvg = Math.max(4.5, 19.5 / Math.sqrt(Math.max(1, totalFive)));
   const theoAvgPct = totalFive > 0 ? clampTopPct(normalCdf((avgFivePity - 62.5) / sigmaAvg) * 100) : 50.0;
 
@@ -90,6 +103,7 @@ export function computeLuckComparison(analysis, communitySamples = []) {
       : `공식 확률 + 참여 유저 ${formatNumber(validSamples.length)}명 혼합 기준`;
   }
 
+  // 50/50 기록 유무에 따라 가중 평균으로 종합 상위 백분위 산출
   let overallTopPct;
   if (winRateTopPct !== null) {
     overallTopPct = clampTopPct(avgPityTopPct * 0.45 + fiveRateTopPct * 0.30 + winRateTopPct * 0.25);
@@ -117,6 +131,7 @@ export function computeLuckComparison(analysis, communitySamples = []) {
   };
 }
 
+// Firestore REST API 응답 필드(doubleValue / integerValue)에서 숫자 추출
 function parseFirestoreNumber(field) {
   if (!field) return NaN;
   if (field.doubleValue !== undefined) return Number(field.doubleValue);
@@ -124,6 +139,9 @@ function parseFirestoreNumber(field) {
   return NaN;
 }
 
+/**
+ * Firestore `luck_stats` 컬렉션에서 최대 200개의 익명 통계 표본을 조회합니다(5분 캐시 적용).
+ */
 export async function fetchCommunityLuckSamples({ force = false } = {}) {
   const cache = state.luckCommunityCache;
   if (!force && cache && Date.now() - cache.fetchedAt < 300000) {
@@ -163,6 +181,9 @@ export async function fetchCommunityLuckSamples({ force = false } = {}) {
   }
 }
 
+/**
+ * 로그인된 사용자의 UID 문서에 개인정보 없이 익명 운 수치만 Firestore에 PATCH 등록합니다.
+ */
 export async function submitAnonymousLuckStats() {
   if (!state.currentAnalysis || Number(state.currentAnalysis.global?.totalFive || 0) < 1) {
     setCloudFeedback(dom.luckCompareFeedback, "5성 기원 기록이 1개 이상 있어야 통계를 등록할 수 있습니다.", "error");
@@ -223,6 +244,10 @@ export async function submitAnonymousLuckStats() {
   }
 }
 
+/**
+ * 운 비교 섹션의 등급, 전체 상위 백분위 바 마커 및 3종 지표 카드를 렌더링합니다.
+ * 캐시된 표본으로 먼저 그린 뒤, 최신 커뮤니티 표본을 비동기 조회해 화면을 갱신합니다.
+ */
 export async function renderLuckComparison() {
   if (!dom.wishLuckCompareSection || !state.currentAnalysis) return;
   const g = state.currentAnalysis.global;
@@ -287,6 +312,9 @@ export async function renderLuckComparison() {
   }
 }
 
+/**
+ * 익명 통계 등록 버튼 이벤트를 바인딩합니다.
+ */
 export function bindLuckCompareEvents() {
   dom.luckSubmitBtn?.addEventListener("click", submitAnonymousLuckStats);
 }

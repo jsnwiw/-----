@@ -1,14 +1,33 @@
+/**
+ * @fileoverview 공통 유틸리티 모듈.
+ * 숫자 보정, 깨진 UTF-8(Mojibake) 복구, 원신 UID/버전/배너 메타 변환,
+ * Canvas 렌더링 보조, 클립보드/URL 검증, 환경 판별, Enka.Network 프로필 조회를 제공합니다.
+ */
+
 import {
   GENSHIN_VERSION_DATES,
   STANDARD_5STAR_NAMES,
   WISH_POOLS
 } from "./constants.js";
 
+/**
+ * 숫자를 정수로 내림한 뒤 [min, max] 범위로 제한합니다.
+ * @param {number|string} val
+ * @param {number} min
+ * @param {number} max
+ * @returns {number}
+ */
 export function clampInt(val, min, max) {
   const num = Math.floor(Number(val) || 0);
   return Math.max(min, Math.min(max, num));
 }
 
+/**
+ * Latin-1/Windows-1252로 잘못 디코딩된 UTF-8 문자열(Mojibake)을 원복합니다.
+ * 복구 결과에 한글·일본어·한자가 포함된 경우에만 변환된 문자열을 반환합니다.
+ * @param {unknown} value
+ * @returns {string}
+ */
 export function repairMojibakeText(value) {
   const str = String(value ?? "");
   if (!str || !/[\u0080-\u00FF]/.test(str)) return str;
@@ -42,6 +61,7 @@ export function repairMojibakeText(value) {
   return str;
 }
 
+/** DOM 요소를 생성하고 선택적으로 클래스명과 텍스트를 지정합니다. */
 export function detailElement(tagName, className, text) {
   const element = document.createElement(tagName);
   if (className) element.className = className;
@@ -49,12 +69,14 @@ export function detailElement(tagName, className, text) {
   return element;
 }
 
+/** 하이픈(-) 구분 문자열을 공백으로 바꾸고 각 단어 첫 글자를 대문자로 변환합니다. */
 export function titleCase(value) {
   return String(value || "")
     .replaceAll("-", " ")
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+/** 원신 UID 첫 자리(또는 18 접두사)를 기준으로 게임 서버 리전 라벨을 반환합니다. */
 export function serverLabelFromUid(uid) {
   const s = String(uid || "");
   if (s === "sample") return "샘플 미리보기";
@@ -72,15 +94,18 @@ export function serverLabelFromUid(uid) {
   return map[s[0]] || "Global";
 }
 
+/** 숫자를 한국어 천 단위 구분 포맷 문자열로 변환합니다. */
 export function formatNumber(n) {
   return Number(n || 0).toLocaleString("ko-KR");
 }
 
+/** `YYYY-MM-DD HH:MM:SS` 형식의 기원 시각을 `YYYY.MM.DD` 짧은 날짜로 변환합니다. */
 export function formatWishDateShort(timeStr) {
   const datePart = String(timeStr || "").split(" ")[0];
   return datePart ? datePart.replace(/-/g, ".") : "—";
 }
 
+/** 기원 풀 코드(301/302/200/500/100)에 해당하는 배너 이름·천장·소모 원석 메타데이터를 반환합니다. */
 export function getPoolMeta(poolKey) {
   return WISH_POOLS[poolKey] || {
     label: `기원 ${poolKey}`,
@@ -92,10 +117,12 @@ export function getPoolMeta(poolKey) {
   };
 }
 
+/** 캐릭터명이 상시 5성(50/50 픽뚫 대상)인지 판별합니다. */
 export function isStandard5Star(name) {
   return STANDARD_5STAR_NAMES.has(String(name || "").trim().toLowerCase());
 }
 
+/** 인게임 텍스트의 `<color>`, `{LINK#...}`, 이스케이프 개행 태그를 제거합니다. */
 export function cleanGameRichText(text) {
   return String(text || "")
     .replace(/\\n/g, "\n")
@@ -104,10 +131,17 @@ export function cleanGameRichText(text) {
     .replace(/\{\/LINK\}/gi, "");
 }
 
+/**
+ * 기원 날짜(`YYYY-MM-DD ...`)에 해당하는 원신 버전을 계산합니다.
+ * v6.0(2025-09-10) 이후는 42일(6주) 주기로 버전을 추정하고, 이전은 시작일 테이블과 매칭합니다.
+ * @param {string} timeStr
+ * @returns {string}
+ */
 export function resolveGenshinVersion(timeStr) {
   const datePart = String(timeStr || "").split(" ")[0].trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(datePart)) return "기타";
 
+  // v6.0 이후: 6주(42일) 간격 및 메이저당 9개 마이너 버전 규칙으로 추정
   const v6Start = new Date("2025-09-10T00:00:00Z").getTime();
   const targetMs = new Date(`${datePart}T00:00:00Z`).getTime();
   if (!Number.isNaN(targetMs) && targetMs >= v6Start) {
@@ -128,6 +162,7 @@ export function resolveGenshinVersion(timeStr) {
   return `v${matched}`;
 }
 
+/** 2D Canvas에 둥근 모서리 사각형 경로를 그립니다. */
 export function drawRoundedRect(ctx, x, y, w, h, r) {
   const rad = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
@@ -143,6 +178,7 @@ export function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+/** Canvas 렌더링 폭(`maxWidth`)을 초과하는 텍스트를 말줄임표(`…`)로 잘라냅니다. */
 export function truncateCanvasText(ctx, text, maxWidth) {
   const str = String(text || "");
   if (ctx.measureText(str).width <= maxWidth) return str;
@@ -153,6 +189,9 @@ export function truncateCanvasText(ctx, text, maxWidth) {
   return `${out}…`;
 }
 
+/**
+ * textarea 값을 클립보드로 복사하고(Clipboard API 실패 시 execCommand 폴백), 버튼/피드백 UI를 갱신합니다.
+ */
 export async function copyTextFromTextarea(textarea, button, feedback, successMessage) {
   if (button.disabled) return;
   const origLabel = button.textContent;
@@ -180,6 +219,11 @@ export async function copyTextFromTextarea(textarea, button, feedback, successMe
   }
 }
 
+/**
+ * 사용자 입력 CORS 프록시 URL이 유효한 HTTPS 또는 localhost 주소인지 검증합니다.
+ * @param {string} raw
+ * @returns {string} 정규화된 URL 또는 빈 문자열
+ */
 export function validateCorsProxyUrl(raw) {
   const trimmed = String(raw || "").trim();
   if (!trimmed) return "";
@@ -195,28 +239,34 @@ export function validateCorsProxyUrl(raw) {
   return parsed.href;
 }
 
+/** localhost가 아닌 외부 HTTPS 웹 환경에서 실행 중인지 확인합니다. */
 export function isExternalHttpsWeb() {
   return window.location.protocol === "https:" && !["localhost", "127.0.0.1"].includes(window.location.hostname);
 }
 
+/** PWA 독립 실행(Standalone) 모드 여부 확인 */
 export function isStandaloneApp() {
   return window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
 }
 
+/** iOS 기기(iPhone/iPad/iPod) 브라우저 여부 확인 */
 export function isIosSafariBrowser() {
   const ua = navigator.userAgent || "";
   return /iphone|ipad|ipod/i.test(ua) && !window.MSStream;
 }
 
+/** 카카오톡·네이버·인스타그램 등 모바일 인앱 브라우저 여부 확인 */
 export function isInAppMobileBrowser() {
   const ua = navigator.userAgent || "";
   return /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(ua);
 }
 
+/** 터치 모바일 기기(iOS/Android) 여부 확인 */
 export function isTouchMobileDevice() {
   return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || "");
 }
 
+/** 실행 기기 OS를 판별하여 기원 가져오기 모달의 기본 탭(`ios`/`android`/`mac`/`pc`)을 선택합니다. */
 export function detectPreferredImportTab() {
   const ua = navigator.userAgent || "";
   if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
@@ -227,6 +277,7 @@ export function detectPreferredImportTab() {
   return "pc";
 }
 
+/** 캐시 비활성화(`no-cache`) 옵션으로 JSON 응답을 fetch합니다. */
 export async function fetchJson(url, options = {}) {
   const response = await fetch(url, { cache: "no-cache", ...options });
   if (!response.ok) {
@@ -235,6 +286,7 @@ export async function fetchJson(url, options = {}) {
   return response.json();
 }
 
+/** Enka.Network HTTP 상태 코드에 대응하는 사용자 안내 메시지를 반환합니다. */
 export function enkaHttpErrorMessage(status) {
   const messages = {
     400: "UID 형식을 확인해 주세요.",
@@ -247,6 +299,11 @@ export function enkaHttpErrorMessage(status) {
   return messages[status] || `캐릭터 조회에 실패했습니다 (HTTP ${status}).`;
 }
 
+/**
+ * 단일 Enka.Network 엔드포인트(직접/프록시 또는 allorigins `/get` 래퍼)에서 프로필 JSON을 조회합니다.
+ * @param {{ kind: string, url: string }} src
+ * @param {number} [timeoutMs=15000]
+ */
 async function fetchEnkaSource(src, timeoutMs = 15000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -291,6 +348,12 @@ async function fetchEnkaSource(src, timeoutMs = 15000) {
   }
 }
 
+/**
+ * UID로 Enka.Network 프로필을 조회합니다.
+ * 우선순위: 1) 사용자 지정 CORS 프록시 2) 로컬 중계(`/api/enka-proxy`) 3) 공용 CORS 릴레이(`Promise.any` 병렬 경합)
+ * @param {string} uid
+ * @param {{ customProxyUrl?: string, localServerMode?: string }} [options]
+ */
 export async function fetchEnkaUidProfile(uid, { customProxyUrl = "", localServerMode = "" } = {}) {
   const cleanUid = String(uid || "").trim();
   if (!/^\d{6,10}$/.test(cleanUid)) {
@@ -344,6 +407,7 @@ export async function fetchEnkaUidProfile(uid, { customProxyUrl = "", localServe
   }
 }
 
+/** 원소 이름(한국어/영문/API 코드)을 CSS/데이터셋용 영문 슬러그(`pyro` 등)로 정규화합니다. */
 export function elementSlugFromVision(vision) {
   const s = String(vision || "").trim().toLowerCase();
   if (!s) return "";

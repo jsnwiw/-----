@@ -1,3 +1,7 @@
+/**
+ * 통합 설정 모달, 모바일 연결/PWA 설치 및 서비스 워커 관리 모듈
+ * - 일반/계정·동기화/데이터 관리/정보 탭 전환, 런타임 환경 감지, 로컬 백업·초기화, PWA 설치 프롬프트 및 SW 업데이트를 처리합니다.
+ */
 import {
   CLOUD_STORAGE_KEY,
   FAVORITES_KEY,
@@ -5,7 +9,15 @@ import {
   OWNED_STORAGE_KEY,
   WISHES_STORAGE_KEY
 } from "./constants.js";
+/**
+ * 통합 설정 모달, 모바일 연결/PWA 설치 및 서비스 워커 관리 모듈
+ * - 일반/계정·동기화/데이터 관리/정보 탭 전환, 런타임 환경 감지, 로컬 백업·초기화, PWA 설치 프롬프트 및 SW 업데이트를 처리합니다.
+ */
 import { dom, setCloudFeedback, setWishFeedback } from "./dom.js";
+/**
+ * 통합 설정 모달, 모바일 연결/PWA 설치 및 서비스 워커 관리 모듈
+ * - 일반/계정·동기화/데이터 관리/정보 탭 전환, 런타임 환경 감지, 로컬 백업·초기화, PWA 설치 프롬프트 및 SW 업데이트를 처리합니다.
+ */
 import {
   activeOwnedAccountKey,
   getOwnedRosterMap,
@@ -17,6 +29,10 @@ import {
   saveOwnedStore,
   state
 } from "./state.js";
+/**
+ * 통합 설정 모달, 모바일 연결/PWA 설치 및 서비스 워커 관리 모듈
+ * - 일반/계정·동기화/데이터 관리/정보 탭 전환, 런타임 환경 감지, 로컬 백업·초기화, PWA 설치 프롬프트 및 SW 업데이트를 처리합니다.
+ */
 import {
   copyTextFromTextarea,
   formatNumber,
@@ -25,6 +41,9 @@ import {
   isTouchMobileDevice
 } from "./utils.js";
 
+/**
+ * 설정 모달 내 탭 버튼과 패널의 선택/표시 상태를 전환합니다.
+ */
 export function switchSettingsTab(tabName) {
   document.querySelectorAll(".settings-tab").forEach((btn) => {
     btn.setAttribute("aria-selected", String(btn.dataset.settingsTab === tabName));
@@ -34,6 +53,9 @@ export function switchSettingsTab(tabName) {
   });
 }
 
+/**
+ * 현재 앱이 실행 중인 환경(.exe, 로컬 PowerShell 서버, PWA, file://, 모바일/PC 웹) 레이블을 반환합니다.
+ */
 export function getRuntimeEnvironmentLabel() {
   if (state.detectedServerMode === "desktop-app") return "Windows 데스크톱 앱 (.exe)";
   if (state.detectedServerMode === "local-ps") return "로컬 PowerShell 서버";
@@ -43,6 +65,9 @@ export function getRuntimeEnvironmentLabel() {
   return "웹 브라우저";
 }
 
+/**
+ * 전역 상태(`state`)의 클라우드·Firebase·데이터 용량 정보를 설정 모달 UI 요소에 동기화합니다.
+ */
 export function syncSettingsUiFromState() {
   if (dom.settingsInstallPath) dom.settingsInstallPath.value = state.cloudSettings.installPath || "";
   if (dom.settingsProxyUrl) dom.settingsProxyUrl.value = state.cloudSettings.wishProxyUrl || "";
@@ -88,6 +113,9 @@ export function syncSettingsUiFromState() {
   if (dom.settingsCatalogLabel) dom.settingsCatalogLabel.textContent = `${formatNumber(state.characters.length)}명`;
 }
 
+/**
+ * 설정 모달을 열고 UI 상태를 동기화한 뒤 필요 시 지정된 탭과 URL 해시(`#settings`)를 적용합니다.
+ */
 export function openSettingsDialog({ updateHash = true, tab = "" } = {}) {
   hooks.closeAllModalsExcept?.(dom.settingsDialog);
   syncSettingsUiFromState();
@@ -103,6 +131,9 @@ export function openSettingsDialog({ updateHash = true, tab = "" } = {}) {
   }
 }
 
+/**
+ * 설정 모달을 닫고 해시가 `#settings`인 경우 기본 해시(`#wishes`)로 복원합니다.
+ */
 export function closeSettingsDialog() {
   if (dom.settingsDialog && dom.settingsDialog.open) {
     dom.settingsDialog.close();
@@ -112,6 +143,9 @@ export function closeSettingsDialog() {
   }
 }
 
+/**
+ * 모바일 접속 주소 및 홈 화면 설치 안내 모달을 엽니다.
+ */
 export function openMobileDialog({ updateHash = true } = {}) {
   hooks.closeAllModalsExcept?.(dom.mobileDialog);
   if (dom.mobileAppUrlInput) {
@@ -134,6 +168,9 @@ export function openMobileDialog({ updateHash = true } = {}) {
   }
 }
 
+/**
+ * 모바일 안내 모달을 닫고 해시를 `#wishes`로 복원합니다.
+ */
 export function closeMobileDialog() {
   if (dom.mobileDialog && dom.mobileDialog.open) {
     dom.mobileDialog.close();
@@ -143,6 +180,9 @@ export function closeMobileDialog() {
   }
 }
 
+/**
+ * Service Worker 등록·새 버전 자동 새로고침 및 PWA `beforeinstallprompt` / `appinstalled` 설치 흐름을 초기화합니다.
+ */
 export function initPwaSupport() {
   if ("serviceWorker" in navigator &&
       (window.location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(window.location.hostname))) {
@@ -201,6 +241,9 @@ export function initPwaSupport() {
   });
 }
 
+/**
+ * 모바일 모달, 설정 모달(경로/프록시/Worker 코드 복사/동기화 토글/백업 복원/캐시 초기화/전체 초기화) 이벤트를 바인딩합니다.
+ */
 export function bindSettingsMobileEvents() {
   dom.openMobileBtn?.addEventListener("click", () => openMobileDialog());
   dom.mobileDialogClose?.addEventListener("click", closeMobileDialog);
@@ -271,6 +314,7 @@ export function bindSettingsMobileEvents() {
     if (dom.wishProxyUrlInput) dom.wishProxyUrlInput.value = state.cloudSettings.wishProxyUrl;
     saveCloudSettings();
   });
+  // Cloudflare Worker CORS 프록시 템플릿 코드 복사 (Enka.Network / HoYoverse API 전용)
   document.getElementById("copy-enka-worker-btn")?.addEventListener("click", async () => {
     const workerCode = `export default {\n  async fetch(request) {\n    const u = new URL(request.url).searchParams.get("url");\n    if (!u || (!u.startsWith("https://enka.network/") && !u.startsWith("https://public-operation-hk4e"))) {\n      return new Response("Forbidden", { status: 403 });\n    }\n    const resp = await fetch(u, { headers: { "User-Agent": "TeyvatStation/2.0", "Accept": "application/json" } });\n    const headers = new Headers(resp.headers);\n    headers.set("Access-Control-Allow-Origin", "*");\n    return new Response(resp.body, { status: resp.status, headers });\n  }\n};`;
     try {

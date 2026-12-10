@@ -1,3 +1,8 @@
+/**
+ * @fileoverview 티바트 스테이션 메인 진입점.
+ * 뷰 전환, 해시 라우팅, 모듈 간 훅(hooks) 연결, 이벤트 리스너 바인딩 및 초기 부트스트랩을 담당합니다.
+ */
+
 import {
   bindAccountRosterEvents,
   mergeOwnedCharacter,
@@ -63,6 +68,10 @@ import {
   refreshWishPowerShellCommands
 } from "./js/wish-import.js";
 
+/**
+ * 지정한 모달(`except`)을 제외한 열려 있는 모든 `<dialog>` 모달을 닫습니다.
+ * @param {HTMLDialogElement|null} [except=null]
+ */
 function closeAllModalsExcept(except = null) {
   [
     dom.importDialog,
@@ -80,6 +89,11 @@ function closeAllModalsExcept(except = null) {
   });
 }
 
+/**
+ * 메인 뷰(`wishes` | `characters` | `account`)를 전환하고 탭 ARIA 상태와 URL 해시를 갱신합니다.
+ * @param {string} view
+ * @param {{ updateHash?: boolean }} [options]
+ */
 function switchView(view, { updateHash = true } = {}) {
   const showWishes = view === "wishes";
   const showCharacters = view === "characters";
@@ -98,6 +112,9 @@ function switchView(view, { updateHash = true } = {}) {
   }
 }
 
+/**
+ * 현재 `window.location.hash` 값에 따라 해당 모달을 열거나 메인 뷰로 라우팅합니다.
+ */
 function handleHashRoute() {
   const hash = window.location.hash.replace(/^#/, "").toLowerCase();
   if (hash === "import") {
@@ -130,6 +147,7 @@ function handleHashRoute() {
   }
 }
 
+// 순환 의존성 없이 하위 모듈들이 서로의 렌더/모달/동기화 함수를 호출할 수 있도록 훅 등록
 Object.assign(hooks, {
   scheduleAutoCloudSync,
   closeAllModalsExcept,
@@ -166,10 +184,12 @@ Object.assign(hooks, {
   refreshBuildCardCatalog
 });
 
+// 상단 메인 뷰 탭 클릭 시 뷰 전환
 document.querySelectorAll(".view-tab").forEach((tab) => {
   tab.addEventListener("click", () => switchView(tab.dataset.view));
 });
 
+// 상단 로고/홈 버튼 클릭 시 열린 모달을 닫고 기원 대시보드 기본 상태로 복귀
 dom.topbarResetBtn?.addEventListener("click", () => {
   if (dom.importDialog?.open) {
     closeImportDialog();
@@ -202,6 +222,7 @@ dom.topbarResetBtn?.addEventListener("click", () => {
   renderWishHistoryTable();
 });
 
+// 브라우저 해시 변경 감지 및 각 기능 모듈별 DOM 이벤트 바인딩
 window.addEventListener("hashchange", handleHashRoute);
 
 bindThemeEvents();
@@ -220,11 +241,13 @@ bindSettingsMobileEvents();
 
 /* ---------------- Init ---------------- */
 
+// Firebase 세션 및 테마/인증 상태 복원
 state.firebaseState = loadFirebaseState();
 initThemeSupport();
 updateAuthUiState();
 ensureFirebaseSdkAuth();
 loadSiteFirebaseConfig();
+// 저장된 설치 경로·병합 옵션·최근 조회 UID를 입력 UI에 미리 채움
 if (dom.wishInstallPath && state.cloudSettings.installPath) dom.wishInstallPath.value = state.cloudSettings.installPath;
 if (dom.wishMergeToggle) dom.wishMergeToggle.checked = state.cloudSettings.mergeWishes !== false;
 const prefillUid = state.cloudSettings.lastEnkaUid ||
@@ -233,6 +256,7 @@ if (prefillUid) {
   if (dom.accountUid && !dom.accountUid.value) dom.accountUid.value = prefillUid;
   if (dom.buildCardUidInput && !dom.buildCardUidInput.value) dom.buildCardUidInput.value = prefillUid;
 }
+// PWA·커스텀 셀렉트·PowerShell 명령·로컬 서버 지원 여부 및 초기 화면 데이터 렌더링
 initPwaSupport();
 initCustomSelects();
 refreshWishPowerShellCommands();

@@ -1,4 +1,8 @@
-// Multi-layer Genshin Impact nation horizon landscapes for Day and Night canvases.
+/**
+ * 티바트 7개국(+기본) 지평선 캔버스 풍경 렌더러
+ * - 낮/밤 테마 팔레트에 맞춰 원경·중경·근경 능선, 수면 반짝임, 창문 불빛 및 각국 랜드마크 실루엣을 2D 캔버스에 그립니다.
+ */
+// 낮/밤 캔버스용 원신 7개국 다층 지평선 풍경 팔레트 (인덱스 0: 낮, 인덱스 1: 밤)
 
 const NATION_LANDSCAPE_PALETTES = {
   default: {
@@ -59,6 +63,7 @@ const NATION_LANDSCAPE_PALETTES = {
   }
 };
 
+// 정규화된 [x, y] 좌표 배열로 화면 하단까지 채워지는 산맥/능선 폴리곤 그리기
 function drawRidge(ctx, w, h, pts, color) {
   ctx.fillStyle = color;
   ctx.beginPath();
@@ -69,6 +74,7 @@ function drawRidge(ctx, w, h, pts, color) {
   ctx.fill();
 }
 
+// 지평선 아래 수면 그라데이션 및 시간에 따라 흔들리는 물결 반사선 렌더링
 function drawWaterShimmer(ctx, w, h, topY, waterColor, glowColor, now) {
   ctx.save();
   const grad = ctx.createLinearGradient(0, topY, 0, h);
@@ -93,6 +99,7 @@ function drawWaterShimmer(ctx, w, h, topY, waterColor, glowColor, now) {
   ctx.restore();
 }
 
+// 건축물 창문/등불 위치에 시간 기반 깜빡임 효과가 있는 발광 점 렌더링
 function drawGlowingWindowDots(ctx, pts, glowColor, now, isDark) {
   ctx.save();
   ctx.fillStyle = glowColor;
@@ -106,11 +113,12 @@ function drawGlowingWindowDots(ctx, pts, glowColor, now, isDark) {
   ctx.restore();
 }
 
+// 몬드: 바람이 시작되는 곳의 거목과 대성당 첨탑·회전 풍차 실루엣
 function drawMondstadt(ctx, w, h, p, isDark, now) {
   drawRidge(ctx, w, h, [[0, 0.78], [0.16, 0.71], [0.34, 0.76], [0.58, 0.69], [0.82, 0.75], [1, 0.72]], p.far);
   drawRidge(ctx, w, h, [[0, 0.84], [0.22, 0.78], [0.46, 0.83], [0.7, 0.77], [1, 0.82]], p.mid);
 
-  // Windrise Great Oak Tree silhouette on left
+  // 왼쪽 바람이 시작되는 곳 거목(대형 떡갈나무) 실루엣
   const tx = w * 0.18;
   const ty = h * 0.84;
   const sc = Math.max(0.75, Math.min(1.3, w / 1000));
@@ -128,7 +136,7 @@ function drawMondstadt(ctx, w, h, p, isDark, now) {
     ctx.fill();
   });
 
-  // Mondstadt Cathedral Spire + Rotating Windmill on right
+  // 오른쪽 몬드 대성당 첨탑 및 회전하는 풍차 날개
   const wx = w * 0.82;
   const wy = h * 0.81;
   ctx.beginPath();
@@ -163,8 +171,9 @@ function drawMondstadt(ctx, w, h, p, isDark, now) {
   drawGlowingWindowDots(ctx, [[wx, wy - 36 * sc, 2.2], [wx - 42 * sc, wy + 4 * sc, 1.8], [tx, ty - 52 * sc, 2.2]], p.glow, now, isDark);
 }
 
+// 리월: 절운간 기암 봉우리, 부유하는 군옥각 및 리월항 누각 실루엣
 function drawLiyue(ctx, w, h, p, isDark, now) {
-  // Jueyun Karst tall needle spires
+  // 절운간 뾰족한 석주 봉우리들
   ctx.save();
   ctx.fillStyle = p.far;
   [
@@ -185,7 +194,7 @@ function drawLiyue(ctx, w, h, p, isDark, now) {
     ctx.fill();
   });
 
-  // Floating Jade Chamber silhouette
+  // 중앙 상단에 부유하는 군옥각 실루엣 (상하 부유 애니메이션)
   const jx = w * 0.52;
   const jy = h * 0.56 + Math.sin(now * 0.001) * 4;
   ctx.fillStyle = p.mid;
@@ -206,7 +215,7 @@ function drawLiyue(ctx, w, h, p, isDark, now) {
 
   drawRidge(ctx, w, h, [[0, 0.84], [0.2, 0.77], [0.5, 0.84], [0.78, 0.76], [1, 0.82]], p.mid);
 
-  // Curved Liyue Harbor Pavilion
+  // 오른쪽 곡선 지붕 리월항 누각
   const px = w * 0.82;
   const py = h * 0.83;
   ctx.fillStyle = p.near;
@@ -229,8 +238,9 @@ function drawLiyue(ctx, w, h, p, isDark, now) {
   drawGlowingWindowDots(ctx, [[px - 14, py - 12, 2.2], [px + 14, py - 12, 2.2], [jx, jy - 4, 2.2], [w * 0.14, h * 0.76, 2]], p.glow, now, isDark);
 }
 
+// 이나즈마: 요고우 산 능선, 나루카미 다이샤 토리이 및 천수각 3층 누각 실루엣
 function drawInazuma(ctx, w, h, p, isDark, now) {
-  // Mt. Yougou ridge
+  // 요고우 산 능선
   drawRidge(ctx, w, h, [[0, 0.83], [0.16, 0.66], [0.3, 0.78], [0.68, 0.79], [0.84, 0.69], [1, 0.82]], p.far);
   drawRidge(ctx, w, h, [[0, 0.87], [0.22, 0.8], [0.52, 0.86], [0.8, 0.78], [1, 0.85]], p.mid);
 
@@ -238,7 +248,7 @@ function drawInazuma(ctx, w, h, p, isDark, now) {
   ctx.save();
   ctx.fillStyle = p.near;
 
-  // Grand Narukami Shrine Torii Gate on left crest
+  // 왼쪽 능선 위 나루카미 다이샤 토리이 문
   const gx = w * 0.17;
   const gy = h * 0.78;
   ctx.fillRect(gx - 22 * sc, gy - 46 * sc, 6 * sc, 54 * sc);
@@ -252,7 +262,7 @@ function drawInazuma(ctx, w, h, p, isDark, now) {
   ctx.closePath();
   ctx.fill();
 
-  // Tenshukaku Multi-tier Pagoda silhouette on right
+  // 오른쪽 천수각 다층 누각 실루엣
   const cx = w * 0.84;
   const cy = h * 0.84;
   for (let tier = 0; tier < 3; tier++) {
@@ -273,11 +283,12 @@ function drawInazuma(ctx, w, h, p, isDark, now) {
   drawGlowingWindowDots(ctx, [[gx, gy - 20 * sc, 2.2], [cx, cy - 26 * sc, 2.2], [cx - 12 * sc, cy - 8 * sc, 2]], p.glow, now, isDark);
 }
 
+// 수메르: 거대 성수와 수라스타나 성소 돔 실루엣
 function drawSumeru(ctx, w, h, p, isDark, now) {
   drawRidge(ctx, w, h, [[0, 0.82], [0.2, 0.72], [0.48, 0.78], [0.74, 0.7], [1, 0.8]], p.far);
   drawRidge(ctx, w, h, [[0, 0.87], [0.3, 0.81], [0.64, 0.85], [1, 0.82]], p.mid);
 
-  // Colossal Sumeru Divine Tree + Sanctuary of Surasthana dome
+  // 수메르 거대 신목 + 수라스타나 성소 돔
   const tx = w * 0.8;
   const ty = h * 0.86;
   const sc = Math.max(0.75, Math.min(1.25, w / 1000));
@@ -294,7 +305,7 @@ function drawSumeru(ctx, w, h, p, isDark, now) {
     ctx.fill();
   });
 
-  // Sanctuary dome on left ridge
+  // 왼쪽 능선 위 수라스타나 성소 돔
   const dx = w * 0.16;
   const dy = h * 0.83;
   ctx.beginPath();
@@ -311,10 +322,11 @@ function drawSumeru(ctx, w, h, p, isDark, now) {
   drawGlowingWindowDots(ctx, [[dx, dy - 10 * sc, 2.5], [tx, ty - 62 * sc, 2.4], [tx - 24 * sc, ty - 42 * sc, 2]], p.glow, now, isDark);
 }
 
+// 폰타인: 수선 버스 아치형 고가 수로교, 에피클레스 오페라 하우스 및 멜모니아 궁 실루엣
 function drawFontaine(ctx, w, h, p, isDark, now) {
   drawRidge(ctx, w, h, [[0, 0.82], [0.22, 0.74], [0.48, 0.81], [0.78, 0.73], [1, 0.81]], p.far);
 
-  // Aquabus arched viaduct bridge across horizon
+  // 지평선을 가로지르는 아쿠아버스 아치형 수로교
   ctx.save();
   ctx.fillStyle = p.mid;
   const bridgeY = h * 0.81;
@@ -331,7 +343,7 @@ function drawFontaine(ctx, w, h, p, isDark, now) {
     ctx.fill();
   }
 
-  // Opera Epiclese & Palais Mermonia domes
+  // 에피클레스 오페라 하우스 및 멜모니아 궁 돔·첨탑
   const ox = w * 0.81;
   const oy = h * 0.83;
   ctx.fillStyle = p.near;
@@ -359,19 +371,20 @@ function drawFontaine(ctx, w, h, p, isDark, now) {
   drawGlowingWindowDots(ctx, [[ox, oy - 14, 2.6], [lx, ly - 50, 2.8], [ox - 20, oy - 2, 2], [ox + 20, oy - 2, 2]], p.glow, now, isDark);
 }
 
+// 나타: 계단식 협곡 메사, 성화 경기장 및 흑요석 열소 기둥 실루엣
 function drawNatlan(ctx, w, h, p, isDark, now) {
-  // Terraced canyon mesas + volcanic spire
+  // 계단식 협곡 메사 지형 + 화산 봉우리
   drawRidge(ctx, w, h, [[0, 0.82], [0.1, 0.68], [0.22, 0.68], [0.28, 0.78], [0.56, 0.8], [0.72, 0.62], [0.85, 0.62], [0.92, 0.76], [1, 0.78]], p.far);
   drawRidge(ctx, w, h, [[0, 0.87], [0.18, 0.8], [0.42, 0.85], [0.68, 0.79], [1, 0.86]], p.mid);
 
-  // Stadium of the Sacred Flame terraced bowl on right
+  // 오른쪽 계단식 성화 경기장 외곽
   const sx = w * 0.8;
   const sy = h * 0.86;
   ctx.save();
   ctx.fillStyle = p.near;
   ctx.fillRect(sx - 56, sy - 22, 112, 28);
   ctx.fillRect(sx - 44, sy - 38, 88, 18);
-  // Phlogiston obsidian pillars on left
+  // 왼쪽 열소 흑요석 기둥들
   [
     [0.12, 0.66, 10],
     [0.17, 0.6, 13],
@@ -392,8 +405,9 @@ function drawNatlan(ctx, w, h, p, isDark, now) {
   drawGlowingWindowDots(ctx, [[sx, sy - 36, 3], [sx - 28, sy - 14, 2.2], [sx + 28, sy - 14, 2.2], [w * 0.17, h * 0.64, 2.4]], p.glow, now, isDark);
 }
 
+// 스네즈나야: 하늘을 수놓는 오로라 리본과 설산·겨울 궁전(자폴랴르니 궁) 첨탑 실루엣
 function drawSnezhnaya(ctx, w, h, p, isDark, now) {
-  // Shimmering Aurora Borealis ribbons across upper sky
+  // 상단 하늘을 가로질러 일렁이는 오로라 빛띠
   ctx.save();
   const auroraGrad = ctx.createLinearGradient(w * 0.1, h * 0.12, w * 0.9, h * 0.42);
   auroraGrad.addColorStop(0, "rgba(116, 238, 255, 0)");
@@ -413,7 +427,7 @@ function drawSnezhnaya(ctx, w, h, p, isDark, now) {
   ctx.fill();
   ctx.restore();
 
-  // Alpine ice peaks & Zapolyarny Palace snowy spires
+  // 설산 봉우리 및 겨울 궁전 첨탑 돔 실루엣
   drawRidge(ctx, w, h, [[0, 0.82], [0.12, 0.63], [0.24, 0.77], [0.4, 0.67], [0.58, 0.79], [0.76, 0.64], [0.9, 0.76], [1, 0.72]], p.far);
   drawRidge(ctx, w, h, [[0, 0.87], [0.22, 0.78], [0.5, 0.85], [0.8, 0.77], [1, 0.85]], p.mid);
 
@@ -435,6 +449,7 @@ function drawSnezhnaya(ctx, w, h, p, isDark, now) {
   drawGlowingWindowDots(ctx, [[cx, cy - 34, 2.4], [cx - 26, cy - 22, 2], [cx + 26, cy - 22, 2]], p.glow, now, isDark);
 }
 
+// 기본(티바트 전역): 범용 3단 산맥 및 수면 반짝임 렌더링
 function drawDefaultTeyvat(ctx, w, h, p, isDark, now) {
   drawRidge(ctx, w, h, [[0, 0.82], [0.18, 0.72], [0.38, 0.79], [0.64, 0.7], [0.84, 0.78], [1, 0.75]], p.far);
   drawRidge(ctx, w, h, [[0, 0.87], [0.24, 0.81], [0.56, 0.86], [0.82, 0.8], [1, 0.86]], p.mid);
@@ -443,6 +458,7 @@ function drawDefaultTeyvat(ctx, w, h, p, isDark, now) {
   drawGlowingWindowDots(ctx, [[w * 0.18, h * 0.81, 2], [w * 0.82, h * 0.81, 2]], p.glow, now, isDark);
 }
 
+// 국가 키와 렌더러 함수 매핑 테이블
 const LANDSCAPE_RENDERERS = {
   default: drawDefaultTeyvat,
   mondstadt: drawMondstadt,
@@ -454,6 +470,9 @@ const LANDSCAPE_RENDERERS = {
   snezhnaya: drawSnezhnaya
 };
 
+/**
+ * 지정된 국가(`nation`)와 주야간 모드(`isDark`)에 맞는 팔레트를 선택해 캔버스에 풍경을 그립니다.
+ */
 export function drawNationLandscape(ctx, w, h, nation, isDark, now) {
   const paletteSet = NATION_LANDSCAPE_PALETTES[nation] || NATION_LANDSCAPE_PALETTES.default;
   const idx = isDark ? 1 : 0;

@@ -1,4 +1,8 @@
-﻿param(
+﻿# ==============================================================================
+# 원신 로컬 웹캐시에서 기원 인증 URL(authkey 포함)을 추출하는 스크립트
+# - -PrintOnly 지정 시 URL만 표준 출력, 미지정 시 클립보드 복사 수행
+# ==============================================================================
+param(
   [string]$providedInstallPath,
   [switch]$PrintOnly
 )
@@ -6,6 +10,7 @@
 $ErrorActionPreference = 'Stop'
 $gameDataPath = ''
 
+# 1단계: 사용자 지정 경로 또는 게임 로그(output_log.txt)에서 게임 데이터 폴더 탐색
 if (-not [string]::IsNullOrWhiteSpace($providedInstallPath)) {
   $providedInstallPath = [Environment]::ExpandEnvironmentVariables($providedInstallPath.Trim().Trim('"'))
   if (-not (Test-Path -LiteralPath $providedInstallPath -PathType Container)) {
@@ -27,6 +32,7 @@ if (-not [string]::IsNullOrWhiteSpace($providedInstallPath)) {
     throw '입력한 폴더 안에서 GenshinImpact_Data 또는 YuanShen_Data 폴더를 찾지 못했습니다.'
   }
 } else {
+  # 글로벌/중국 서버 output_log 파일 후보 중 가장 최근 수정된 로그 파일 선택
   $logPaths = @(
     (Join-Path $env:USERPROFILE 'AppData\LocalLow\miHoYo\Genshin Impact\output_log.txt'),
     (Join-Path $env:USERPROFILE 'AppData\LocalLow\HoYoverse\Genshin Impact\output_log.txt'),
@@ -41,6 +47,7 @@ if (-not [string]::IsNullOrWhiteSpace($providedInstallPath)) {
   if (-not $logFile) {
     throw '게임 로그를 찾지 못했습니다. 원신에서 기원 기록 화면을 연 뒤 다시 시도하세요.'
   }
+  # 로그 내 경로 문자열에서 GenshinImpact_Data 또는 YuanShen_Data 경로 추출
   $logText = Get-Content -LiteralPath $logFile.FullName -Raw -Encoding UTF8
   $gamePaths = [regex]::Matches($logText, '(?i)[A-Z]:[\\/][^\r\n"]*?[\\/](?:GenshinImpact_Data|YuanShen_Data)(?=[\\/])')
   if ($gamePaths.Count -eq 0) {
@@ -49,6 +56,7 @@ if (-not [string]::IsNullOrWhiteSpace($providedInstallPath)) {
   $gameDataPath = $gamePaths[$gamePaths.Count - 1].Value -replace '/', '\'
 }
 
+# 2단계: webCaches 하위에서 최신 data_2 캐시 파일 목록 조회
 $cacheRoot = Join-Path $gameDataPath 'webCaches'
 $cacheFiles = @(Get-ChildItem -LiteralPath $cacheRoot -Filter 'data_2' -File -Recurse -Force -ErrorAction SilentlyContinue |
   Sort-Object LastWriteTime -Descending)
@@ -56,6 +64,7 @@ if ($cacheFiles.Count -eq 0) {
   throw '게임 캐시를 찾지 못했습니다. 게임에서 기원 기록 화면을 연 뒤 다시 시도하세요.'
 }
 
+# 3단계: 허용된 HoYoverse 호스트와 authkey/game_biz 쿼리를 포함한 기원 URL 매칭
 $allowedHosts = @(
   'hk4e-api-os.hoyoverse.com',
   'hk4e-api-os.mihoyo.com',
@@ -68,6 +77,7 @@ $allowedHosts = @(
   'webstatic.mihoyo.com'
 )
 $pattern = 'https?://[^\x00-\x20"''<>]+?(?:/(?:event/)?gacha_info/api/getGachaLog|/genshin/event/[^\x00-\x20"''<>]+|/hk4e/event/[^\x00-\x20"''<>]+)\?[^\x00-\x20"''<>]+'
+# 게임 실행 중 잠긴 캐시도 읽을 수 있도록 ReadWrite/Delete 공유 모드로 파일 열기
 $cacheShare = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
 $apiLinks = @()
 $webviewLinks = @()
@@ -91,6 +101,7 @@ foreach ($cacheFile in $cacheFiles) {
   if (-not $cacheBytes -or $cacheBytes.Length -eq 0) { continue }
   $readAnyCache = $true
 
+  # 바이너리 캐시를 Latin-1(28591)로 디코딩해 URL 패턴 추출 (API 직접 주소 우선)
   $cacheText = [Text.Encoding]::GetEncoding(28591).GetString($cacheBytes)
   foreach ($candidate in [regex]::Matches($cacheText, $pattern, [Text.RegularExpressions.RegexOptions]::IgnoreCase)) {
     $candidateUrl = $candidate.Value.Replace('\u0026', '&').TrimEnd([char[]]@('"', [char]39, ')', ']', '}', ',', ';'))
@@ -112,6 +123,7 @@ foreach ($cacheFile in $cacheFiles) {
   }
   if ($apiLinks.Count -gt 0 -or $webviewLinks.Count -gt 0) { break }
 }
+# API 링크가 있으면 우선 사용하고, 없으면 웹뷰 링크 사용
 $links = if ($apiLinks.Count -gt 0) { $apiLinks } else { $webviewLinks }
 if (-not $readAnyCache) {
   throw '게임 캐시를 읽을 수 없습니다. 게임을 종료한 뒤 다시 시도하세요.'
@@ -120,12 +132,14 @@ if ($links.Count -eq 0) {
   throw '허용된 HoYoverse 기원 URL을 찾지 못했습니다. 기원 기록 화면을 다시 연 뒤 시도하세요.'
 }
 
+# 가장 마지막(최신) URL 선택 및 -PrintOnly 분기
 $foundUrl = $links[$links.Count - 1]
 if ($PrintOnly) {
   Write-Output $foundUrl
   exit 0
 }
 
+# 4단계: 클립보드 복사 시도 (Set-Clipboard 최대 3회 재시도 후 clip.exe 폴백)
 $copied = $false
 for ($attempt = 1; $attempt -le 3; $attempt++) {
   try {

@@ -1,10 +1,25 @@
+/**
+ * 보유 캐릭터 로스터 & Enka.Network 계정 조회 모듈
+ * - 기원 기록, Enka.Network 공개 쇼케이스, GOOD JSON 파일 및 수동 입력으로부터 보유 캐릭터·돌파·레벨을 병합 관리합니다.
+ * - UID 기반 Enka.Network 프로필 조회 및 쇼케이스 캐릭터 카드(빌드 카드 바로가기 포함)를 렌더링합니다.
+ */
 import {
   attachImageWithFallback,
   characterImages,
   findCharacterByNameOrId,
   openCharacter
 } from "./characters.js";
+/**
+ * 보유 캐릭터 로스터 & Enka.Network 계정 조회 모듈
+ * - 기원 기록, Enka.Network 공개 쇼케이스, GOOD JSON 파일 및 수동 입력으로부터 보유 캐릭터·돌파·레벨을 병합 관리합니다.
+ * - UID 기반 Enka.Network 프로필 조회 및 쇼케이스 캐릭터 카드(빌드 카드 바로가기 포함)를 렌더링합니다.
+ */
 import { dom, setOwnedFeedback } from "./dom.js";
+/**
+ * 보유 캐릭터 로스터 & Enka.Network 계정 조회 모듈
+ * - 기원 기록, Enka.Network 공개 쇼케이스, GOOD JSON 파일 및 수동 입력으로부터 보유 캐릭터·돌파·레벨을 병합 관리합니다.
+ * - UID 기반 Enka.Network 프로필 조회 및 쇼케이스 캐릭터 카드(빌드 카드 바로가기 포함)를 렌더링합니다.
+ */
 import {
   activeOwnedAccountKey,
   getOwnedRosterMap,
@@ -13,6 +28,11 @@ import {
   saveOwnedStore,
   state
 } from "./state.js";
+/**
+ * 보유 캐릭터 로스터 & Enka.Network 계정 조회 모듈
+ * - 기원 기록, Enka.Network 공개 쇼케이스, GOOD JSON 파일 및 수동 입력으로부터 보유 캐릭터·돌파·레벨을 병합 관리합니다.
+ * - UID 기반 Enka.Network 프로필 조회 및 쇼케이스 캐릭터 카드(빌드 카드 바로가기 포함)를 렌더링합니다.
+ */
 import {
   detailElement,
   elementSlugFromVision,
@@ -20,6 +40,7 @@ import {
   fetchJson
 } from "./utils.js";
 
+/** 다중 속성 여행자 등을 baseId 기준으로 중복 제거한 고유 캐릭터 카탈로그 목록을 반환합니다. */
 export function getUniqueRosterCharacters() {
   const seen = new Set();
   const list = [];
@@ -37,6 +58,7 @@ export function getUniqueRosterCharacters() {
   return list;
 }
 
+/** 기존 보유 정보와 새 패치(돌파·레벨·기원 횟수·출처)를 최댓값/합집합 기준으로 병합합니다. */
 export function mergeOwnedCharacter(rosterMap, key, patch) {
   const prev = rosterMap[key] || {
     key,
@@ -57,6 +79,7 @@ export function mergeOwnedCharacter(rosterMap, key, patch) {
   };
 }
 
+/** 기원 기록에서 캐릭터 획득 횟수를 집계해 보유 목록과 별자리(최대 6돌)를 자동 동기화합니다. */
 export function syncOwnedFromWishes({ silent = false, autoOnlyIfEmpty = false, targetUid = "" } = {}) {
   const wishUid = targetUid || state.wishStore.activeUid;
   const items = state.wishStore.accounts?.[wishUid]?.items || [];
@@ -97,6 +120,7 @@ export function syncOwnedFromWishes({ silent = false, autoOnlyIfEmpty = false, t
   return pullCounts.size;
 }
 
+/** Enka.Network 쇼케이스 응답의 캐릭터 목록과 별자리·레벨을 보유 목록에 반영합니다. */
 export function syncOwnedFromEnka(profileCharacters, uid) {
   if (!profileCharacters.length) return 0;
   const accountKey = uid || activeOwnedAccountKey();
@@ -126,6 +150,7 @@ export function syncOwnedFromEnka(profileCharacters, uid) {
   return synced;
 }
 
+// GOOD JSON의 영문 캐릭터 키를 Yatta 영문 API를 통해 baseId로 매핑하기 위한 캐시 생성
 async function ensureEnglishAvatarKeyMap() {
   if (state.enAvatarKeyMap) return state.enAvatarKeyMap;
   const payload = await fetchJson("https://gi.yatta.moe/api/v2/en/avatar");
@@ -144,6 +169,7 @@ async function ensureEnglishAvatarKeyMap() {
   return map;
 }
 
+/** Genshin Optimizer Open Object Description(GOOD) JSON 파일을 파싱해 보유 캐릭터를 가져옵니다. */
 export async function handleGoodImportFile(file) {
   if (!file) return;
   try {
@@ -184,6 +210,7 @@ export async function handleGoodImportFile(file) {
   }
 }
 
+// 보유 캐릭터 탭의 단일 카드 DOM(돌파 +/- 스텝퍼, 제거/보유 추가 버튼 포함) 생성
 function createOwnedCharacterCard(character, ownedEntry) {
   const isOwned = Boolean(ownedEntry);
   const card = document.createElement("article");
@@ -292,6 +319,7 @@ function createOwnedCharacterCard(character, ownedEntry) {
   return card;
 }
 
+/** 보유/미보유 통계 요약(수집률, 5성/4성 수, 돌파 합계)과 필터·정렬된 로스터 그리드를 렌더링합니다. */
 export function renderOwnedRoster() {
   const uniqueChars = getUniqueRosterCharacters();
   const rosterMap = getOwnedRosterMap();
@@ -347,6 +375,7 @@ export function renderOwnedRoster() {
   dom.ownedEmptyState.hidden = !(state.ownedViewMode === "owned" && ownedList.length === 0 && !query && !elementVal && !state.ownedRankFilter);
 }
 
+// 계정 조회 탭의 Enka 쇼케이스 캐릭터 카드(빌드 카드 열기 버튼 포함) 생성
 function createAccountCharacter(avatar, index = 0) {
   const avatarId = String(avatar.avatarId ?? avatar.avatarID ?? "");
   const character = state.characters.find((item) => item.id === avatarId || item.baseId === avatarId);
@@ -395,6 +424,7 @@ function createAccountCharacter(avatar, index = 0) {
   return card;
 }
 
+// Enka.Network 응답에서 플레이어 닉네임·모험등급·쇼케이스 캐릭터 목록을 파싱해 화면과 보유 목록에 반영
 function renderAccountProfile(data, requestedUid = "") {
   const playerInfo = data.playerInfo || {};
   const detailedCharacters = Array.isArray(data.avatarInfoList) ? data.avatarInfoList : [];
@@ -430,6 +460,7 @@ function renderAccountProfile(data, requestedUid = "") {
   dom.accountFeedback.className = "wish-feedback";
 }
 
+/** UID로 Enka.Network 공개 프로필을 조회하고 마지막 조회 UID를 설정에 저장합니다. */
 export async function lookupAccount(uid) {
   dom.accountProfile.hidden = true;
   dom.accountFeedback.textContent = "Enka.Network에서 공개 프로필을 조회하고 있어요...";
@@ -453,6 +484,7 @@ export async function lookupAccount(uid) {
   }
 }
 
+/** 보유 캐릭터 동기화/GOOD 가져오기/필터/검색 및 UID 계정 조회 폼 이벤트를 바인딩합니다. */
 export function bindAccountRosterEvents() {
   dom.syncOwnedFromWishesBtn.addEventListener("click", () => syncOwnedFromWishes({ silent: false }));
   dom.goodImportFile.addEventListener("change", () => handleGoodImportFile(dom.goodImportFile.files[0]));

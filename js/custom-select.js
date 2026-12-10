@@ -1,10 +1,16 @@
-// Unified themed select dropdown controller across main views and modals.
+/**
+ * 커스텀 테마 셀렉트 드롭다운 컨트롤러
+ * - 메인 화면과 `<dialog>` 모달 전반의 네이티브 `<select>` 요소를 숨기고 테마가 적용된 버튼·팝오버 리스트박스로 래핑합니다.
+ * - `HTMLSelectElement.prototype.value` 세터 훅과 MutationObserver를 통해 동적 옵션/값 변경을 자동 동기화합니다.
+ */
+// 메인 뷰 및 모달 전반에서 통합 사용하는 테마 셀렉트 드롭다운 컨트롤러
 const instances = new WeakMap();
 const trackedSelects = new Set();
 
 let valueHookInstalled = false;
 let activeMenuState = null;
 
+// 드롭다운 화살표(셰브론) SVG 아이콘 생성
 function createChevronSvg() {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("class", "teyvat-select-chevron");
@@ -21,6 +27,7 @@ function createChevronSvg() {
   return svg;
 }
 
+// 코드에서 `select.value = ...`로 직접 값을 바꿀 때도 커스텀 UI 라벨이 즉시 갱신되도록 프로퍼티 훅 설치
 function installSelectValueHook() {
   if (valueHookInstalled) return;
   const desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
@@ -40,6 +47,7 @@ function installSelectValueHook() {
   });
 }
 
+// 현재 열려 있는 드롭다운 메뉴를 닫고 이벤트 리스너·팝오버·포커스를 정리
 function closeActiveMenu({ restoreFocus = false } = {}) {
   if (!activeMenuState) return;
   const { menu, trigger, host, onDocPointerDown, onKeyDown, onViewportChange } = activeMenuState;
@@ -59,7 +67,7 @@ function closeActiveMenu({ restoreFocus = false } = {}) {
       menu.hidePopover();
     }
   } catch {
-    // ignore popover close errors if already detached
+    // 이미 분리된 팝오버 닫기 시 발생하는 예외는 무시
   }
   if (menu.parentNode === host || menu.parentNode) {
     menu.remove();
@@ -69,6 +77,7 @@ function closeActiveMenu({ restoreFocus = false } = {}) {
   }
 }
 
+// 현재 선택된 <option>의 표시 텍스트 반환
 function resolveOptionLabel(select) {
   const selected = select.options[select.selectedIndex];
   if (selected) return selected.textContent.trim();
@@ -76,6 +85,7 @@ function resolveOptionLabel(select) {
   return "선택";
 }
 
+// 접근성(aria-label)용 라벨 문자열 추출
 function getAccessibleLabel(select) {
   if (select.getAttribute("aria-label")) return select.getAttribute("aria-label");
   const label = select.closest("label");
@@ -84,6 +94,7 @@ function getAccessibleLabel(select) {
   return titleSpan ? titleSpan.textContent.trim() : "";
 }
 
+// 네이티브 <select>를 숨기고 커스텀 트리거 버튼과 컨테이너 DOM을 구성
 function buildSelectBox(select) {
   const parent = select.parentElement;
   if (!parent) return null;
@@ -124,6 +135,10 @@ function buildSelectBox(select) {
   return { box, trigger, labelEl };
 }
 
+/**
+ * 트리거 버튼 위치와 뷰포트 여백을 측정해 메뉴의 최소/최대 너비, 위·아래 열림 방향(`is-above`) 및 좌표를 계산합니다.
+ * Top-layer Popover가 아닌 `<dialog>` 내부 배치 시에는 `offsetParent` 기준 오프셋을 보정합니다.
+ */
 function positionMenu(menu, trigger, useFixedViewport) {
   const triggerRect = trigger.getBoundingClientRect();
   const minW = Math.max(triggerRect.width, 150);
@@ -132,7 +147,7 @@ function positionMenu(menu, trigger, useFixedViewport) {
   menu.style.minWidth = `${Math.round(minW)}px`;
   menu.style.maxWidth = `${Math.round(maxW)}px`;
 
-  // Measure natural menu height after attaching
+  // 메뉴를 DOM에 붙인 뒤 실제 렌더링 크기 측정
   const menuRect = menu.getBoundingClientRect();
   const menuHeight = Math.min(menuRect.height || 260, Math.round(window.innerHeight * 0.44));
   const menuWidth = Math.min(Math.max(menuRect.width || minW, minW), maxW);
@@ -161,6 +176,7 @@ function positionMenu(menu, trigger, useFixedViewport) {
   menu.style.left = `${Math.round(left)}px`;
 }
 
+// 단일 <select> 요소에 커스텀 UI, 팝오버 메뉴, 키보드 내비게이션(화살표/Home/End/Esc) 및 MutationObserver 바인딩
 function enhanceSelect(select) {
   if (!select || instances.has(select)) return;
   const created = buildSelectBox(select);
@@ -248,7 +264,7 @@ function enhanceSelect(select) {
       try {
         menu.showPopover();
       } catch {
-        // Fallback if popover API rejects in embedded environment
+        // 임베디드 환경 등에서 Popover API 호출이 거부될 경우 일반 DOM 배치로 폴백
       }
     }
 
@@ -329,7 +345,7 @@ function enhanceSelect(select) {
     }
   });
 
-  // Prevent browser native popup if parent <label> activates hidden select
+  // 부모 <label> 클릭으로 숨겨진 네이티브 셀렉트 팝업이 뜨는 현상 방지
   select.addEventListener("mousedown", (ev) => ev.preventDefault());
   select.addEventListener("click", (ev) => {
     ev.preventDefault();
@@ -348,10 +364,16 @@ function enhanceSelect(select) {
   sync();
 }
 
+/**
+ * 추적 중인 모든 커스텀 셀렉트 인스턴스의 표시 상태와 비활성 여부를 동기화합니다.
+ */
 export function syncAllCustomSelects() {
   trackedSelects.forEach((inst) => inst.sync());
 }
 
+/**
+ * 페이지 내 모든 `<select>`를 커스텀 셀렉트로 초기화하고 `<dialog>` 닫힘 시 열린 메뉴를 정리합니다.
+ */
 export function initCustomSelects() {
   installSelectValueHook();
   document.querySelectorAll("select").forEach((sel) => enhanceSelect(sel));

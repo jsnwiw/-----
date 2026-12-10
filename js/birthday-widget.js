@@ -1,8 +1,16 @@
+/**
+ * 캐릭터 생일 위젯 모듈
+ * - 도감 데이터에서 오늘 생일인 캐릭터 또는 가장 임박한 다가오는 생일 캐릭터를 찾아 대시보드 카드에 표시합니다.
+ */
 import { attachImageWithFallback, openCharacter } from "./characters.js";
 import { dom } from "./dom.js";
 import { state } from "./state.js";
 import { elementSlugFromVision } from "./utils.js";
 
+/**
+ * 전체 캐릭터 목록을 순회해 오늘 생일(`todayList`)과 가장 가까운 다가오는 생일(`upcomingList`)을 추출합니다.
+ * 여행자(10000005, 10000007) 및 중복 baseId는 제외하며, UTC 자정 기준으로 D-day를 계산합니다.
+ */
 export function resolveBirthdayHighlights(characters = state.characters, nowDate = new Date()) {
   if (!Array.isArray(characters) || characters.length === 0) {
     return { todayList: [], upcomingList: [], nextDaysUntil: null };
@@ -25,6 +33,7 @@ export function resolveBirthdayHighlights(characters = state.characters, nowDate
     const day = Number(bday[1]);
     if (!Number.isInteger(month) || !Number.isInteger(day) || month < 1 || month > 12 || day < 1 || day > 31) return;
 
+    // 올해 생일이 이미 지났다면 내년 생일을 목표로 D-day 계산
     let targetUtc = Date.UTC(nowYear, month - 1, day);
     if (targetUtc < nowUtcMidnight) {
       targetUtc = Date.UTC(nowYear + 1, month - 1, day);
@@ -43,6 +52,9 @@ export function resolveBirthdayHighlights(characters = state.characters, nowDate
   return { todayList, upcomingList, nextDaysUntil };
 }
 
+/**
+ * 생일 하이라이트 결과를 바탕으로 위젯 배지, 캐릭터명(원소 색상), 아바타 및 클릭 상세 모달 동작을 렌더링합니다.
+ */
 export function renderBirthdayWidget() {
   if (!dom.birthdayCard || !dom.birthdayBadge || !dom.birthdayName || !dom.birthdayMeta) return;
   const { todayList, upcomingList, nextDaysUntil } = resolveBirthdayHighlights();

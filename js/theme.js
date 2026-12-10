@@ -1,3 +1,7 @@
+/**
+ * 테마, 7개국(+기본) 국가 스타일 및 시간대(새벽·낮·노을·밤) 배경 크로스페이드 관리 모듈
+ * - 라이트/다크/시스템/시간 연동 테마, 8종 국가 테마, 시간대별 풍경 이미지 크로스페이드, 풍경 감상(Scenic) HUD 및 자동 시각 동기화를 제어합니다.
+ */
 import {
   DAYPHASE_STORAGE_KEY,
   DAY_PHASES,
@@ -5,13 +9,23 @@ import {
   NATION_THEMES,
   THEME_STORAGE_KEY,
 } from "./constants.js";
+/**
+ * 테마, 7개국(+기본) 국가 스타일 및 시간대(새벽·낮·노을·밤) 배경 크로스페이드 관리 모듈
+ * - 라이트/다크/시스템/시간 연동 테마, 8종 국가 테마, 시간대별 풍경 이미지 크로스페이드, 풍경 감상(Scenic) HUD 및 자동 시각 동기화를 제어합니다.
+ */
 import { dom } from "./dom.js";
+/**
+ * 테마, 7개국(+기본) 국가 스타일 및 시간대(새벽·낮·노을·밤) 배경 크로스페이드 관리 모듈
+ * - 라이트/다크/시스템/시간 연동 테마, 8종 국가 테마, 시간대별 풍경 이미지 크로스페이드, 풍경 감상(Scenic) HUD 및 자동 시각 동기화를 제어합니다.
+ */
 import { state } from "./state.js";
 
+// 국가 순환 순서 및 시간대(자동 포함 5종 / 실제 이미지 4종) 상수
 const NATION_ORDER = Object.keys(NATION_THEMES);
 const DAYPHASE_ORDER = ["auto", "dawn", "day", "sunset", "night"];
 const RESOLVED_DAYPHASES = ["dawn", "day", "sunset", "night"];
 
+// 국가별·시간대별 풍경 감상 모드 HUD 부제목 설명
 const NATION_PHASE_DESCS = {
   default: {
     dawn: "별이 떨어지는 호수 · 고요한 새벽 안개",
@@ -63,6 +77,7 @@ const NATION_PHASE_DESCS = {
   },
 };
 
+// DAY_PHASES 상수 누락 시 사용할 시간대 메타데이터 폴백
 const DAYPHASE_FALLBACK_META = {
   auto: { icon: "🕒", label: "시간대 자동", shortLabel: "자동" },
   dawn: { icon: "🌅", label: "새벽", shortLabel: "새벽" },
@@ -71,6 +86,7 @@ const DAYPHASE_FALLBACK_META = {
   night: { icon: "🌌", label: "밤", shortLabel: "밤" },
 };
 
+// 2중 <img> 레이어 크로스페이드 전환 상태
 const sceneState = {
   container: null,
   layers: [],
@@ -83,22 +99,25 @@ let themeMorphTimer = 0;
 let activeViewTransition = null;
 let clockSyncBound = false;
 
+// 사용자의 모션 축소(prefers-reduced-motion) 설정 여부 확인
 function prefersReducedMotion() {
   return Boolean(window.matchMedia?.("(prefers-color-scheme: reduce)").matches || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 }
 
-/** Resolve the bundled 1024x512 landscape asset path for a nation and day phase. */
+/** 국가와 시간대에 해당하는 번들 1024x512 풍경 이미지 경로를 반환합니다. */
 export function getSceneImageSrc(nation = state.nationPreference, phase = getResolvedDayPhase()) {
   const validNation = Object.prototype.hasOwnProperty.call(NATION_THEMES, nation) ? nation : "default";
   const validPhase = RESOLVED_DAYPHASES.includes(phase) ? phase : "day";
   return `./assets/scenes/${validNation}-${validPhase}.png`;
 }
 
+// 이전 버전의 캔버스 기반 배경 요소가 남아 있으면 제거
 function removeLegacyEffectCanvases() {
   document.getElementById("teyvat-day-canvas")?.remove();
   document.getElementById("teyvat-sky-canvas")?.remove();
 }
 
+// body 최상단에 2중 <img> 레이어로 구성된 풍경 배경 컨테이너를 보장
 function ensureSceneBackdrop() {
   removeLegacyEffectCanvases();
   if (sceneState.container && document.body.contains(sceneState.container)) {
@@ -126,11 +145,16 @@ function ensureSceneBackdrop() {
   return sceneState;
 }
 
+// 현재 활성화된 배경 이미지 레이어가 정상 로드 완료 상태인지 확인
 function isSceneImageReady() {
   const active = sceneState.layers[sceneState.activeIdx];
   return Boolean(active && active.complete && active.naturalWidth > 0 && active.classList.contains("is-active"));
 }
 
+/**
+ * 비활성 <img> 레이어에 새 국가·시간대 풍경 이미지를 미리 로드한 뒤,
+ * 로드 완료 시 `is-active` 클래스를 교차 전환해 부드럽게 크로스페이드합니다.
+ */
 function updateSceneBackdrop(nation, { immediate = false, phase = getResolvedDayPhase() } = {}) {
   const { layers } = ensureSceneBackdrop();
   if (layers.length < 2) return;
@@ -172,6 +196,9 @@ function updateSceneBackdrop(nation, { immediate = false, phase = getResolvedDay
   }
 }
 
+/**
+ * 테마·국가·시간대 변경 시 View Transitions API 또는 CSS 색상 모핑(`is-theme-switching`)으로 부드러운 전환을 수행합니다.
+ */
 function runSmoothThemeTransition(applySync) {
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
     applySync();
@@ -199,7 +226,7 @@ function runSmoothThemeTransition(applySync) {
       });
       return;
     } catch {
-      // Fallback to direct DOM apply with CSS color morphing
+      // View Transitions 미지원 또는 실패 시 CSS 색상 전환으로 폴백
     }
   }
   applySync();
@@ -217,7 +244,7 @@ function getDayPhaseMeta(phase) {
   };
 }
 
-/** Resolve local clock hour (0-23) into dawn / day / sunset / night. */
+/** 로컬 시각(0~23시)을 새벽(5~7) / 낮(8~16) / 노을(17~19) / 밤(20~4)으로 변환합니다. */
 export function resolveDayPhaseForHour(hour = new Date().getHours()) {
   const numeric = Number(hour);
   const safeHour = Number.isFinite(numeric)
@@ -229,12 +256,15 @@ export function resolveDayPhaseForHour(hour = new Date().getHours()) {
   return "night";
 }
 
-/** Return the active lighting phase, resolving "auto" from the clock. */
+/** 활성 시간대를 반환하며, "auto" 설정인 경우 현재 시각 기준으로 해석합니다. */
 export function getResolvedDayPhase(pref = state.dayPhasePreference, hour) {
   if (RESOLVED_DAYPHASES.includes(pref)) return pref;
   return resolveDayPhaseForHour(hour);
 }
 
+/**
+ * 테마 설정("light", "dark", "system", "time")을 실제 적용할 "light" 또는 "dark"로 해석합니다.
+ */
 export function getResolvedTheme(pref, hour) {
   if (pref === "dark" || pref === "light") return pref;
   if (pref === "time") {
@@ -243,6 +273,9 @@ export function getResolvedTheme(pref, hour) {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
+/**
+ * 테마 설정을 상태·로컬 스토리지·DOM(`data-theme`, 메타 테마 색상, 토글 버튼, 배경)에 반영합니다.
+ */
 export function applyThemePreference(pref, { persist = false, animate = persist } = {}) {
   const prevResolved = document.documentElement.dataset.theme || "";
   state.themePreference = ["light", "dark", "system", "time"].includes(pref) ? pref : "light";
@@ -279,6 +312,9 @@ export function applyThemePreference(pref, { persist = false, animate = persist 
   }
 }
 
+/**
+ * 선택된 국가 테마(기본 포함 8종)를 `data-nation`, 셀렉트/필 버튼 및 풍경 배경에 적용합니다.
+ */
 export function applyNationPreference(nation, { persist = false, animate = persist } = {}) {
   const valid = Object.prototype.hasOwnProperty.call(NATION_THEMES, nation) ? nation : "default";
   const prevNation = document.documentElement.dataset.nation || "default";
@@ -310,7 +346,7 @@ export function applyNationPreference(nation, { persist = false, animate = persi
   }
 }
 
-/** Apply landscape time-of-day image phase ("auto", "dawn", "day", "sunset", "night"). */
+/** 풍경 시간대 설정("auto", "dawn", "day", "sunset", "night")을 적용하고 배경을 갱신합니다. */
 export function applyDayPhasePreference(pref, { persist = false, animate = persist } = {}) {
   const valid = DAYPHASE_ORDER.includes(pref) ? pref : "auto";
   const prevResolved = document.documentElement.dataset.dayphase || "";
@@ -340,6 +376,7 @@ export function applyDayPhasePreference(pref, { persist = false, animate = persi
   }
 }
 
+// 풍경 감상 모드(Scenic HUD)와 상단바 시간대 버튼의 텍스트·아이콘·툴팁을 현재 상태에 맞게 동기화
 function updateScenicHud() {
   const isScenic = document.documentElement.dataset.scenic === "true";
   const toggleBtn = document.getElementById("scenic-toggle-btn");
@@ -388,11 +425,15 @@ function updateScenicHud() {
   }
 }
 
+/**
+ * UI를 숨기고 배경 풍경만 감상하는 Scenic 모드를 켜거나 끕니다.
+ */
 export function setScenicMode(enabled) {
   document.documentElement.dataset.scenic = enabled ? "true" : "false";
   updateScenicHud();
 }
 
+// 국가 테마 및 시간대를 순환 이동하는 헬퍼
 function stepNation(delta) {
   const idx = Math.max(0, NATION_ORDER.indexOf(state.nationPreference));
   const next = NATION_ORDER[(idx + delta + NATION_ORDER.length) % NATION_ORDER.length];
@@ -405,6 +446,7 @@ function stepDayPhase() {
   applyDayPhasePreference(next, { persist: true });
 }
 
+// "auto" 또는 "time" 모드일 때 1분마다/탭 복귀 시 현재 시각 변화에 맞춰 시간대·테마를 자동 갱신
 function syncClockDrivenAppearance() {
   if (state.dayPhasePreference === "auto") {
     const nextPhase = resolveDayPhaseForHour();
@@ -420,6 +462,9 @@ function syncClockDrivenAppearance() {
   }
 }
 
+/**
+ * 저장된 테마·국가·시간대 설정을 복원해 초기 화면을 구성하고 OS 다크모드/시각 자동 동기화를 시작합니다.
+ */
 export function initThemeSupport() {
   let saved = "light";
   try {
@@ -463,6 +508,9 @@ export function initThemeSupport() {
   }
 }
 
+/**
+ * 테마 토글, 국가 선택, 시간대 전환, 풍경 감상 모드(HUD 버튼 및 Esc 종료) 이벤트를 바인딩합니다.
+ */
 export function bindThemeEvents() {
   dom.themeToggleBtn?.addEventListener("click", () => {
     const next = getResolvedTheme(state.themePreference) === "dark" ? "light" : "dark";

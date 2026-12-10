@@ -1,6 +1,13 @@
+/**
+ * @fileoverview DOM 요소 참조 모음(`dom`) 및 상태/피드백 메시지 출력 헬퍼 모듈.
+ */
+
+// 단일 CSS 선택자 조회 헬퍼
 const q = (selector) => document.querySelector(selector);
 
+/** 애플리케이션 전반에서 재사용하는 주요 DOM 요소 레지스트리 */
 export const dom = {
+  // 캐릭터 도감 & Enka 계정 조회
   // Characters & Account
   grid: q("#character-grid"),
   searchInput: q("#search"),
@@ -25,6 +32,7 @@ export const dom = {
   accountCharacterGrid: q("#account-character-grid"),
   accountEmpty: q("#account-empty"),
 
+  // 보유 캐릭터 로스터 탭
   // Owned Account Roster
   syncOwnedFromWishesBtn: q("#sync-owned-from-wishes"),
   goodImportFile: q("#good-import-file"),
@@ -37,6 +45,7 @@ export const dom = {
   ownedGotoImportBtn: q("#owned-goto-import-btn"),
   ownedShowAllBtn: q("#owned-show-all-btn"),
 
+  // 클라우드 백업 / 환경 설정 / Firebase 인증 / 모바일 안내 모달
   // Cloud / Settings / Auth / Mobile Modals
   openCloudBtn: q("#open-cloud-btn"),
   openSettingsBtn: q("#open-settings-btn"),
@@ -129,6 +138,7 @@ export const dom = {
   cloudFileLoadInput: q("#cloud-file-load-input"),
   cloudFileFeedback: q("#cloud-file-feedback"),
 
+  // 기원 대시보드 & 기록 가져오기 모달
   // Wish Tracker & Import Modal
   importDialog: q("#import-dialog"),
   importDialogClose: q("#import-dialog-close"),
@@ -207,6 +217,7 @@ export const dom = {
   wishJson: q("#wish-json"),
   importPasteBtn: q("#import-paste"),
 
+  // 기원 확률 계산기 & 공유 카드 모달
   // Calculator & Share Card
   openCalcBtn: q("#open-calc-btn"),
   emptyCalcBtn: q("#empty-calc-btn"),
@@ -256,6 +267,7 @@ export const dom = {
   shareCardNativeShareBtn: q("#share-card-native-share-btn"),
   shareCardFeedback: q("#share-card-feedback"),
 
+  // 타임라인 / 테마 / 리딤 코드 모달
   // Timeline, Theme, Redeem
   openRedeemBtn: q("#open-redeem-btn"),
   themeToggleBtn: q("#theme-toggle-btn"),
@@ -274,6 +286,7 @@ export const dom = {
   redeemList: q("#redeem-list"),
   redeemFeedback: q("#redeem-feedback"),
 
+  // 배너 카운트다운 & 캐릭터 생일 위젯
   // Banner Countdown & Birthday Widget
   countdownVersionBadge: q("#countdown-version-badge"),
   countdownPhaseLabel: q("#countdown-phase-label"),
@@ -288,6 +301,7 @@ export const dom = {
   birthdayName: q("#birthday-name"),
   birthdayMeta: q("#birthday-meta"),
 
+  // 커뮤니티 기원 운세 비교 섹션
   // Community Luck Compare
   wishLuckCompareSection: q("#wish-luck-compare-section"),
   luckOverallGrade: q("#luck-overall-grade"),
@@ -298,6 +312,7 @@ export const dom = {
   luckSubmitBtn: q("#luck-submit-btn"),
   luckCompareFeedback: q("#luck-compare-feedback"),
 
+  // 캐릭터 빌드 카드 생성 모달
   // Character Build Card
   openBuildCardBtn: q("#open-build-card-btn"),
   accountBuildCardBtn: q("#account-build-card-btn"),
@@ -330,21 +345,25 @@ export const dom = {
   buildCardFeedback: q("#build-card-feedback")
 };
 
+/** 상단 API 상태 표시줄 텍스트와 점(dot) 클래스를 갱신합니다. */
 export function setStatus(message, statusState) {
   dom.apiStatus.textContent = message;
   dom.statusDot.className = `status-dot ${statusState}`;
 }
 
+/** 기원 대시보드 상단 피드백 배너 메시지를 표시합니다. */
 export function setWishFeedback(message, type = "") {
   dom.wishFeedback.textContent = message;
   dom.wishFeedback.className = type ? `wish-feedback ${type}` : "wish-feedback";
 }
 
+/** 보유 캐릭터 로스터 탭 피드백 메시지를 표시합니다. */
 export function setOwnedFeedback(message, type = "") {
   dom.ownedFeedback.textContent = message;
   dom.ownedFeedback.className = type ? `wish-feedback ${type}` : "wish-feedback";
 }
 
+/** 지정한 컴팩트 피드백 요소에 상태별 메시지를 출력합니다. */
 export function setCloudFeedback(el, message, type = "") {
   if (!el) return;
   el.textContent = message;

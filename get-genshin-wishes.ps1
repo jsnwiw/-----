@@ -1,9 +1,15 @@
-﻿param([string]$providedInstallPath)
+﻿# ==============================================================================
+# 원신 기원 기록 일괄 추출 및 UIGF v4.1 JSON 생성 스크립트
+# - 로컬 웹캐시에서 authkey URL을 찾은 뒤 HoYoverse API를 호출해 전체 기록을 수집하고
+#   바탕화면 JSON 저장 및 클립보드 복사를 수행함 (CORS 우회용)
+# ==============================================================================
+param([string]$providedInstallPath)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Web
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
+# 1단계: 사용자 지정 경로 또는 output_log.txt에서 게임 데이터 폴더 확인
 $gameDataPath = ''
 if (-not [string]::IsNullOrWhiteSpace($providedInstallPath)) {
   $providedInstallPath = [Environment]::ExpandEnvironmentVariables($providedInstallPath.Trim().Trim('"'))
@@ -48,6 +54,7 @@ if (-not [string]::IsNullOrWhiteSpace($providedInstallPath)) {
   $gameDataPath = $gamePaths[$gamePaths.Count - 1].Value -replace '/', '\'
 }
 
+# 2단계: webCaches 내 최신 data_2 캐시 파일 목록 조회
 $cacheRoot = Join-Path $gameDataPath 'webCaches'
 $cacheFiles = @(Get-ChildItem -LiteralPath $cacheRoot -Filter 'data_2' -File -Recurse -Force -ErrorAction SilentlyContinue |
   Sort-Object LastWriteTime -Descending)
@@ -55,6 +62,7 @@ if ($cacheFiles.Count -eq 0) {
   throw '게임 캐시를 찾지 못했습니다. 게임에서 기원 기록 화면을 연 뒤 다시 시도하세요.'
 }
 
+# 3단계: 캐시에서 허용된 HoYoverse 기원 API / 웹뷰 URL 추출
 $allowedHosts = @(
   'hk4e-api-os.hoyoverse.com',
   'hk4e-api-os.mihoyo.com',
@@ -120,6 +128,7 @@ if ($links.Count -eq 0) {
   throw '기원 링크를 찾지 못했습니다. 게임에서 기원 기록 화면을 연 뒤 다시 시도하세요.'
 }
 
+# 추출된 URL의 쿼리 파라미터에서 authkey, game_biz 및 API 베이스 도메인 판별
 $wishUri = [Uri]$links[$links.Count - 1]
 $query = [System.Web.HttpUtility]::ParseQueryString($wishUri.Query)
 $gameBiz = [string]$query.Get('game_biz')
@@ -127,6 +136,7 @@ if (-not $query.Get('authkey') -or -not $gameBiz) {
   throw '기원 인증 정보를 확인할 수 없습니다. 게임에서 기원 기록을 다시 여세요.'
 }
 
+# 중국 서버(.mihoyo.com / hk4e_cn)와 글로벌 서버 엔드포인트 분기
 $apiBase = if ($gameBiz -eq 'hk4e_cn' -or $wishUri.Host.ToLowerInvariant().EndsWith('.mihoyo.com')) {
   'https://public-operation-hk4e.mihoyo.com/'
 } else {
@@ -137,6 +147,7 @@ $queryKeys = @('authkey', 'authkey_ver', 'sign_type', 'auth_appid', 'game_biz', 
 $lang = $query.Get('lang')
 if (-not $lang) { $lang = 'ko-kr' }
 
+# 기원 배너 코드별 한국어 표시 이름 매핑
 $poolNames = @{
   '301' = '캐릭터 이벤트 기원'
   '302' = '무기 이벤트 기원'
@@ -145,6 +156,7 @@ $poolNames = @{
   '100' = '초보자 기원'
 }
 
+# UTF-8 응답 스트림을 직접 읽어 한글 깨짐 없이 JSON으로 파싱하는 헬퍼 함수
 function Invoke-Utf8JsonGet([string]$Uri) {
   $resp = Invoke-WebRequest -Uri $Uri -Method Get -TimeoutSec 30 -MaximumRedirection 0 -UseBasicParsing -ErrorAction Stop
   if ($resp.RawContentStream) {
@@ -161,6 +173,7 @@ function Invoke-Utf8JsonGet([string]$Uri) {
   return ($rawJson | ConvertFrom-Json)
 }
 
+# 4단계: 5대 기원 배너(301 캐릭터, 302 무기, 200 상시, 500 묶음, 100 초보자) 순회 수집
 $allItems = New-Object System.Collections.ArrayList
 $uid = ''
 $poolCounts = @{}
@@ -193,6 +206,7 @@ foreach ($gachaType in @('301', '302', '200', '500', '100')) {
 
       $result = $null
       $lastError = $null
+      # 요청 과부하(retcode -110) 또는 일시적 네트워크 오류 시 지수형 대기로 최대 6회 재시도
       for ($attempt = 1; $attempt -le 6; $attempt++) {
         try {
           $result = Invoke-Utf8JsonGet $apiUrl
@@ -262,6 +276,7 @@ if ($allItems.Count -eq 0) {
   throw '가져올 기원 기록이 없습니다. 최근 6개월(또는 1년) 내 기록이 있는지 확인하세요.'
 }
 
+# 5단계: 수집한 기록을 UIGF v4.1 표준 JSON 포맷으로 직렬화해 바탕화면에 저장
 $uigf = [ordered]@{
   info = [ordered]@{
     export_timestamp = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
@@ -284,6 +299,7 @@ $outputName = 'genshin-wish-history-{0}.json' -f (Get-Date -Format 'yyyyMMdd-HHm
 $outputPath = Join-Path ([Environment]::GetFolderPath('Desktop')) $outputName
 [IO.File]::WriteAllText($outputPath, $compactJson, (New-Object System.Text.UTF8Encoding($false)))
 
+# 6단계: 웹에서 바로 붙여넣을 수 있도록 클립보드 복사 (Set-Clipboard 실패 시 clip.exe 폴백)
 $copied = $false
 for ($attempt = 1; $attempt -le 3; $attempt++) {
   try {

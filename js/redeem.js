@@ -1,8 +1,17 @@
+/**
+ * 리딤코드(교환 코드) 관리 모듈
+ * - 상시 코드, 외부 API(ennead.cc)에서 가져온 최신 활성 코드, 사용자가 직접 추가한 코드를 병합·표시하고
+ *   복사, 공식 입력 페이지 이동, 사용 완료 체크 및 모달 제어를 담당합니다.
+ */
 import { PERMANENT_REDEEM_CODES } from "./constants.js";
 import { dom, setCloudFeedback } from "./dom.js";
 import { hooks, loadRedeemState, saveRedeemState, state } from "./state.js";
 import { detailElement } from "./utils.js";
 
+/**
+ * 상시(우선순위 1) < 최신 API(우선순위 2) < 사용자 추가(우선순위 3) 순으로 중복 코드를 병합하고,
+ * 미사용 코드를 먼저 배치한 뒤 우선순위 내림차순으로 정렬해 반환합니다.
+ */
 export function getMergedRedeemEntries() {
   const byCode = new Map();
   const addEntry = (item, priority) => {
@@ -30,6 +39,9 @@ export function getMergedRedeemEntries() {
     .sort((a, b) => Number(a.used) - Number(b.used) || b.priority - a.priority);
 }
 
+/**
+ * 병합된 리딤코드 목록을 모달 리스트 DOM에 렌더링하고 복사/공식 입력/사용 완료/삭제 버튼 이벤트를 바인딩합니다.
+ */
 export function renderRedeemList() {
   if (!dom.redeemList) return;
   const entries = getMergedRedeemEntries();
@@ -108,6 +120,9 @@ export function renderRedeemList() {
   );
 }
 
+/**
+ * 외부 API에서 최신 활성 리딤코드 목록을 조회(6초 타임아웃)해 로컬 상태에 캐싱하고 목록을 다시 그립니다.
+ */
 export async function fetchLiveRedeemCodes({ silent = false } = {}) {
   if (dom.redeemRefreshBtn) dom.redeemRefreshBtn.disabled = true;
   if (!silent && dom.redeemStatus) dom.redeemStatus.textContent = "최신 리딤코드를 불러오는 중...";
@@ -144,6 +159,9 @@ export async function fetchLiveRedeemCodes({ silent = false } = {}) {
   }
 }
 
+/**
+ * 리딤코드 모달을 열고 저장된 상태를 불러온 뒤 최신 코드를 백그라운드로 새로고침합니다.
+ */
 export function openRedeemDialog({ updateHash = true } = {}) {
   hooks.closeAllModalsExcept?.(dom.redeemDialog);
   loadRedeemState();
@@ -158,6 +176,9 @@ export function openRedeemDialog({ updateHash = true } = {}) {
   }
 }
 
+/**
+ * 리딤코드 모달을 닫고 URL 해시를 기본 기원 탭(`#wishes`)으로 되돌립니다.
+ */
 export function closeRedeemDialog() {
   if (dom.redeemDialog && dom.redeemDialog.open) {
     dom.redeemDialog.close();
@@ -167,6 +188,9 @@ export function closeRedeemDialog() {
   }
 }
 
+/**
+ * 리딤코드 버튼, 모달 닫기/바깥 클릭/ESC, 새로고침 및 사용자 코드 추가 폼 이벤트를 바인딩합니다.
+ */
 export function bindRedeemEvents() {
   dom.openRedeemBtn?.addEventListener("click", () => openRedeemDialog());
   dom.redeemDialogClose?.addEventListener("click", closeRedeemDialog);

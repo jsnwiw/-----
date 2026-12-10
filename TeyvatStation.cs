@@ -15,11 +15,18 @@ using System.Windows.Forms;
 
 namespace TeyvatStationApp
 {
+    /// <summary>
+    /// 티바트 스테이션 데스크톱 앱 진입점 및 내장 로컬 HTTP 서버/프록시 호스트.
+    /// 정적 웹 리소스 서빙, 시스템 트레이 제어, Edge/Chrome 앱 모드 창 실행,
+    /// 기원 URL 추출 및 HoYoverse/Enka API CORS 프록시 기능을 제공한다.
+    /// </summary>
     internal static class Program
     {
+        // 로컬 HTTP 서버 시작 포트 및 최대 재시도 오프셋(8765~8785)
         private const int StartPort = 8765;
         private const int MaxPortTries = 20;
 
+        // 기원 URL 추출 시 허용할 공식 HoYoverse/miHoYo 호스트 목록
         private static readonly string[] AllowedHosts = {
             "hk4e-api-os.hoyoverse.com",
             "hk4e-api-os.mihoyo.com",
@@ -32,6 +39,7 @@ namespace TeyvatStationApp
             "webstatic.mihoyo.com"
         };
 
+        // /api/wish-proxy 에서 허용할 공식 기원 로그 API 호스트 목록 (SSRF 방지)
         private static readonly string[] ProxyApiHosts = {
             "public-operation-hk4e-sg.hoyoverse.com",
             "public-operation-hk4e.mihoyo.com",
@@ -40,6 +48,7 @@ namespace TeyvatStationApp
             "hk4e-api.mihoyo.com"
         };
 
+        // 정적 파일 확장자별 HTTP Content-Type 매핑 테이블
         private static readonly Dictionary<string, string> MimeTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             { ".html", "text/html; charset=utf-8" },
@@ -58,22 +67,30 @@ namespace TeyvatStationApp
         private static string _baseDir;
         private static volatile bool _running = true;
 
+        // Win32 DPI 인식 설정 API (고해상도 디스플레이 흐림 방지)
         [DllImport("user32.dll")]
         private static extern bool SetProcessDPIAware();
 
+        /// <summary>
+        /// 애플리케이션 주 진입점. 실행 인자 확인, 기존 인스턴스 재사용, 로컬 서버 기동,
+        /// 트레이 아이콘 생성 및 브라우저 앱 창 모니터링을 수행한다.
+        /// </summary>
         [STAThread]
         private static void Main(string[] args)
         {
             try { SetProcessDPIAware(); } catch { }
+            // 외부 HTTPS API(HoYoverse, Enka.Network) 통신을 위해 TLS 1.2/1.3 활성화
             try { ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072 | (SecurityProtocolType)12288; }
             catch { ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
+            // --check-only(포트 바인딩 점검 후 종료) 및 --no-browser(헤드리스 서버 모드) 분기
             bool headlessTest = args != null && args.Any(a => string.Equals(a, "--check-only", StringComparison.OrdinalIgnoreCase));
             bool noBrowser = args != null && args.Any(a => string.Equals(a, "--no-browser", StringComparison.OrdinalIgnoreCase));
             _baseDir = AppDomain.CurrentDomain.BaseDirectory;
 
+            // 이미 로컬 서버(8765)가 실행 중이면 중복 실행 대신 기존 서버로 앱 창만 열기
             if (!headlessTest && !noBrowser && TryCheckExistingInstance(StartPort))
             {
                 LaunchAppWindow("http://localhost:" + StartPort + "/");
@@ -97,6 +114,7 @@ namespace TeyvatStationApp
                 return;
             }
 
+            // 백그라운드 스레드에서 HttpListener 요청 수신 루프 시작
             Thread serverThread = new Thread(ServeLoop) { IsBackground = true };
             serverThread.Start();
 
@@ -107,17 +125,20 @@ namespace TeyvatStationApp
                 return;
             }
 
+            // 시스템 트레이 아이콘을 유지한 채 브라우저 앱 창 실행
             using (NotifyIcon tray = CreateTrayIcon())
             {
                 Process browserProc = LaunchAppWindow("http://localhost:" + _port + "/");
                 if (browserProc != null)
                 {
+                    // 사용자가 브라우저 앱 창을 닫으면(초기 리다이렉트 제외) 데스크톱 앱도 함께 종료
                     Thread watchThread = new Thread(() =>
                     {
                         try
                         {
                             DateTime started = DateTime.UtcNow;
                             browserProc.WaitForExit();
+                            // 2.5초 이상 실행 후 종료된 경우에만 정상 종료로 간주 (기존 프로필 창에 탭 합류 시 조기 종료 방지)
                             if ((DateTime.UtcNow - started).TotalMilliseconds > 2500)
                             {
                                 _running = false;
@@ -140,6 +161,9 @@ namespace TeyvatStationApp
             StopHttpServer();
         }
 
+        /// <summary>
+        /// 지정 포트에서 이미 Teyvat Station 서버가 응답 중인지 /api/health로 확인한다.
+        /// </summary>
         private static bool TryCheckExistingInstance(int port)
         {
             try
@@ -159,6 +183,9 @@ namespace TeyvatStationApp
             }
         }
 
+        /// <summary>
+        /// StartPort부터 MaxPortTries 범위까지 빈 포트를 찾아 HttpListener를 시작한다.
+        /// </summary>
         private static bool StartHttpServer()
         {
             for (int candidate = StartPort; candidate <= StartPort + MaxPortTries; candidate++)
@@ -180,6 +207,9 @@ namespace TeyvatStationApp
             return false;
         }
 
+        /// <summary>
+        /// 실행 중인 HttpListener를 안전하게 중지하고 리소스를 해제한다.
+        /// </summary>
         private static void StopHttpServer()
         {
             try
@@ -195,6 +225,9 @@ namespace TeyvatStationApp
             }
         }
 
+        /// <summary>
+        /// 우측 하단 시스템 트레이 아이콘과 컨텍스트 메뉴(열기, 기원 가져오기, 종료)를 생성한다.
+        /// </summary>
         private static NotifyIcon CreateTrayIcon()
         {
             Icon appIcon = null;
@@ -228,6 +261,9 @@ namespace TeyvatStationApp
             return tray;
         }
 
+        /// <summary>
+        /// 설치된 Edge 또는 Chrome을 전용 프로필(--app 모드)으로 실행해 독립 앱 창을 연다.
+        /// </summary>
         private static Process LaunchAppWindow(string url)
         {
             string browser = FindAppBrowser();
@@ -275,6 +311,9 @@ namespace TeyvatStationApp
             }
         }
 
+        /// <summary>
+        /// 시스템에 설치된 Microsoft Edge 또는 Google Chrome 실행 파일 경로를 탐색한다.
+        /// </summary>
         private static string FindAppBrowser()
         {
             string[] candidates = {
@@ -287,6 +326,9 @@ namespace TeyvatStationApp
             return candidates.FirstOrDefault(File.Exists);
         }
 
+        /// <summary>
+        /// 들어오는 HTTP 연결을 수신해 스레드 풀 작업자에서 비동기 처리하도록 분배한다.
+        /// </summary>
         private static void ServeLoop()
         {
             while (_running && _listener != null && _listener.IsListening)
@@ -305,18 +347,23 @@ namespace TeyvatStationApp
             }
         }
 
+        /// <summary>
+        /// 단일 HTTP 요청을 경로별로 라우팅하여 API 또는 정적 에셋 응답을 반환한다.
+        /// </summary>
         private static void HandleRequest(HttpListenerContext ctx)
         {
             try
             {
                 string reqPath = ctx.Request.Url.AbsolutePath ?? "/";
 
+                // 서버 상태 확인 엔드포인트
                 if (reqPath == "/api/health")
                 {
                     WriteJson(ctx, 200, "{\"ok\":true,\"mode\":\"desktop-app\",\"port\":" + _port + "}");
                     return;
                 }
 
+                // 로컬 원신 웹캐시에서 기원 인증 URL 자동 추출
                 if (reqPath == "/api/wish-url")
                 {
                     try
@@ -333,18 +380,21 @@ namespace TeyvatStationApp
                     return;
                 }
 
+                // HoYoverse 공식 기원 로그 API 프록시
                 if (reqPath == "/api/wish-proxy")
                 {
                     HandleWishProxyRequest(ctx);
                     return;
                 }
 
+                // Enka.Network 공개 진열장 API 프록시
                 if (reqPath == "/api/enka-proxy")
                 {
                     HandleEnkaProxyRequest(ctx);
                     return;
                 }
 
+                // 정적 리소스 요청 처리 (루트 경로는 index.html 반환)
                 string rel = reqPath.TrimStart('/');
                 if (string.IsNullOrWhiteSpace(rel)) rel = "index.html";
 
@@ -373,11 +423,16 @@ namespace TeyvatStationApp
             }
         }
 
+        /// <summary>
+        /// 정적 에셋을 실행 파일 인접 디스크에서 우선 읽고, 없으면 내장 임베디드 리소스에서 로드한다.
+        /// </summary>
         private static byte[] ReadStaticAsset(string rel)
         {
+            // 상위 디렉터리 이동(..) 및 드라이브 콜론(:) 차단으로 경로 탐색 방지
             string normalized = rel.Replace('/', Path.DirectorySeparatorChar).Replace("..", "");
             if (normalized.Contains(':')) return null;
 
+            // 1순위: 실행 파일과 같은 폴더의 실제 디스크 파일 서빙
             string diskPath = Path.GetFullPath(Path.Combine(_baseDir, normalized));
             string rootFull = Path.GetFullPath(_baseDir);
             if (diskPath.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase) && File.Exists(diskPath))
@@ -385,6 +440,7 @@ namespace TeyvatStationApp
                 return File.ReadAllBytes(diskPath);
             }
 
+            // 2순위: csc.exe /resource로 EXE 내부에 컴파일된 매니페스트 리소스 서빙
             string resName = rel.Replace('\\', '/').TrimStart('/');
             Assembly asm = Assembly.GetExecutingAssembly();
             using (Stream s = asm.GetManifestResourceStream(resName))
@@ -398,6 +454,10 @@ namespace TeyvatStationApp
             }
         }
 
+        /// <summary>
+        /// /api/wish-proxy 요청을 처리한다.
+        /// 허용된 HoYoverse 공식 기원 API 도메인과 getGachaLog 경로인지 검증한 뒤 결과를 중계한다.
+        /// </summary>
         private static void HandleWishProxyRequest(HttpListenerContext ctx)
         {
             var qs = HttpUtility.ParseQueryString(ctx.Request.Url.Query ?? "");
@@ -457,6 +517,10 @@ namespace TeyvatStationApp
             }
         }
 
+        /// <summary>
+        /// /api/enka-proxy 요청을 처리한다.
+        /// 숫자 6~10자리 UID를 검증한 뒤 Enka.Network API에서 공개 프로필 JSON을 중계한다.
+        /// </summary>
         private static void HandleEnkaProxyRequest(HttpListenerContext ctx)
         {
             var qs = HttpUtility.ParseQueryString(ctx.Request.Url.Query ?? "");
@@ -513,6 +577,9 @@ namespace TeyvatStationApp
             }
         }
 
+        /// <summary>
+        /// UTF-8 JSON 본문과 캐시 비활성화 헤더를 HTTP 응답으로 전송한다.
+        /// </summary>
         private static void WriteJson(HttpListenerContext ctx, int statusCode, string json)
         {
             byte[] bytes = Encoding.UTF8.GetBytes(json);
@@ -523,6 +590,9 @@ namespace TeyvatStationApp
             ctx.Response.OutputStream.Write(bytes, 0, bytes.Length);
         }
 
+        /// <summary>
+        /// JSON 문자열 리터럴에 안전하게 삽입할 수 있도록 특수 문자를 이스케이프한다.
+        /// </summary>
         private static string EscapeJson(string value)
         {
             if (string.IsNullOrEmpty(value)) return "";
@@ -547,6 +617,9 @@ namespace TeyvatStationApp
             return sb.ToString();
         }
 
+        /// <summary>
+        /// 원신 webCaches 내 최신 data_2 파일에서 authkey가 포함된 기원 URL을 추출한다.
+        /// </summary>
         private static string ExtractGenshinWishUrl(string providedInstallPath)
         {
             string gameDataPath = ResolveGameDataPath(providedInstallPath);
@@ -572,6 +645,7 @@ namespace TeyvatStationApp
             bool readAnyCache = false;
             Encoding latin1 = Encoding.GetEncoding(28591);
 
+            // 실행 중인 게임 프로세스가 캐시를 점유 중이어도 읽을 수 있도록 공유 모드로 오픈
             foreach (FileInfo cacheFile in cacheFiles)
             {
                 byte[] cacheBytes = null;
@@ -592,6 +666,7 @@ namespace TeyvatStationApp
                 if (cacheBytes == null || cacheBytes.Length == 0) continue;
                 readAnyCache = true;
 
+                // 바이너리 캐시를 Latin-1(28591) 문자열로 변환해 API 직접 링크와 웹뷰 링크를 구분 수집
                 string cacheText = latin1.GetString(cacheBytes);
                 foreach (Match match in Regex.Matches(cacheText, pattern, RegexOptions.IgnoreCase))
                 {
@@ -626,6 +701,9 @@ namespace TeyvatStationApp
             return finalLinks[finalLinks.Count - 1];
         }
 
+        /// <summary>
+        /// 직접 입력된 경로 또는 게임 로그(output_log.txt)에서 GenshinImpact_Data/YuanShen_Data 폴더 경로를 판별한다.
+        /// </summary>
         private static string ResolveGameDataPath(string providedInstallPath)
         {
             if (!string.IsNullOrWhiteSpace(providedInstallPath))

@@ -1,6 +1,10 @@
 /* =========================================================
    다크 모드 (별밤 티바트 테마)
+   - 역할: html[data-theme="dark"] 상태에서 전체 색상 토큰, 유리 질감(glassmorphism),
+     원소별 그라데이션 캐릭터 이름, 테이블·입력창·상세 모달 대비 스타일을 재정의
    ========================================================= */
+
+/* ---------- 다크 모드 기본 색상 토큰 및 배경 그라데이션 ---------- */
 html[data-theme="dark"] {
   color-scheme: dark;
   color: #ebf0f7;
@@ -40,6 +44,7 @@ html[data-theme="dark"] .page-shell {
   z-index: 1;
 }
 
+/* ---------- 상단 바 유리 질감(Glassmorphism) & 뷰 탭 ---------- */
 html[data-theme="dark"] header.topbar {
   background: linear-gradient(180deg, rgba(12, 24, 48, 0.48) 0%, rgba(9, 18, 38, 0.42) 100%);
   backdrop-filter: blur(10px) saturate(1.2);
@@ -85,6 +90,7 @@ html[data-theme="dark"] .stat-divider {
   background: #2f4463;
 }
 
+/* ---------- 메인 보드 & 모달 다이얼로그 유리 질감 ---------- */
 html[data-theme="dark"] .parchment-board {
   background: rgba(9, 19, 38, 0.38);
   backdrop-filter: blur(6px) saturate(1.16);
@@ -110,6 +116,7 @@ html[data-theme="dark"] .import-tabs {
   border-color: rgba(116, 152, 204, 0.28);
 }
 
+/* ---------- 다크 모드 카드 · 패널 공통 서피스 ---------- */
 html[data-theme="dark"] .tracker-empty-card,
 html[data-theme="dark"] .stats-strip,
 html[data-theme="dark"] .banner-card,
@@ -153,6 +160,7 @@ html[data-theme="dark"] .luck-metric-card {
   color: #eef3fa;
 }
 
+/* ---------- 기원 내역 테이블 · 포착된 별빛 배지 ---------- */
 html[data-theme="dark"] .wish-table th {
   background: #213450;
   color: #eef3fa;
@@ -213,6 +221,7 @@ html[data-theme="dark"] .chip-tag.guar {
   color: #a7d4ff;
 }
 
+/* ---------- 다크 모드 버튼 · 필터 필 ---------- */
 html[data-theme="dark"] .cream-pill-btn,
 html[data-theme="dark"] .rarity-pill,
 html[data-theme="dark"] .pulled-mode-pill,
@@ -259,6 +268,7 @@ html[data-theme="dark"] .import-tab[aria-selected="true"] {
   color: #132032;
 }
 
+/* ---------- 입력 폼 · 커스텀 셀렉트 드롭다운 · 코드 블록 ---------- */
 html[data-theme="dark"] input,
 html[data-theme="dark"] select,
 html[data-theme="dark"] textarea,
@@ -304,6 +314,7 @@ html[data-theme="dark"] kbd {
   color: #f3d699;
 }
 
+/* ---------- 모바일 하단 내비게이션 바 ---------- */
 html[data-theme="dark"] .mobile-bottom-nav {
   background: rgba(15, 26, 42, 0.96);
   border-color: #2f4463;
@@ -374,6 +385,7 @@ html[data-theme="dark"] .pulled-meta {
   color: #b8cbe2;
 }
 
+/* ---------- 상세 모달 히어로 · 스크롤바 · 특성/정보 카드 ---------- */
 html[data-theme="dark"] .detail-hero {
   background:
     linear-gradient(0deg, rgba(13, 25, 47, 0.96) 0%, rgba(13, 25, 47, 0.42) 55%, rgba(13, 25, 47, 0.12) 100%),

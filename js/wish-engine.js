@@ -1,8 +1,20 @@
+/**
+ * @fileoverview 기원 기록 파싱·정규화·중복 제거·통계 분석 및 DP 기반 확률 분포 계산 순수 로직 모듈.
+ * UIGF, Paimon.moe, CSV/TSV 등 다양한 포맷을 통합하고, 천장(Pity)·50/50 반천장·별빛 포착(Capturing Radiance)을 계산합니다.
+ */
+
 import { CAPTURING_RADIANCE_START } from "./constants.js";
 import { clampInt, getPoolMeta, isStandard5Star, repairMojibakeText } from "./utils.js";
 
+/* ---------------- 기원 데이터 정규화 및 분석 (순수 로직) ---------------- */
 /* ---------------- Wish Normalization & Analysis (Pure Logic) ---------------- */
 
+/**
+ * 다양한 형태의 기원 배너 이름/코드를 표준 풀 키(`301`, `302`, `200`, `500`, `100`)로 정규화합니다.
+ * 캐릭터 이벤트 제2 배너(`400`)는 천장 공유 규칙에 따라 `301`로 통합합니다.
+ * @param {string} raw
+ * @returns {string}
+ */
 export function normalizePoolKey(raw) {
   const cleaned = repairMojibakeText(raw || "").trim();
   if (!cleaned) return "";
@@ -18,6 +30,11 @@ export function normalizePoolKey(raw) {
   return "";
 }
 
+/**
+ * 기원 획득 시각 문자열을 `YYYY-MM-DD HH:MM:SS` 표준 포맷으로 정규화합니다.
+ * @param {string} raw
+ * @returns {string}
+ */
 export function normalizeWishTime(raw) {
   const cleaned = String(raw || "").trim();
   if (!cleaned) return "";
@@ -35,6 +52,11 @@ export function normalizeWishTime(raw) {
   return "";
 }
 
+/**
+ * 등급(3/4/5성) 표기를 숫자 `3`, `4`, `5`로 정규화합니다. 유효하지 않으면 `NaN`을 반환합니다.
+ * @param {number|string} raw
+ * @returns {number}
+ */
 export function normalizeWishRank(raw) {
   if (typeof raw === "number") {
     return Number.isInteger(raw) && raw >= 3 && raw <= 5 ? raw : NaN;
@@ -49,6 +71,7 @@ export function normalizeWishRank(raw) {
   return Number.isInteger(num) && num >= 3 && num <= 5 ? num : NaN;
 }
 
+// Paimon.moe 로컬 스토리지 카운터 키 -> 표준 기원 풀 코드 매핑
 const PAIMON_COUNTER_POOL_MAP = {
   "character-event": "301",
   "weapon-event": "302",
@@ -57,6 +80,7 @@ const PAIMON_COUNTER_POOL_MAP = {
   "beginners": "100"
 };
 
+/** RFC 4180 따옴표 이스케이프를 지원하는 CSV/TSV 행 파서 */
 function parseCsvRows(text, delimiter) {
   const rows = [];
   let row = [];
@@ -100,6 +124,12 @@ function parseCsvRows(text, delimiter) {
   return rows;
 }
 
+/**
+ * CSV 또는 TSV 텍스트를 파싱하여 UID별 기원 기록 그룹 배열로 변환합니다.
+ * 한국어/영어/중국어/일본어 헤더 별칭과 모호한 `type`/`종류` 열 자동 판별을 지원합니다.
+ * @param {string} rawText
+ * @returns {Array<{ uid: string, list: Array<object> }>}
+ */
 export function parseWishCsvText(rawText) {
   const cleaned = String(rawText || "").replace(/^\uFEFF/, "").trim();
   if (!cleaned) {
@@ -125,6 +155,7 @@ export function parseWishCsvText(rawText) {
   const idCol = findCol(["id", "wish_id", "기록 id", "번호"]);
   const uidCol = findCol(["uid", "game_uid", "계정"]);
 
+  // `type`/`종류`/`유형` 열이 배너 종류인지 아이템 구분(캐릭터/무기)인지 샘플 행(최대 10개)으로 판별
   const ambiguousCol = findCol(["type", "종류", "유형"]);
   if (ambiguousCol !== -1) {
     const sampleLooksLikePool = rows.slice(1, 11).some((r) => Boolean(normalizePoolKey(r[ambiguousCol] || "")));
@@ -158,10 +189,17 @@ export function parseWishCsvText(rawText) {
   return [...byUid.entries()].map(([uid, list]) => ({ uid, list }));
 }
 
+/**
+ * 다양한 JSON 백업 구조(배열, UIGF v4 `hk4e`, HoYoverse API `data.list`, UIGF v2/v3 `list`,
+ * 티바트 스테이션 백업 `wishes.accounts`, Paimon.moe `result` 또는 `wish-counter-*`)에서 UID별 기원 그룹을 추출합니다.
+ * @param {any} data
+ * @returns {Array<{ uid: string, list: Array<object> }>}
+ */
 export function extractWishGroups(data) {
   if (Array.isArray(data)) {
     return [{ uid: String(data[0]?.uid || "default"), list: data }];
   }
+  // UIGF v4.0+ 다중 계정 형식
   if (Array.isArray(data?.hk4e)) {
     return data.hk4e
       .filter((entry) => entry && Array.isArray(entry.list))
@@ -201,6 +239,7 @@ export function extractWishGroups(data) {
       return [{ uid: resolvedUid || "default", list }];
     }
   }
+  // Paimon.moe 로컬 스토리지/백업(`wish-counter-*`) 키 패턴 파싱
   if (data && typeof data === "object") {
     const paimonGroups = new Map();
     const counterPattern = /^(?:(.+?)-)?wish-counter-(character-event|weapon-event|standard|beginners|chronicled)$/;
@@ -256,6 +295,11 @@ export function extractWishGroups(data) {
   throw new Error("UIGF, Paimon.moe, CSV 또는 원신 기원 기록 형식을 인식하지 못했습니다.");
 }
 
+/**
+ * 사용자가 붙여넣거나 파일에서 읽은 텍스트(JSON 또는 CSV/TSV)를 자동 판별해 기원 그룹 배열로 파싱합니다.
+ * @param {string} rawText
+ * @returns {Array<{ uid: string, list: Array<object> }>}
+ */
 export function parseWishTextInput(rawText) {
   const cleaned = String(rawText || "").replace(/^\uFEFF/, "").trim();
   if (!cleaned) {
@@ -274,6 +318,12 @@ export function parseWishTextInput(rawText) {
   }
 }
 
+/**
+ * 원시 기원 항목 배열을 검증·정규화합니다.
+ * 공식 15자리 이상 숫자 ID가 없는 기록(CSV/Paimon.moe 등)에는 동일 시그니처 출현 횟수 기반 합성 ID(`syn:...`)를 부여합니다.
+ * @param {Array<object>} items
+ * @returns {Array<object>}
+ */
 export function normalizeRawWishItems(items) {
   if (!Array.isArray(items) || items.length === 0) {
     throw new Error("가져올 원신 기원 기록이 없습니다.");
@@ -318,6 +368,12 @@ export function normalizeRawWishItems(items) {
   });
 }
 
+/**
+ * 기원 기록 목록에서 중복 항목을 제거합니다.
+ * 공식 숫자 ID(`15자리+`)를 우선 보존하고, 동일 시그니처(`poolKey|time|name|rank`)를 가진 합성 ID 항목은 공식 ID 개수만큼 상쇄합니다.
+ * @param {Array<object>} items
+ * @returns {Array<object>}
+ */
 export function dedupeWishItems(items) {
   const nativeMap = new Map();
   const nativeSigCounts = new Map();
@@ -354,7 +410,13 @@ export function dedupeWishItems(items) {
   return result;
 }
 
+/**
+ * 정규화된 기원 기록을 시간순으로 정렬해 풀별 천장 스택, 50/50 승패, 별빛 포착(Capturing Radiance) 발동 여부 및 전역 통계를 계산합니다.
+ * 반환 객체의 `records`는 UI 표시를 위해 최신순(역순)으로 정렬됩니다.
+ * @param {Array<object>} rawItems
+ */
 export function analyzeWishRecords(rawItems) {
+  // 시간 오름차순(동일 시각이면 ID 오름차순)으로 정렬해 과거부터 천장을 누적 계산
   const chronological = [...rawItems].sort((a, b) => {
     const timeCmp = a.time.localeCompare(b.time);
     if (timeCmp !== 0) return timeCmp;
@@ -396,6 +458,7 @@ export function analyzeWishRecords(rawItems) {
         guaranteed: false,
         fiftyWins: 0,
         fiftyLosses: 0,
+        // v5.0 별빛 포착 카운터 기본값은 1 (v5.0 이후 기록이 관측되면 crTracked 활성화)
         crCount: poolKey === "301" ? 1 : 0,
         crTracked: false
       });
@@ -420,6 +483,7 @@ export function analyzeWishRecords(rawItems) {
       const bIdx = Math.min(8, Math.max(0, Math.floor((record.pity5 - 1) / 10)));
       buckets[bIdx].count += 1;
 
+      // 캐릭터 이벤트 기원(301): 픽뚫/확정/50:50 승리 판정 및 별빛 포착 카운터 갱신
       if (poolKey === "301") {
         if (isStandard5Star(record.name)) {
           record.winStatus = "lose";
@@ -436,6 +500,7 @@ export function analyzeWishRecords(rawItems) {
           st.guaranteed = false;
         }
 
+        // v5.0(2024-08-28) 이후 5성 획득 시 카운터 증감 (패배 +1 최대 3, 승리 -1 최소 0, 카운터 3 도달 시 별빛 포착 확정 발동 후 1로 초기화)
         if (String(record.time || "") >= CAPTURING_RADIANCE_START) {
           st.crTracked = true;
           if (record.winStatus === "lose") {
@@ -504,6 +569,7 @@ export function analyzeWishRecords(rawItems) {
   };
 }
 
+/** 천장 소모 비율에 따른 행운 구간(`early` | `mid` | `late`)을 반환합니다. */
 export function pityLuckTier(pity, hardPity) {
   const ratio = pity / hardPity;
   if (ratio <= 0.45) return "early";
@@ -511,12 +577,14 @@ export function pityLuckTier(pity, hardPity) {
   return "late";
 }
 
+/** 현재 천장 게이지 진행 단계(`tier-low` | `tier-mid` | `tier-high`)를 반환합니다. */
 export function pityProgressTier(pity, softPity, hardPity) {
   if (pity >= hardPity - 8) return "tier-high";
   if (pity >= softPity) return "tier-mid";
   return "tier-low";
 }
 
+/** 쇼케이스 배지 스타일링용 뽑기 수 등급(`lucky` | `normal` | `high`)을 반환합니다. */
 export function pulledPityClass(pity, rank) {
   if (rank === 5) {
     if (pity <= 40) return "lucky";
@@ -528,6 +596,11 @@ export function pulledPityClass(pity, rank) {
   return "normal";
 }
 
+/**
+ * 5성 평균 천장(이론 평균 62.5회 기준)과 반천장 승률을 종합해 S+ ~ D 운세 등급을 산출합니다.
+ * @param {object|null} analysis
+ * @returns {{ grade: string, title: string, detail: string }}
+ */
 export function evaluateLuckGrade(analysis) {
   const g = analysis?.global;
   if (!g || g.totalFive === 0) {
@@ -548,14 +621,17 @@ export function evaluateLuckGrade(analysis) {
   return { grade: "D", title: "천장 수호자", detail: `5성 평균 ${g.avgFivePity}회 · ${diffLabel}` };
 }
 
+/* ---------------- 동적 계획법(DP) 기원 확률 엔진 (순수 로직) ---------------- */
 /* ---------------- Dynamic Programming Probability Engine (Pure) ---------------- */
 
+/** 캐릭터 이벤트 기원 N번째 뽑기의 5성 단일 확률 (74뽑부터 소프트 천장 +6%/뽑, 90뽑 100%) */
 export function charFiveStarRateAtPull(pullNum) {
   if (pullNum >= 90) return 1;
   if (pullNum >= 74) return Math.min(1, 0.006 + 0.06 * (pullNum - 73));
   return 0.006;
 }
 
+/** 무기 이벤트 기원 N번째 뽑기의 5성 단일 확률 (63뽑부터 소프트 천장, 73뽑부터 완만 상승, 80뽑 100%) */
 export function weaponFiveStarRateAtPull(pullNum) {
   if (pullNum >= 80) return 1;
   if (pullNum >= 73) return Math.min(1, 0.707 + 0.035 * (pullNum - 72));
@@ -563,6 +639,13 @@ export function weaponFiveStarRateAtPull(pullNum) {
   return 0.007;
 }
 
+/**
+ * 시작 천장 스택(`startPity`)에서 다음 5성 1개 획득까지 걸리는 뽑기 수 확률 질량 함수(PMF)를 생성합니다.
+ * @param {number} hardPity
+ * @param {(pullNum: number) => number} rateFn
+ * @param {number} startPity
+ * @returns {Float64Array}
+ */
 export function buildSingleFiveStarPmf(hardPity, rateFn, startPity) {
   const safeStart = clampInt(startPity, 0, hardPity - 1);
   const remaining = hardPity - safeStart;
@@ -576,6 +659,7 @@ export function buildSingleFiveStarPmf(hardPity, rateFn, startPity) {
   return pmf;
 }
 
+/** 두 독립 이산 확률 분포(PMF)의 합성곱(Convolution)을 계산합니다. */
 export function convolvePmf(distA, distB, maxLen) {
   const outLen = Math.min(maxLen + 1, distA.length + distB.length - 1);
   const out = new Float64Array(outLen);
@@ -590,6 +674,10 @@ export function convolvePmf(distA, distB, maxLen) {
   return out;
 }
 
+/**
+ * 단일 배너(캐릭터 또는 무기)에서 목표 개수(`targetCopies`)를 달성하기까지 필요한 총 뽑기 수 PMF를 DP로 계산합니다.
+ * 캐릭터 배너는 확정 천장 및 별빛 포착 카운터(0~3)를, 무기 배너는 신의 궤도(1스택)와 픽업 확정 이월을 반영합니다.
+ */
 export function computeBannerPullPmf({
   kind,
   targetCopies,
@@ -644,11 +732,14 @@ export function computeBannerPullPmf({
       const pg = Number(pgStr);
       const conv = convolvePmf(dist, stepPmf, maxPulls);
 
+      // 상태 전이 분기: [다음 목표획득수, 다음 확정여부, 다음 보조카운터(별빛포착/무기이월), 전이확률]
       let transitions;
       if (isChar) {
         if (f === 1) {
+          // 확정 천장 상태: 100% 목표 캐릭터 획득
           transitions = [[c + 1, 0, pg, 1]];
         } else if (crEnabled) {
+          // 별빛 포착(v5.0+) 활성 상태: 카운터 3이면 100%, 2면 75%/25%, 0~1이면 50%/50%
           if (pg >= 3) {
             transitions = [[c + 1, 0, 1, 1]];
           } else if (pg === 2) {
@@ -660,6 +751,7 @@ export function computeBannerPullPmf({
           transitions = [[c + 1, 0, 0, 0.5], [c, 1, 0, 0.5]];
         }
       } else {
+        // 무기 배너: 명정치(f=1)면 100% 목표 무기, 직전 상시 픽뚫(pg=1)이면 50/50, 기본은 37.5%(목표) / 37.5%(다른픽업) / 25%(상시)
         transitions = f === 1
           ? [[c + 1, 0, 0, 1]]
           : pg === 1
@@ -688,6 +780,10 @@ export function computeBannerPullPmf({
   return donePmf;
 }
 
+/**
+ * 계산기 모드(`char` | `weapon` | `both`)에 따라 전체 목표 달성 누적 분포(CDF), 기대값, 80%/90%/100% 마일스톤을 계산합니다.
+ * @param {object} calc
+ */
 export function computeGoalDistribution(calc) {
   const wantChar = calc.mode === "char" || calc.mode === "both";
   const wantWeapon = calc.mode === "weapon" || calc.mode === "both";

@@ -1,8 +1,20 @@
+/**
+ * @fileoverview 기원 확률 계산기 모달 UI 컨트롤러.
+ * 보유 재화(원석/인연/스타글리터/예상 일수)와 현재 천장 스택을 입력받아
+ * `computeGoalDistribution` 결과(달성 확률, 마일스톤, SVG 누적 확률 곡선)를 렌더링합니다.
+ */
+
 import { dom } from "./dom.js";
 import { hooks, loadCalcState, saveCalcState, state } from "./state.js";
 import { clampInt, formatNumber } from "./utils.js";
 import { computeGoalDistribution } from "./wish-engine.js";
 
+/**
+ * 누적 분포 함수(CDF)와 현재 보유 뽑기 수를 기반으로 SVG 확률 곡선을 렌더링합니다.
+ * @param {Float64Array} cdf
+ * @param {number} hardCap
+ * @param {number} availablePulls
+ */
 function buildCalcCurveSvg(cdf, hardCap, availablePulls) {
   if (!dom.calcCurveWrap) return;
   const maxX = Math.max(10, hardCap);
@@ -68,6 +80,7 @@ function buildCalcCurveSvg(cdf, hardCap, availablePulls) {
   `;
 }
 
+/** 마일스톤(평균/80%/90%/100%) 셀에 필요 뽑기 수와 보유량 대비 여유·부족분을 표시합니다. */
 function updateCalcMilestoneCell(pullsEl, diffEl, targetPulls, availablePulls) {
   if (!pullsEl || !diffEl) return;
   pullsEl.textContent = `${formatNumber(targetPulls)}회`;
@@ -82,6 +95,7 @@ function updateCalcMilestoneCell(pullsEl, diffEl, targetPulls, availablePulls) {
   }
 }
 
+/** `state.calcState`의 현재 값을 계산기 모달 입력 요소에 반영합니다. */
 export function syncCalcInputsFromState() {
   const cs = state.calcState;
   document.querySelectorAll(".calc-mode-pill").forEach((pill) => {
@@ -105,6 +119,7 @@ export function syncCalcInputsFromState() {
   if (dom.calcWeaponPromoGuarInput) dom.calcWeaponPromoGuarInput.checked = Boolean(cs.weaponPromoGuaranteed);
 }
 
+/** 계산기 모달 입력 요소 값을 읽어 `state.calcState`에 유효 범위로 저장합니다. */
 export function readCalcStateFromInputs() {
   const cs = state.calcState;
   cs.primogems = clampInt(dom.calcPrimogemsInput?.value, 0, 9999999);
@@ -123,10 +138,14 @@ export function readCalcStateFromInputs() {
   cs.weaponPromoGuaranteed = Boolean(dom.calcWeaponPromoGuarInput?.checked);
 }
 
+/**
+ * 보유 재화 및 일일 수급량을 합산해 목표 달성 확률, 등급 배지, 마일스톤, 확률 곡선을 갱신합니다.
+ */
 export function renderWishCalculator() {
   const cs = state.calcState;
   const primoPulls = Math.floor(cs.primogems / 160);
   const glitterPulls = Math.floor(cs.starglitter / 5);
+  // 공월 축복 적용 시 일일 수급 150원석(일퀘 60 + 공월 90), 미적용 시 60원석
   const dailyRate = cs.welkin ? 150 : 60;
   const incomePrimos = cs.days * dailyRate;
   const totalPrimos = cs.primogems + incomePrimos;
@@ -174,6 +193,7 @@ export function renderWishCalculator() {
   buildCalcCurveSvg(dist.cdf, dist.hardCap, availablePulls);
 }
 
+/** 현재 활성 계정의 분석 기록(`state.currentAnalysis`)이 있으면 스택 자동 채우기 안내 배너를 표시합니다. */
 export function syncCalcAutofillBanner() {
   if (!dom.calcAutofillNote || !dom.calcAutofillBtn) return;
   if (!state.currentAnalysis) {
@@ -191,6 +211,7 @@ export function syncCalcAutofillBanner() {
   dom.calcAutofillBtn.hidden = false;
 }
 
+/** 현재 계정의 캐릭터/무기 천장, 반천장 확정 여부, 별빛 포착 스택을 계산기에 자동 입력합니다. */
 export function autofillCalcFromActiveAccount() {
   if (!state.currentAnalysis) return;
   const charSt = state.currentAnalysis.poolStateMap.get("301");
@@ -204,6 +225,7 @@ export function autofillCalcFromActiveAccount() {
   renderWishCalculator();
 }
 
+/** 기원 확률 계산기 모달을 열고 상태를 복원·렌더링합니다. */
 export function openCalcDialog({ updateHash = true } = {}) {
   hooks.closeAllModalsExcept?.(dom.calcDialog);
   loadCalcState();
@@ -218,6 +240,7 @@ export function openCalcDialog({ updateHash = true } = {}) {
   }
 }
 
+/** 기원 확률 계산기 모달을 닫고 URL 해시를 `#wishes`로 복귀합니다. */
 export function closeCalcDialog() {
   if (dom.calcDialog && dom.calcDialog.open) {
     dom.calcDialog.close();
@@ -227,6 +250,7 @@ export function closeCalcDialog() {
   }
 }
 
+/** 계산기 모달 열기/닫기, 모드 전환, 기간 프리셋, 입력 변경 이벤트를 바인딩합니다. */
 export function bindCalcEvents() {
   [dom.openCalcBtn, dom.emptyCalcBtn].forEach((btn) => {
     btn?.addEventListener("click", () => openCalcDialog());

@@ -1,3 +1,9 @@
+/**
+ * @fileoverview 기원 기록 가져오기 모달 및 공식 API 연동 모듈.
+ * PowerShell 캐시/URL 추출 명령 생성, HoYoverse `getGachaLog` 페이지네이션 조회,
+ * 로컬 브리지(`/api/wish-url`, `/api/wish-proxy`) 및 개인 CORS 프록시 라우팅을 담당합니다.
+ */
+
 import {
   WISH_API_HOSTS,
   WISH_API_QUERY_KEYS,
@@ -17,6 +23,10 @@ import {
 } from "./utils.js";
 import { extractWishGroups, parseWishTextInput } from "./wish-engine.js";
 
+/**
+ * 사용자 지정 설치 경로 또는 원신 `output_log.txt`에서 `GenshinImpact_Data`/`YuanShen_Data` 경로를 찾는 PowerShell 스니펫을 생성합니다.
+ * @returns {string}
+ */
 function buildGameDataPathPowerShell() {
   return String.raw`$gameDataPath = ''
 if (-not [string]::IsNullOrWhiteSpace($providedInstallPath)) {
@@ -53,6 +63,10 @@ if (-not [string]::IsNullOrWhiteSpace($providedInstallPath)) {
 }`;
 }
 
+/**
+ * 인게임 웹뷰 캐시(`webCaches/.../data_2`)를 파일 잠금 공유 모드(`ReadWrite | Delete`)로 읽는 PowerShell 스니펫을 생성합니다.
+ * @returns {string}
+ */
 function buildWishCacheReadPowerShell() {
   return String.raw`$cacheRoot = Join-Path $gameDataPath 'webCaches'
 $cacheFiles = @(Get-ChildItem -LiteralPath $cacheRoot -Filter 'data_2' -File -Recurse -Force -ErrorAction SilentlyContinue |
@@ -80,14 +94,21 @@ if (-not $cacheBytes -or $cacheBytes.Length -eq 0) { throw '게임 캐시를 읽
 $cacheText = [Text.Encoding]::GetEncoding(28591).GetString($cacheBytes)`;
 }
 
+/** PowerShell 단일 따옴표 인자 이스케이프 */
 function quotePowerShellArgument(value) {
   return `'${String(value || "").replace(/'/g, "''")}'`;
 }
 
+/** PowerShell 큰따옴표 문자열 내부 특수문자(백틱, $, ") 이스케이프 */
 function escapePowerShellDoubleQuotedString(value) {
   return String(value).replace(/`/g, "``").replace(/\$/g, "`$").replace(/"/g, '`"');
 }
 
+/**
+ * 원신 게임 캐시에서 authkey를 추출하고 공식 API를 순회해 바탕화면에 UIGF v4.1 JSON을 저장하는 독립 PowerShell 스크립트를 생성합니다.
+ * @param {string} installPath
+ * @returns {string}
+ */
 function buildWishPowerShellCommand(installPath) {
   const script = String.raw`param([string]$providedInstallPath)
 $ErrorActionPreference = 'Stop'
@@ -263,6 +284,11 @@ Write-Host ("기원 기록 {0}개를 {1}에 저장했습니다." -f $allItems.Co
   return `& {\n${script}\n} ${quotePowerShellArgument(installPath)}`;
 }
 
+/**
+ * 호스팅 환경(외부 HTTPS 웹 vs 로컬/파일)에 따라 적절한 `.ps1` 도우미 스크립트를 실행하는 1줄 PowerShell 명령을 생성합니다.
+ * @param {string} installPath
+ * @returns {string}
+ */
 function buildWishUrlPowerShellCommand(installPath) {
   const scriptFile = isExternalHttpsWeb() ? "get-genshin-wishes.ps1" : "get-genshin-wish-url.ps1";
   const helperUrl = new URL(scriptFile, window.location.href);
@@ -282,12 +308,18 @@ function buildWishUrlPowerShellCommand(installPath) {
   return `[Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; Invoke-Expression "${invocation}"`;
 }
 
+/** 설치 경로 입력값을 기준으로 두 PowerShell 명령어 textarea를 최신화합니다. */
 export function refreshWishPowerShellCommands() {
   const installPath = dom.wishInstallPath.value.trim();
   dom.wishPowerShellCommand.value = buildWishPowerShellCommand(installPath);
   dom.wishUrlPowerShellCommand.value = buildWishUrlPowerShellCommand(installPath);
 }
 
+/**
+ * 텍스트 덩어리에서 `authkey=`가 포함된 HTTP(S) 기원 URL을 추출하고, 쿼리 문자열 내 `+` 문자를 `%2B`로 보정합니다.
+ * @param {string} rawText
+ * @returns {string}
+ */
 function extractWishUrlFromText(rawText) {
   const cleaned = String(rawText || "").replace(/\\u0026/gi, "&");
   const candidates = cleaned.match(/https?:\/\/[^\s"'<>()[\]{}]+/gi) || [];
@@ -301,6 +333,11 @@ function extractWishUrlFromText(rawText) {
   return head + queryPart.replace(/\+/g, "%2B") + tail;
 }
 
+/**
+ * 입력 URL 호스트가 공식 API 또는 웹뷰 허용 목록에 속하는지 검증하고, 중국(mihoyo)/글로벌(hoyoverse) API 엔드포인트를 결정합니다.
+ * @param {URL} sourceUrl
+ * @returns {string}
+ */
 function resolveWishApiBase(sourceUrl) {
   const host = sourceUrl.hostname.toLowerCase();
   if (WISH_API_HOSTS[host]) {
@@ -318,6 +355,9 @@ function resolveWishApiBase(sourceUrl) {
   throw new Error("HTTPS HoYoverse 공식 기원 API 또는 웹뷰 URL만 사용할 수 있습니다.");
 }
 
+/**
+ * 공식 `getGachaLog` 요청 URL을 조립하고, 개인 CORS 프록시 또는 로컬 앱 중계(`/api/wish-proxy`)가 활성화된 경우 프록시 URL로 감쌉니다.
+ */
 function buildWishApiRequest(rawInput, gachaType, page, endId) {
   const normalizedInput = extractWishUrlFromText(rawInput);
   let sourceUrl;
@@ -364,6 +404,7 @@ function buildWishApiRequest(rawInput, gachaType, page, endId) {
   return requestUrl;
 }
 
+/** `AbortSignal` 취소를 지원하는 비동기 대기 함수 */
 function sleep(ms, signal) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(resolve, ms);
@@ -376,6 +417,10 @@ function sleep(ms, signal) {
   });
 }
 
+/**
+ * 기원 인증 URL을 사용해 5개 기원 풀(`WISH_GACHA_TYPES`)의 전체 페이지를 순회 조회합니다.
+ * 속도 제한(HTTP 429 / API retcode -110) 시 지수형 백오프 재시도를 수행하며, `100`/`500` 보조 풀의 비치명적 오류는 건너뜁니다.
+ */
 async function fetchWishHistoryFromUrl(rawUrl, { onProgress, signal } = {}) {
   const records = [];
   const poolCounts = {};
@@ -419,6 +464,7 @@ async function fetchWishHistoryFromUrl(rawUrl, { onProgress, signal } = {}) {
           } catch (err) {
             if (err?.name === "AbortError") throw err;
             const isLocalhost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+            // 브라우저 직접 호출이 CORS로 차단되는 환경에서는 재시도 없이 즉시 안내 메시지 반환
             if (!isLocalhost && !hasCustomProxy && !usesLocalProxy) {
               throw new Error(
                 window.location.protocol === "file:"
@@ -481,6 +527,7 @@ async function fetchWishHistoryFromUrl(rawUrl, { onProgress, signal } = {}) {
         await sleep(380, signal);
       }
     } catch (error) {
+      // 인증 만료·CORS 차단·주력 풀(301/302/200) 오류는 상위로 전파하고, 초보자/묶음 풀의 단순 오류만 무시
       if (error?.name === "AbortError" || !isSecondaryPool || /만료|유효하지|CORS|file:\/\//i.test(error?.message || "")) {
         throw error;
       }
@@ -497,6 +544,7 @@ async function fetchWishHistoryFromUrl(rawUrl, { onProgress, signal } = {}) {
   return { uid: detectedUid || "default", list: records, poolCounts };
 }
 
+/** 가져온 풀별 건수를 요약 문자열(` (캐릭터 이벤트 120 · 상시 기원 40)`)로 포맷합니다. */
 function formatPoolSummaryText(poolCounts) {
   if (!poolCounts) return "";
   const parts = WISH_GACHA_TYPES
@@ -505,6 +553,10 @@ function formatPoolSummaryText(poolCounts) {
   return parts.length ? ` (${parts.join(" · ")})` : "";
 }
 
+/**
+ * 입력창의 텍스트(JSON/CSV 데이터 또는 기원 인증 URL)를 판별해 즉시 파싱하거나 공식 API로 기원 기록을 가져옵니다.
+ * 진행률 바 갱신 및 `AbortController` 취소 제어를 함께 처리합니다.
+ */
 export async function startUrlImport(rawUrl, feedbackEl, clearInputEl) {
   const trimmed = rawUrl.trim();
   if (!trimmed) {
@@ -513,6 +565,7 @@ export async function startUrlImport(rawUrl, feedbackEl, clearInputEl) {
     return;
   }
 
+  // URL이 아닌 JSON/CSV 텍스트가 붙여넣어진 경우(외부 웹 PowerShell 전체 데이터 복사 모드) 바로 파싱 경로로 처리
   const looksLikeUrl = /https?:\/\/[^\s"'<>]+/i.test(trimmed);
   if (trimmed.startsWith("{") || trimmed.startsWith("[") || (!looksLikeUrl && (trimmed.includes(",") || trimmed.includes("\t")))) {
     try {
@@ -589,6 +642,9 @@ export async function startUrlImport(rawUrl, feedbackEl, clearInputEl) {
   }
 }
 
+/**
+ * 로컬 PowerShell/데스크톱 브리지(`/api/health`)가 실행 중인지 확인해 원클릭 자동 추출 UI를 활성화합니다.
+ */
 export async function checkLocalServerSupport() {
   if (window.location.protocol === "file:") return;
   try {
@@ -604,6 +660,7 @@ export async function checkLocalServerSupport() {
   }
 }
 
+/** 로컬 브리지(`/api/wish-url`)에서 기원 URL을 자동 추출한 뒤 즉시 가져오기를 시작합니다. */
 export async function autoExtractAndImport() {
   switchImportTab("pc");
   dom.autoExtractImportBtn.disabled = true;
@@ -626,6 +683,7 @@ export async function autoExtractAndImport() {
   }
 }
 
+/** 기원 가져오기 모달 내부 플랫폼 탭(`pc` | `mac` | `ios` | `android` | `file`)을 전환합니다. */
 export function switchImportTab(tabName) {
   document.querySelectorAll(".import-tab").forEach((btn) => {
     btn.setAttribute("aria-selected", String(btn.dataset.importTab === tabName));
@@ -638,6 +696,9 @@ export function switchImportTab(tabName) {
   }
 }
 
+/**
+ * 기원 가져오기 모달을 열고 실행 환경(`file://`, 외부 HTTPS, 인앱 브라우저, OS)에 맞게 안내 배너와 기본 탭을 구성합니다.
+ */
 export function openImportDialog({ updateHash = true } = {}) {
   hooks.closeAllModalsExcept?.(dom.importDialog);
   hooks.switchView?.("wishes", { updateHash: false });
@@ -679,6 +740,7 @@ export function openImportDialog({ updateHash = true } = {}) {
   }
 }
 
+/** 진행 중인 가져오기를 중단하고 기원 가져오기 모달을 닫습니다. */
 export function closeImportDialog() {
   if (state.activeImportAbortController) {
     state.activeImportAbortController.abort();
@@ -691,6 +753,7 @@ export function closeImportDialog() {
   }
 }
 
+/** 기원 가져오기 모달의 탭 전환, 클립보드 복사/붙여넣기, 프록시/설치경로 입력, 자동 추출 및 취소 이벤트를 바인딩합니다. */
 export function bindWishImportEvents() {
   [dom.openImportBtn, dom.emptyImportBtn].forEach((btn) => {
     btn.addEventListener("click", () => openImportDialog());

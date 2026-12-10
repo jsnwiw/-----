@@ -1,3 +1,8 @@
+/**
+ * 기원 통계 공유 카드 캔버스 생성·내보내기 모듈
+ * - 현재 기원 분석 결과(운 등급, 4대 KPI, 배너별 현재 천장 게이지, 최근 5성 6건, 5성 천장 구간 분포 차트)를
+ *   1200x760(2x 레티나) PNG 카드로 렌더링하고 저장·클립보드 복사·공유 기능을 제공합니다.
+ */
 import { dom, setCloudFeedback, setWishFeedback } from "./dom.js";
 import { hooks, state } from "./state.js";
 import {
@@ -10,6 +15,7 @@ import {
 } from "./utils.js";
 import { evaluateLuckGrade } from "./wish-engine.js";
 
+// 카드 테마("starlight" 야간 / "parchment" 양피지)별 색상 팔레트 반환
 function getShareCardPalette(theme) {
   if (theme === "starlight") {
     return {
@@ -57,6 +63,10 @@ function getShareCardPalette(theme) {
   };
 }
 
+/**
+ * 현재 기원 분석 상태를 바탕으로 기원 통계 공유 카드를 2x 해상도 캔버스에 렌더링합니다.
+ * 표시 옵션(UID, 천장 분포, 최근 5성)에 따라 하단 섹션 레이아웃을 유동적으로 배치합니다.
+ */
 export async function renderWishShareCardCanvas() {
   if (!dom.shareCardCanvas || !state.currentAnalysis) return;
   try {
@@ -64,7 +74,7 @@ export async function renderWishShareCardCanvas() {
       await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 400))]);
     }
   } catch {
-    // Proceed cleanly if fonts.ready rejects
+    // fonts.ready 거부 시 기본 폰트로 진행
   }
 
   const ctx = dom.shareCardCanvas.getContext("2d");
@@ -132,6 +142,7 @@ export async function renderWishShareCardCanvas() {
   ctx.font = '600 15px "Noto Sans KR", sans-serif';
   ctx.fillText(`원신 기원 통계 카드  ·  ${travelerLine}  ·  ${dateStamp}`, 56, 112);
 
+  // 상단 우측 운 등급 배지 카드
   drawRoundedRect(ctx, 845, 52, 298, 78, 12);
   ctx.fillStyle = p.cardBg;
   ctx.fill();
@@ -155,6 +166,7 @@ export async function renderWishShareCardCanvas() {
   ctx.font = '500 12.5px "Noto Sans KR", sans-serif';
   ctx.fillText(truncateCanvasText(ctx, luck.detail, 206), 926, 104);
 
+  // 4대 핵심 KPI 카드 (총 기원, 5성, 4성, 50/50 승률)
   const kpis = [
     { label: "총 기원 횟수", value: `${formatNumber(g.totalPulls)}회`, sub: `원석 ${formatNumber(g.totalPrimogems)}개` },
     { label: "5성 획득", value: `${formatNumber(g.totalFive)}개`, sub: `확률 ${g.fiveRate}% · 평균 ${g.avgFivePity}회` },
@@ -193,6 +205,7 @@ export async function renderWishShareCardCanvas() {
     ctx.fillText(truncateCanvasText(ctx, k.sub, kpiW - 36), x + 18, y + 86);
   });
 
+  // 4대 배너(301 이벤트, 302 무기, 200 상시, 500 묶음) 현재 천장 진행 바
   const bannerKeys = ["301", "302", "200", "500"];
   const bannerColors = {
     "301": "#3e6480",
@@ -259,6 +272,7 @@ export async function renderWishShareCardCanvas() {
   const bottomTop = 382;
   const bottomH = 314;
 
+  // 하단 좌측(또는 전체) 섹션: 최근 획득 5성 최대 6건 2열 그리드
   const drawRecentSection = (x, w) => {
     drawRoundedRect(ctx, x, bottomTop, w, bottomH, 14);
     ctx.fillStyle = p.cardBg;
@@ -328,6 +342,7 @@ export async function renderWishShareCardCanvas() {
     });
   };
 
+  // 하단 우측(또는 전체) 섹션: 5성 천장 구간별 분포 막대 그래프
   const drawDistSection = (x, w) => {
     drawRoundedRect(ctx, x, bottomTop, w, bottomH, 14);
     ctx.fillStyle = p.cardBg;
@@ -408,6 +423,7 @@ export async function renderWishShareCardCanvas() {
   ctx.textAlign = "left";
 }
 
+// 공유 카드 캔버스를 PNG Blob으로 변환
 function getShareCardPngBlob() {
   return new Promise((resolve, reject) => {
     if (!dom.shareCardCanvas) {
@@ -421,6 +437,7 @@ function getShareCardPngBlob() {
   });
 }
 
+/** 기원 통계 공유 카드를 PNG 파일로 다운로드합니다. */
 export async function downloadWishShareCard() {
   try {
     await renderWishShareCardCanvas();
@@ -440,6 +457,7 @@ export async function downloadWishShareCard() {
   }
 }
 
+/** 기원 통계 공유 카드 PNG 이미지를 클립보드에 복사합니다. */
 export async function copyWishShareCard() {
   try {
     await renderWishShareCardCanvas();
@@ -454,6 +472,7 @@ export async function copyWishShareCard() {
   }
 }
 
+/** 모바일 등 Web Share API 지원 브라우저에서 기원 통계 카드 PNG를 공유합니다. */
 export async function nativeShareWishShareCard() {
   try {
     await renderWishShareCardCanvas();
@@ -474,6 +493,7 @@ export async function nativeShareWishShareCard() {
   }
 }
 
+/** 기원 통계 카드 모달을 열고 현재 분석 데이터로 캔버스를 렌더링합니다. */
 export function openShareCardDialog({ updateHash = true } = {}) {
   if (!state.currentAnalysis) {
     setWishFeedback("먼저 기원 기록을 불러와 주세요.", "error");
@@ -494,6 +514,7 @@ export function openShareCardDialog({ updateHash = true } = {}) {
   }
 }
 
+/** 기원 통계 카드 모달을 닫고 URL 해시를 `#wishes`로 복원합니다. */
 export function closeShareCardDialog() {
   if (dom.shareCardDialog && dom.shareCardDialog.open) {
     dom.shareCardDialog.close();
@@ -503,6 +524,7 @@ export function closeShareCardDialog() {
   }
 }
 
+/** 공유 카드 모달 열기/닫기, 테마·표시 옵션 토글 및 저장/복사/공유 버튼 이벤트를 바인딩합니다. */
 export function bindShareCardEvents() {
   dom.openShareCardBtn?.addEventListener("click", () => openShareCardDialog());
   dom.shareCardDialogClose?.addEventListener("click", closeShareCardDialog);

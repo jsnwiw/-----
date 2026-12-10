@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko">
   <head>
+    <!-- 기본 문서 메타 및 모바일/PWA 뷰포트·앱 아이콘 설정 -->
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#4a3525" />
@@ -12,6 +13,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
     <title>티바트 스테이션 — 기원 기록 &amp; 캐릭터 도감</title>
+    <!-- 외부 도감/진열장 API 사전 연결 및 스타일시트·스크립트 로드 -->
     <link rel="preconnect" href="https://gi.yatta.moe" />
     <link rel="preconnect" href="https://genshin-db-api.vercel.app" />
     <link rel="preconnect" href="https://enka.network" />
@@ -26,8 +28,9 @@
   </head>
   <body>
     <div class="page-shell">
-      <!-- 상단 탐색 (Figma 4:3) -->
+      <!-- 상단 탐색 (Figma 4:3): 브랜드 로고, 메인 뷰 전환 탭, 테마·도구 액션 바 -->
       <header class="topbar">
+        <!-- 좌측 브랜드 로고 및 홈 링크 -->
         <a class="brand" href="#wishes" aria-label="티바트 스테이션 홈">
           <span class="brand-mark" aria-hidden="true">✦</span>
           <span class="brand-titles">
@@ -36,6 +39,7 @@
           </span>
         </a>
 
+        <!-- 메인 콘텐츠 전환 탭 (기원 트래커 / 캐릭터 도감 / 계정 캐릭터) -->
         <nav class="view-tabs" role="tablist" aria-label="메인 메뉴">
           <button id="wishes-tab" class="view-tab" type="button" role="tab" aria-selected="true" aria-controls="wishes-view" data-view="wishes">
             <span class="tab-star" aria-hidden="true">✦</span> 기원 트래커
@@ -48,6 +52,7 @@
           </button>
         </nav>
 
+        <!-- 우측 도구 모음: API 연결 상태, PWA 설치, 모바일/클라우드/리딤코드, 테마·풍경·설정 -->
         <div class="topbar-actions">
           <span class="api-status" title="도감 API 연결 상태"><span class="status-dot"></span><span id="api-status">연결 준비 중</span></span>
           <button id="install-app-btn" class="cream-pill-btn compact-pill" type="button" hidden title="기기 홈 화면 또는 바탕화면에 앱으로 설치">
@@ -100,6 +105,7 @@
               <p class="eyebrow">모험의 여정 &nbsp;/&nbsp; 기원</p>
               <h1>별빛에 새겨진 기원 기록</h1>
               <p id="intro-copy" class="intro-copy">여행자님의 모든 만남을, 한눈에 확인하세요.</p>
+              <!-- 저장된 UID 프로필 전환 바 및 최근 갱신 시각 -->
               <div id="wish-profile-bar" class="wish-profile-bar" hidden>
                 <span id="wish-uid-badge" class="uid-badge">UID —</span>
                 <label id="wish-account-select-wrap" class="uid-select-wrap" hidden>
@@ -110,6 +116,7 @@
               </div>
             </div>
 
+            <!-- 대시보드 상단 주요 도구 버튼 (원석 계산기, 빌드 카드, 통계 카드, UIGF 내보내기, 가져오기) -->
             <div class="tracker-manage">
               <div class="tracker-actions">
                 <button id="open-calc-btn" class="cream-pill-btn" type="button">
@@ -407,14 +414,16 @@
           </div>
         </section>
 
-        <!-- 캐릭터 도감 뷰 -->
+        <!-- 캐릭터 도감 뷰: 전체 캐릭터 검색, 원소/무기 필터, 내 명단 관리 -->
         <section id="characters-view" class="board-subview" role="tabpanel" aria-labelledby="characters-tab" hidden>
+          <!-- 캐릭터 도감 상단 헤더 및 명단 통계 -->
           <div class="tracker-hero">
             <div class="hero-intro">
               <p class="eyebrow">TEYVAT ARCHIVE &nbsp;/&nbsp; CHARACTERS</p>
               <h1>티바트 캐릭터 도감</h1>
               <p class="intro-copy">원소와 무기별로 캐릭터를 살펴보고 나만의 모험 명단을 관리하세요.</p>
             </div>
+            <!-- 대시보드 상단 주요 도구 버튼 (원석 계산기, 빌드 카드, 통계 카드, UIGF 내보내기, 가져오기) -->
             <div class="tracker-manage">
               <div class="tracker-actions">
                 <div class="mini-stat-pill"><strong id="total-count">—</strong><span>도감</span></div>
@@ -426,6 +435,7 @@
             </div>
           </div>
 
+          <!-- 캐릭터 검색 및 원소·무기 필터 툴바 -->
           <div class="toolbar">
             <label class="cream-search-box">
               <input id="search" type="search" placeholder="캐릭터 이름 검색" autocomplete="off" />
@@ -445,6 +455,7 @@
             </label>
           </div>
 
+          <!-- 캐릭터 도감 카드 그리드 및 검색 결과 없음 상태 -->
           <p id="results-label" class="results-label" aria-live="polite">캐릭터 데이터를 불러오고 있어요...</p>
           <div id="character-grid" class="character-grid" aria-live="polite"></div>
           <div id="empty-state" class="empty-state" hidden>
@@ -455,14 +466,16 @@
           </div>
         </section>
 
-        <!-- 계정 캐릭터 뷰 -->
+        <!-- 계정 캐릭터 뷰: 보유 캐릭터·돌파 관리 및 Enka.Network UID 공개 진열장 조회 -->
         <section id="account-view" class="board-subview" role="tabpanel" aria-labelledby="account-tab" hidden>
+          <!-- 계정 보유 캐릭터 헤더 및 기원 동기화/GOOD JSON 가져오기 액션 -->
           <div class="tracker-hero">
             <div class="hero-intro">
               <p class="eyebrow">MY ACCOUNT &nbsp;/&nbsp; ROSTER</p>
               <h1>계정 보유 캐릭터</h1>
               <p class="intro-copy">기원 기록, Enka 진열장, GOOD JSON 및 직접 체크를 통합해 보유 캐릭터와 돌파를 관리합니다.</p>
             </div>
+            <!-- 대시보드 상단 주요 도구 버튼 (원석 계산기, 빌드 카드, 통계 카드, UIGF 내보내기, 가져오기) -->
             <div class="tracker-manage">
               <div class="tracker-actions">
                 <button id="sync-owned-from-wishes" class="navy-pill-btn" type="button">기원 기록에서 동기화</button>
@@ -475,6 +488,7 @@
             </div>
           </div>
 
+          <!-- 계정 보유 캐릭터 요약 통계 스트립 -->
           <div class="stats-strip owned-stats-strip" aria-live="polite">
             <article class="stat-cell">
               <span class="stat-label">보유 캐릭터</span>
@@ -503,6 +517,7 @@
 
           <p id="owned-feedback" class="wish-feedback" role="status" aria-live="polite"></p>
 
+          <!-- 보유 여부/등급/원소 필터 및 이름 검색 바 -->
           <div class="owned-toolbar">
             <div class="rarity-pills" role="group" aria-label="보유 여부 필터">
               <button class="owned-mode-pill" type="button" data-owned-mode="owned" aria-pressed="true">보유 중</button>
@@ -526,6 +541,7 @@
             </label>
           </div>
 
+          <!-- 계정 보유 캐릭터 카드 그리드 및 미등록 빈 상태 안내 -->
           <div id="owned-character-grid" class="character-grid" aria-live="polite"></div>
           <div id="owned-empty-state" class="tracker-empty-card owned-empty-card" hidden>
             <div class="tracker-empty-icon" aria-hidden="true">✦</div>
@@ -540,6 +556,7 @@
             </div>
           </div>
 
+          <!-- UID 기반 Enka.Network 공개 진열장 조회 섹션 -->
           <div class="showcase-divider">
             <div class="figma-section-head">
               <div class="head-title-group">
@@ -585,6 +602,7 @@
       </footer>
     </div>
 
+    <!-- 나라 풍경 전체 화면 감상 모드 플로팅 HUD -->
     <div id="scenic-hud" class="scenic-hud" hidden role="region" aria-label="나라 풍경 감상 컨트롤">
       <div class="scenic-hud-info">
         <strong id="scenic-hud-title">✦ 티바트 기본</strong>
@@ -609,6 +627,7 @@
         <button id="import-dialog-close" class="close-pill-btn" type="button" aria-label="가져오기 창 닫기">×</button>
       </div>
 
+      <!-- 기원 가져오기 방식 선택 탭 (PC / iOS / Android / Mac·콘솔 / URL / 파일·클라우드) -->
       <div class="import-tabs" role="tablist" aria-label="기기 및 가져오기 방식 선택">
         <button class="import-tab" type="button" role="tab" aria-selected="true" data-import-tab="pc">Windows PC</button>
         <button class="import-tab" type="button" role="tab" aria-selected="false" data-import-tab="ios">iOS</button>
@@ -618,6 +637,7 @@
         <button class="import-tab" type="button" role="tab" aria-selected="false" data-import-tab="file">UIGF 파일 · 클라우드</button>
       </div>
 
+      <!-- 실행 환경별(file://, HTTPS CORS, 인앱 브라우저, 로컬 서버) 안내 배너 -->
       <div id="file-origin-notice" class="origin-notice" hidden>
         <strong>로컬 파일(file://)로 열려 있습니다.</strong> 브라우저 보안 정책(CORS) 때문에 URL 직접 가져오기가 차단될 수 있습니다.
         폴더의 <strong><code>실행하기.bat</code></strong>을 실행하거나, <strong>UIGF 파일 · 클라우드</strong> 탭을 이용해 주세요.
@@ -639,6 +659,7 @@
         <button id="auto-extract-import-btn" class="navy-pill-btn" type="button">자동 추출 &amp; 가져오기</button>
       </div>
 
+      <!-- Windows PC PowerShell 추출 안내 패널 -->
       <div class="import-panel" data-import-panel="pc">
         <ol class="import-steps">
           <li class="import-step">
@@ -671,6 +692,7 @@
         </ol>
       </div>
 
+      <!-- iOS 기원 가져오기 안내 패널 -->
       <div class="import-panel" data-import-panel="ios" hidden>
         <ol class="import-steps">
           <li class="import-step">
@@ -697,6 +719,7 @@
         </ol>
       </div>
 
+      <!-- Android 기원 가져오기 안내 패널 -->
       <div class="import-panel" data-import-panel="android" hidden>
         <ol class="import-steps">
           <li class="import-step">
@@ -723,6 +746,7 @@
         </ol>
       </div>
 
+      <!-- Mac · 콘솔 기원 가져오기 안내 패널 -->
       <div class="import-panel" data-import-panel="mac" hidden>
         <ol class="import-steps">
           <li class="import-step">
@@ -747,6 +771,7 @@
         </ol>
       </div>
 
+      <!-- URL 직접 입력 안내 패널 -->
       <div class="import-panel" data-import-panel="url" hidden>
         <div class="direct-url-box">
           <h3>기원 기록 API URL 또는 웹뷰 URL 붙여넣기</h3>
@@ -754,6 +779,7 @@
         </div>
       </div>
 
+      <!-- 공용 URL/JSON 붙여넣기, 개인 CORS 프록시, 진행률 표시 영역 -->
       <div id="wish-url-shared-box" class="shared-url-import-box">
         <div class="import-step shared-step-card">
           <span class="step-num">✓</span>
@@ -823,6 +849,7 @@
         </p>
       </div>
 
+      <!-- UIGF JSON / Paimon.moe / CSV 파일 업로드 및 직접 붙여넣기 패널 -->
       <div class="import-panel" data-import-panel="file" hidden>
         <div id="wish-dropzone" class="file-dropzone">
           <span class="dropzone-icon" aria-hidden="true">↑</span>
@@ -944,6 +971,7 @@
       </div>
     </dialog>
 
+    <!-- 모바일 웹 앱 접속 및 PWA 홈 화면 설치 안내 모달 -->
     <dialog id="mobile-dialog" class="import-dialog" aria-labelledby="mobile-dialog-title">
       <div class="import-modal-head">
         <div>
@@ -992,6 +1020,7 @@
       </div>
     </dialog>
 
+    <!-- Firebase 이메일/Google 로그인 및 Firestore 연결 설정 모달 -->
     <dialog id="auth-dialog" class="import-dialog" aria-labelledby="auth-dialog-title">
       <div class="import-modal-head">
         <div>
@@ -1098,6 +1127,7 @@ service cloud.firestore {
       </div>
     </dialog>
 
+    <!-- 앱 환경설정 모달 (일반·테마 / 계정·동기화 / 데이터 백업·초기화) -->
     <dialog id="settings-dialog" class="import-dialog" aria-labelledby="settings-dialog-title">
       <div class="import-modal-head">
         <div>
@@ -1243,6 +1273,7 @@ service cloud.firestore {
       </div>
     </dialog>
 
+    <!-- 원석 · 천장 목표 확률 계산기(동적계획법 시뮬레이터) 모달 -->
     <dialog id="calc-dialog" class="import-dialog calc-dialog" aria-labelledby="calc-dialog-title">
       <div class="import-modal-head">
         <div>
@@ -1411,6 +1442,7 @@ service cloud.firestore {
       </div>
     </dialog>
 
+    <!-- 기원 통계 요약 카드(PNG 내보내기/복사) 생성 모달 -->
     <dialog id="share-card-dialog" class="import-dialog share-card-dialog" aria-labelledby="share-card-dialog-title">
       <div class="import-modal-head">
         <div>
@@ -1460,6 +1492,7 @@ service cloud.firestore {
       </div>
     </dialog>
 
+    <!-- 원신 리딤코드 목록 조회 및 직접 추가/복사 모달 -->
     <dialog id="redeem-dialog" class="import-dialog redeem-dialog" aria-labelledby="redeem-dialog-title">
       <div class="import-modal-head">
         <div>
@@ -1498,6 +1531,7 @@ service cloud.firestore {
       </div>
     </dialog>
 
+    <!-- Enka.Network UID 기반 캐릭터 빌드 카드 생성기 모달 -->
     <dialog id="build-card-dialog" class="import-dialog build-card-dialog" aria-labelledby="build-card-dialog-title">
       <div class="import-modal-head">
         <div>
@@ -1621,6 +1655,7 @@ service cloud.firestore {
       </div>
     </dialog>
 
+    <!-- 도감 캐릭터 상세 정보 모달 -->
     <dialog id="character-dialog" class="character-dialog" aria-label="캐릭터 상세 정보">
       <div class="dialog-close-bar">
         <button id="dialog-close" class="close-pill-btn dialog-close" type="button" aria-label="닫기">×</button>

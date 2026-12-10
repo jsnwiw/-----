@@ -1,6 +1,10 @@
 /* =========================================================
    라이트 모드 (풍경에 어우러지는 티바트 크리스탈 글래스 HUD UI)
+   - 역할: 다크 모드가 아닐 때(html:not([data-theme="dark"])) 적용되는 밝은 크리스탈 유리 질감,
+     반투명 카드·테이블·원소 그라데이션 이름·시간대 조명 조화 및 모바일 반응형 스타일 정의
    ========================================================= */
+
+/* ---------- 라이트 모드 기본 토큰 및 하늘 배경 ---------- */
 html:not([data-theme="dark"]) {
   color-scheme: light;
   color: #1c2c42;
@@ -228,6 +232,7 @@ html:not([data-theme="dark"]) .luck-metric-card {
     0 6px 20px rgba(20, 48, 86, 0.08);
 }
 
+/* ---------- 배너 카드 호버 · 천장 게이지 · 분포 차트 강조 ---------- */
 html:not([data-theme="dark"]) .banner-card:hover,
 html:not([data-theme="dark"]) .pulled-card:hover,
 html:not([data-theme="dark"]) .character-card:hover {
@@ -363,6 +368,7 @@ html:not([data-theme="dark"]) .detail-hero {
     linear-gradient(145deg, #6ba4dc, #b7dcf7);
 }
 
+/* ---------- 4·5성 카드 등급별 테두리 및 배경 ---------- */
 html:not([data-theme="dark"]) .character-card.rank-5,
 html:not([data-theme="dark"]) .pulled-card.rank-5,
 html:not([data-theme="dark"]) .owned-card.rank-5 {
@@ -461,6 +467,7 @@ html:not([data-theme="dark"])[data-dayphase="night"] .parchment-board {
   border-color: rgba(176, 206, 244, 0.76);
 }
 
+/* ---------- 라이트 모드 모바일(640px 이하) 상단바 · 플로팅 탭 ---------- */
 @media (max-width: 640px) {
   html:not([data-theme="dark"]) header.topbar {
     padding: 8px 12px;

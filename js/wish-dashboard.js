@@ -1,3 +1,9 @@
+/**
+ * @fileoverview 기원 대시보드 UI 렌더링 및 데이터 입출력 모듈.
+ * 배너별 천장 요약 카드, 5성/4성·캐릭터/무기 쇼케이스, 월별/버전별 타임라인,
+ * 천장 분포 히스토그램, 페이지네이션 이력 테이블, 파일 드롭/붙여넣기 및 UIGF v4.1 내보내기를 담당합니다.
+ */
+
 import { PAGE_SIZE } from "./constants.js";
 import {
   attachImageWithFallback,
@@ -28,6 +34,7 @@ import {
   pulledPityClass
 } from "./wish-engine.js";
 
+/** 쇼케이스 카드용 아바타 이미지 컨테이너를 생성합니다. (로딩 전 별 문양 폴백 표시) */
 function createPulledAvatarBox(name, rank) {
   const wrap = detailElement("div", "pulled-avatar-wrap");
   const fallback = detailElement("span", "", rank === 5 ? "★" : "✦");
@@ -46,6 +53,7 @@ function createPulledAvatarBox(name, rank) {
   return wrap;
 }
 
+/** 획득 쇼케이스 카드가 캐릭터 도감과 매칭되면 클릭/키보드로 상세 다이얼로그를 열 수 있게 연결합니다. */
 function attachCharacterModalTrigger(card, characterName) {
   const matched = findCharacterByNameOrId(characterName);
   if (!matched) return;
@@ -62,6 +70,9 @@ function attachCharacterModalTrigger(card, characterName) {
   });
 }
 
+/**
+ * 획득한 캐릭터/무기 쇼케이스 영역을 현재 모드(`five` | `four` | `char` | `weapon`)에 맞춰 렌더링합니다.
+ */
 export function renderPulledShowcase() {
   if (!state.currentAnalysis || !dom.wishPulledGrid || !dom.wishPulledCount || !dom.wishPulledEmpty) return;
   const activePool = dom.wishPoolFilter.value;
@@ -69,6 +80,7 @@ export function renderPulledShowcase() {
     ? state.currentAnalysis.records.filter((r) => r.poolKey === activePool)
     : state.currentAnalysis.records;
 
+  // 개별 기록 보기 모드 (5성 또는 4성 획득 내역 순서대로 나열)
   if (state.pulledViewMode === "five" || state.pulledViewMode === "four") {
     const targetRank = state.pulledViewMode === "five" ? 5 : 4;
     const list = poolRecords.filter((r) => r.rank === targetRank);
@@ -108,6 +120,7 @@ export function renderPulledShowcase() {
     return;
   }
 
+  // 누적 요약 모드 (보유 캐릭터 돌파 수 또는 무기 누적 획득 횟수 집계)
   const wantChar = state.pulledViewMode === "char";
   const grouped = new Map();
   poolRecords.forEach((record) => {
@@ -167,6 +180,9 @@ export function renderPulledShowcase() {
   );
 }
 
+/**
+ * 기원 풀별 요약 카드(301/302/200/500 및 기타 풀)를 렌더링하고 클릭 시 대시보드 필터를 토글합니다.
+ */
 export function renderBannerCards() {
   if (!state.currentAnalysis) return;
   const activePoolFilter = dom.wishPoolFilter.value;
@@ -241,6 +257,7 @@ export function renderBannerCards() {
       const totalRow = detailElement("p", "banner-total-row", `총 ${formatNumber(ps.totalPulls)}회 · 5성 ${ps.fiveStars.length}개`);
 
       body.append(pityRow, gaugeTrack, remRow, totalRow);
+      // 캐릭터 이벤트 기원(301)에 한해 v5.0 별빛 포착 스택 배지 표시
       if (poolKey === "301" && ps.totalPulls > 0) {
         const crRow = detailElement("div", "banner-cr-row");
         if (ps.crTracked) {
@@ -285,10 +302,14 @@ export function renderBannerCards() {
   );
 }
 
+/**
+ * 기원 소비 타임라인 차트(월별 또는 원신 버전별 막대 그래프)와 선택 구간의 5성 상세 내역을 렌더링합니다.
+ */
 export function renderWishTimeline() {
   if (!state.currentAnalysis || !dom.wishTimelineChart || !dom.wishTimelineSummary || !dom.wishTimelineCount) return;
 
   const activePool = dom.wishPoolFilter?.value || "";
+  // 시간 오름차순(과거 -> 최신)으로 정렬해 타임라인 버킷을 구성
   const poolRecords = (activePool
     ? state.currentAnalysis.records.filter((r) => r.poolKey === activePool)
     : state.currentAnalysis.records).slice().reverse();
@@ -411,6 +432,7 @@ export function renderWishTimeline() {
   }
 }
 
+/** 10뽑 단위(1~10회 ~ 81~90회) 5성 획득 천장 분포 막대 차트와 평균값을 렌더링합니다. */
 export function renderPityDistribution() {
   if (!state.currentAnalysis) return;
   const maxCount = Math.max(1, ...state.currentAnalysis.buckets.map((b) => b.count));
@@ -442,6 +464,7 @@ export function renderPityDistribution() {
   );
 }
 
+/** 현재 UI 필터(기원 풀, 성급, 아이템 유형, 검색어)가 적용된 기원 기록 배열을 반환합니다. */
 function getFilteredWishRecords() {
   if (!state.currentAnalysis) return [];
   const query = dom.wishSearch.value.trim().toLocaleLowerCase("ko");
@@ -461,6 +484,7 @@ function getFilteredWishRecords() {
   });
 }
 
+/** 필터링 및 페이지네이션(`PAGE_SIZE`)이 적용된 상세 기원 기록 테이블을 렌더링합니다. */
 export function renderWishHistoryTable() {
   const filtered = getFilteredWishRecords();
   dom.wishFilteredCount.textContent = formatNumber(filtered.length);
@@ -525,6 +549,9 @@ export function renderWishHistoryTable() {
   dom.wishNextPage.disabled = state.wishCurrentPage >= totalPages;
 }
 
+/**
+ * 현재 활성 UID 계정의 기원 기록을 분석하고 대시보드 전체 UI(요약, 배너, 쇼케이스, 타임라인, 분포, 운세, 테이블)를 갱신합니다.
+ */
 export function renderActiveAccountWishes() {
   const accountKeys = Object.keys(state.wishStore.accounts || {});
   if (accountKeys.length === 0) {
@@ -630,6 +657,11 @@ export function renderActiveAccountWishes() {
   if (dom.shareCardDialog?.open) hooks.renderWishShareCardCanvas?.();
 }
 
+/**
+ * 파싱된 UID별 기원 그룹을 정규화·중복 제거·병합(선택)하여 저장하고 대시보드 및 보유 로스터를 갱신합니다.
+ * @param {Array<{ uid: string, list: Array<object> }>} groups
+ * @param {{ merge?: boolean, sourceLabel?: string }} [options]
+ */
 export function saveAndDisplayWishGroups(groups, { merge = true, sourceLabel = "" } = {}) {
   let addedTotal = 0;
   let lastUid = state.wishStore.activeUid;
@@ -668,6 +700,10 @@ export function saveAndDisplayWishGroups(groups, { merge = true, sourceLabel = "
   );
 }
 
+/**
+ * 파일 선택 또는 드래그 앤 드롭으로 전달된 UIGF/Paimon.moe/CSV 파일 목록을 읽어 일괄 병합·저장합니다.
+ * @param {FileList|File[]} fileList
+ */
 export async function handleWishFiles(fileList) {
   const files = [...(fileList || [])].filter(Boolean);
   if (files.length === 0) return;
@@ -700,10 +736,14 @@ export async function handleWishFiles(fileList) {
   }
 }
 
+/** 단일 기원 기록 파일을 처리하는 편의 래퍼 */
 export async function handleWishFile(file) {
   return handleWishFiles(file ? [file] : []);
 }
 
+/**
+ * 현재 활성 계정의 기원 기록을 UIGF v4.1 표준 JSON 파일로 직렬화하여 다운로드(모바일은 Web Share API 공유)합니다.
+ */
 export async function exportActiveUigf() {
   const account = state.wishStore.accounts[state.wishStore.activeUid];
   if (!account || !account.items.length) return;
@@ -767,6 +807,7 @@ export async function exportActiveUigf() {
   setWishFeedback("UIGF v4.1 JSON 파일로 내보냈습니다.", "success");
 }
 
+/** 현재 활성 계정의 기원 기록을 로컬 저장소에서 삭제하고 다음 계정으로 전환합니다. */
 export function clearActiveWishHistory() {
   const uid = state.wishStore.activeUid;
   if (!uid) return;
@@ -778,6 +819,7 @@ export function clearActiveWishHistory() {
   setWishFeedback("선택한 계정의 기원 기록을 브라우저에서 지웠습니다.", "");
 }
 
+/** 기원 대시보드 내 탭, 드롭존, 붙여넣기, 계정 전환, 필터, 페이지네이션, 내보내기/삭제 이벤트를 바인딩합니다. */
 export function bindWishDashboardEvents() {
   document.querySelectorAll(".timeline-mode-pill").forEach((pill) => {
     pill.addEventListener("click", () => {

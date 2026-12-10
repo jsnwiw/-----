@@ -1,3 +1,9 @@
+/**
+ * @fileoverview 애플리케이션 전역 상수 정의 모듈.
+ * 외부 API 엔드포인트, localStorage 키, 테마/버전 메타데이터, 기원 배너 규칙 및 HoYoverse API 호스트 정보를 포함합니다.
+ */
+
+// 캐릭터·무기·초상화 데이터 조회용 외부 API 및 에셋 기본 URL
 export const YATTA_API_BASE = "https://gi.yatta.moe/api/v2/kr";
 export const YATTA_ASSET_BASE = "https://gi.yatta.moe/assets/UI";
 export const ENKA_ASSET_BASE = "https://enka.network/ui";
@@ -5,6 +11,7 @@ export const PRIMARY_API_BASE = "https://genshin-db-api.vercel.app/api/v5";
 export const FALLBACK_API_BASE = "https://genshin.jmp.blue";
 export const LANG = "ko";
 
+// Yatta API 원소 영문 키 -> 한국어 원소명 매핑
 export const YATTA_ELEMENTS = {
   Ice: "얼음",
   Wind: "바람",
@@ -15,6 +22,7 @@ export const YATTA_ELEMENTS = {
   Grass: "풀"
 };
 
+// Yatta API 무기군 코드 -> 한국어 무기명 매핑
 export const YATTA_WEAPONS = {
   WEAPON_SWORD_ONE_HAND: "한손검",
   WEAPON_CATALYST: "법구",
@@ -23,6 +31,7 @@ export const YATTA_WEAPONS = {
   WEAPON_POLE: "장병기"
 };
 
+// Yatta API 지역/소속 코드 -> 한국어 지역명 매핑
 export const YATTA_REGIONS = {
   MONDSTADT: "몬드",
   LIYUE: "리월",
@@ -41,6 +50,7 @@ export const YATTA_REGIONS = {
   HVISION: "티바트"
 };
 
+// 브라우저 localStorage 영속화 키 목록
 export const FAVORITES_KEY = "teyvat-archive-favorites";
 export const WISHES_STORAGE_KEY = "teyvat-station-wishes-v1";
 export const OWNED_STORAGE_KEY = "teyvat-station-owned-v1";
@@ -50,6 +60,7 @@ export const CALC_STORAGE_KEY = "teyvat-station-calc-v1";
 export const THEME_STORAGE_KEY = "teyvat-station-theme-v1";
 export const NATION_STORAGE_KEY = "teyvat-station-nation-v1";
 export const DAYPHASE_STORAGE_KEY = "teyvat-station-dayphase-v1";
+// 화면 시간대(여명/낮/황혼/밤) 테마 옵션
 export const DAY_PHASES = {
   auto: { id: "auto", label: "현재 시각 자동", icon: "🕒" },
   dawn: { id: "dawn", label: "새벽 여명", icon: "🌅" },
@@ -57,6 +68,7 @@ export const DAY_PHASES = {
   sunset: { id: "sunset", label: "황혼 노을", icon: "🌇" },
   night: { id: "night", label: "별빛 밤", icon: "🌙" }
 };
+// 티바트 국가별 UI 테마 옵션
 export const NATION_THEMES = {
   default: { id: "default", label: "티바트 기본", shortLabel: "티바트", icon: "✦" },
   mondstadt: { id: "mondstadt", label: "몬드 · 자유의 바람", shortLabel: "몬드", icon: "🍃" },
@@ -67,10 +79,13 @@ export const NATION_THEMES = {
   natlan: { id: "natlan", label: "나타 · 성화의 불", shortLabel: "나타", icon: "🔥" },
   snezhnaya: { id: "snezhnaya", label: "스네즈나야 · 서리의 극광", shortLabel: "스네즈나야", icon: "❄" }
 };
+// 리딤 코드 및 배너 아트 캐시 키
 export const REDEEM_STORAGE_KEY = "teyvat-station-redeem-v1";
 export const BANNER_ART_CACHE_KEY = "teyvat-station-banner-art-v1";
+// 별빛 포착(Capturing Radiance) 시스템이 도입된 v5.0 시작 시각 (KST 기준 기록 비교용)
 export const CAPTURING_RADIANCE_START = "2024-08-28 00:00:00";
 
+// 원신 주요 버전별 업데이트 시작일 (v1.0 ~ v5.8, 타임라인 버전 분류에 사용)
 export const GENSHIN_VERSION_DATES = [
   { version: "1.0", start: "2020-09-28" },
   { version: "1.1", start: "2020-11-11" },
@@ -117,6 +132,7 @@ export const GENSHIN_VERSION_DATES = [
   { version: "5.8", start: "2025-07-30" }
 ];
 
+// 클라우드 백업 파일명 및 기본 Firebase 연동 설정
 export const CLOUD_BACKUP_FILENAME = "teyvat-station-backup.json";
 
 export const DEFAULT_FIREBASE_CONFIG = {
@@ -126,6 +142,7 @@ export const DEFAULT_FIREBASE_CONFIG = {
   googleClientId: "906500222679-me0adln7org5eb18sri63b9mp7nj9b6i.apps.googleusercontent.com"
 };
 
+// 기원 이력 테이블 페이지당 행 수 및 기원 풀(301/302/200/500/100) 천장 메타데이터
 export const PAGE_SIZE = 10;
 
 export const WISH_POOLS = {
@@ -181,11 +198,13 @@ export const WISH_POOLS = {
   }
 };
 
+// 캐릭터 이벤트 기원 픽뚫(50/50 패배) 판별용 상시 5성 캐릭터 이름 집합 (한/영)
 export const STANDARD_5STAR_NAMES = new Set([
   "진", "다이루크", "모나", "각청", "치치", "타이나리", "데히야", "유메미즈키 미즈키", "미즈키",
   "jean", "diluc", "mona", "keqing", "qiqi", "tighnari", "dehya", "yumemizuki mizuki"
 ]);
 
+// 허용된 HoYoverse 공식 기원 API 호스트 -> 실제 요청 Base URL 매핑
 export const WISH_API_HOSTS = {
   "hk4e-api-os.hoyoverse.com": "https://public-operation-hk4e-sg.hoyoverse.com/",
   "hk4e-api-os.mihoyo.com": "https://public-operation-hk4e-sg.hoyoverse.com/",
@@ -194,6 +213,7 @@ export const WISH_API_HOSTS = {
   "public-operation-hk4e.mihoyo.com": "https://public-operation-hk4e.mihoyo.com/"
 };
 
+// 인게임 웹뷰 URL에서 추출 가능한 공식 웹뷰 호스트 집합
 export const WISH_WEBVIEW_HOSTS = new Set([
   "gs.hoyoverse.com",
   "webstatic-sea.hoyoverse.com",
@@ -202,13 +222,16 @@ export const WISH_WEBVIEW_HOSTS = new Set([
   "webstatic-sea.mihoyo.com"
 ]);
 
+// 공식 getGachaLog API 호출 시 전달할 허용 쿼리 파라미터 키 목록
 export const WISH_API_QUERY_KEYS = [
   "authkey", "authkey_ver", "sign_type", "auth_appid", "game_biz", "region",
   "game_uid", "device_type", "plat_type", "platform", "lang", "timezone", "timestamp"
 ];
 
+// 기원 조회 순서 (캐릭터 이벤트 -> 무기 -> 상시 -> 묶음 -> 초보자)
 export const WISH_GACHA_TYPES = ["301", "302", "200", "500", "100"];
 
+// 만료되지 않는 상시 리딤 코드 목록
 export const PERMANENT_REDEEM_CODES = [
   { code: "GENSHINGIFT", rewards: ["원석 ×50", "영웅의 경험 ×3"], permanent: true, source: "상시" }
 ];

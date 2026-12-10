@@ -1,3 +1,8 @@
+/**
+ * @file cloud-firebase.js
+ * @description 개인 클라우드 백업(GitHub Gist · 통합 JSON 파일)과 Firebase Auth(이메일/Google 로그인·계정 연결)
+ * 및 Firestore REST 기반 클라우드 동기화를 담당하는 모듈.
+ */
 import {
   CLOUD_BACKUP_FILENAME,
   DEFAULT_FIREBASE_CONFIG,
@@ -17,8 +22,9 @@ import {
 import { copyTextFromTextarea, detailElement, formatNumber } from "./utils.js";
 import { dedupeWishItems } from "./wish-engine.js";
 
-/* ---------------- Personal Cloud Backup & GitHub Gist ---------------- */
+/* ---------------- 개인 클라우드 백업 & GitHub Gist ---------------- */
 
+/** 로컬 기원 기록(sample 제외)·보유 캐릭터·명단을 통합 백업 JSON 객체로 직렬화 */
 export function buildCloudBackupPayload() {
   const realAccounts = {};
   Object.entries(state.wishStore.accounts || {}).forEach(([uid, acc]) => {
@@ -40,6 +46,7 @@ export function buildCloudBackupPayload() {
   };
 }
 
+/** 백업 JSON 페이로드를 검증한 뒤 병합(merge) 또는 덮어쓰기 모드로 상태·localStorage에 반영 */
 export function applyCloudBackupPayload(payload, { merge = true } = {}) {
   if (!payload || typeof payload !== "object") {
     throw new Error("백업 JSON 형식이 올바르지 않습니다.");
@@ -50,6 +57,7 @@ export function applyCloudBackupPayload(payload, { merge = true } = {}) {
   }
 
   if (merge) {
+    /* 기원 기록: UID별로 기존 내역과 합친 뒤 중복 제거 */
     const incomingAccounts = payload.wishes?.accounts || {};
     Object.entries(incomingAccounts).forEach(([uid, acc]) => {
       if (uid === "sample" || !Array.isArray(acc?.items)) return;
@@ -65,6 +73,7 @@ export function applyCloudBackupPayload(payload, { merge = true } = {}) {
       state.wishStore.activeUid = payload.wishes?.activeUid || Object.keys(state.wishStore.accounts)[0] || "";
     }
 
+    /* 보유 캐릭터 로스터: 계정별로 기존 데이터와 병합 */
     const incomingOwned = payload.owned || {};
     Object.entries(incomingOwned).forEach(([accountKey, roster]) => {
       if (!roster || typeof roster !== "object") return;
@@ -80,6 +89,7 @@ export function applyCloudBackupPayload(payload, { merge = true } = {}) {
       });
     }
   } else {
+    /* 덮어쓰기 모드: 백업 파일 데이터로 로컬 상태 전체 교체 */
     state.wishStore = payload.wishes?.accounts
       ? { activeUid: payload.wishes.activeUid || "", accounts: payload.wishes.accounts }
       : { activeUid: "", accounts: {} };
@@ -97,6 +107,7 @@ export function applyCloudBackupPayload(payload, { merge = true } = {}) {
   updateCloudLocalSummary();
 }
 
+/** 클라우드 모달 상단의 로컬 보유 현황 요약 텍스트 갱신 */
 export function updateCloudLocalSummary() {
   const wishCount = Object.entries(state.wishStore.accounts || {})
     .filter(([uid]) => uid !== "sample")
@@ -108,6 +119,7 @@ export function updateCloudLocalSummary() {
   dom.cloudLocalSummary.textContent = `로컬 현황: 기원 ${formatNumber(wishCount)}개 · 보유 ${ownedCount}명 · 명단 ${state.favorites.size}명${syncNote}`;
 }
 
+/** 저장된 GitHub Gist 설정값을 클라우드 모달 입력 필드에 동기화 */
 export function syncCloudInputsFromState() {
   dom.ghTokenInput.value = state.cloudSettings.ghToken || "";
   dom.ghGistIdInput.value = state.cloudSettings.ghGistId || "";
@@ -115,6 +127,7 @@ export function syncCloudInputsFromState() {
   updateCloudLocalSummary();
 }
 
+/** GitHub REST API 요청 래퍼 (401/403/404 상태 코드별 안내 메시지 변환 포함) */
 async function githubGistRequest(path, token, { method = "GET", body } = {}) {
   const headers = {
     Accept: "application/vnd.github+json",
@@ -142,6 +155,7 @@ async function githubGistRequest(path, token, { method = "GET", body } = {}) {
   return res.json();
 }
 
+/** 계정 내 기존 백업 파일명(CLOUD_BACKUP_FILENAME)을 가진 Gist ID 탐색 */
 async function findExistingBackupGistId(token) {
   const gists = await githubGistRequest("/gists?per_page=50", token);
   const match = Array.isArray(gists)
@@ -150,6 +164,7 @@ async function findExistingBackupGistId(token) {
   return match?.id || "";
 }
 
+/** 현재 로컬 데이터를 GitHub 비공개 Gist에 저장(기존 Gist 갱신, 404 또는 미지정 시 신규 생성) */
 export async function saveToGitHubGist({ silent = false } = {}) {
   const token = (dom.ghTokenInput.value || state.cloudSettings.ghToken || "").trim();
   if (!token) {
@@ -225,6 +240,7 @@ export async function saveToGitHubGist({ silent = false } = {}) {
   }
 }
 
+/** GitHub 비공개 Gist에서 백업 JSON을 불러와 로컬 상태에 복원 (truncated 시 raw_url 추가 요청) */
 export async function loadFromGitHubGist() {
   const token = dom.ghTokenInput.value.trim();
   if (!token) {
@@ -273,6 +289,7 @@ export async function loadFromGitHubGist() {
   }
 }
 
+/** 데이터 변경 시 활성화된 클라우드(GitHub Gist / Firebase)로 1.5초 디바운스 자동 동기화 예약 */
 export function scheduleAutoCloudSync() {
   const canGh = Boolean(state.cloudSettings.ghAutoSync && state.cloudSettings.ghToken);
   const canFb = Boolean(state.firebaseState?.autoSync && state.firebaseState?.session?.refreshToken && getActiveFirebaseConfig()?.apiKey);
@@ -284,19 +301,21 @@ export function scheduleAutoCloudSync() {
   }, 1500);
 }
 
-/* ---------------- Firebase Auth (Web Compat SDK) & Firestore Sync ---------------- */
+/* ---------------- Firebase Auth (Web Compat SDK) & Firestore 동기화 ---------------- */
 
 let firebaseSdkApp = null;
 let firebaseSdkAuth = null;
 let firebaseSdkConfigKey = "";
 let firebaseSdkRedirectHandled = false;
 
+/** 사이트 전역 Firebase 설정(정적 설정 파일 또는 기본 내장 설정) 활성화 여부 확인 */
 export function isSiteWideFirebaseEnabled() {
   if (state.siteFirebaseConfig?.apiKey && state.siteFirebaseConfig?.projectId) return true;
   if (DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) return true;
   return false;
 }
 
+/** 우선순위(사이트 전역 설정 → 기본 설정 → 사용자 저장 설정)에 따라 유효한 Firebase 설정 반환 */
 export function getActiveFirebaseConfig() {
   if (state.siteFirebaseConfig?.apiKey && state.siteFirebaseConfig?.projectId) return state.siteFirebaseConfig;
   if (DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) return DEFAULT_FIREBASE_CONFIG;
@@ -305,6 +324,7 @@ export function getActiveFirebaseConfig() {
   return null;
 }
 
+/** Firebase Auth User 객체에서 ID 토큰과 로그인 제공자(이메일/Google) 목록을 추출해 세션 갱신 */
 async function syncSessionFromFirebaseUser(user, explicitIdToken = "") {
   if (!user) return null;
   const idToken = explicitIdToken || (await user.getIdToken());
@@ -331,6 +351,7 @@ async function syncSessionFromFirebaseUser(user, explicitIdToken = "") {
   return state.firebaseState.session;
 }
 
+/** Firebase Compat Auth 인스턴스를 초기화(또는 재사용)하고 리다이렉트 로그인 결과를 처리 */
 export function ensureFirebaseSdkAuth() {
   const cfg = getActiveFirebaseConfig();
   if (!cfg?.apiKey || !cfg?.projectId) return null;
@@ -355,15 +376,17 @@ export function ensureFirebaseSdkAuth() {
   firebaseSdkAuth = firebaseSdkApp.auth();
   firebaseSdkConfigKey = configKey;
 
+  /* 인증 상태 변화 시 로컬 세션과 UI를 최신 상태로 유지 */
   firebaseSdkAuth.onAuthStateChanged(async (user) => {
     if (!user) return;
     try {
       await syncSessionFromFirebaseUser(user);
     } catch {
-      // Ignore background state sync error
+      // 백그라운드 세션 동기화 오류 무시
     }
   });
 
+  /* 팝업 차단 등으로 리다이렉트 로그인을 거친 경우 앱당 1회만 결과 회수 */
   if (!firebaseSdkRedirectHandled) {
     firebaseSdkRedirectHandled = true;
     firebaseSdkAuth
@@ -407,6 +430,7 @@ export function ensureFirebaseSdkAuth() {
   return firebaseSdkAuth;
 }
 
+/** HTTP(S) 환경에서 선택적 사이트 공용 설정 파일(./firebase-config.json) 로드 */
 export async function loadSiteFirebaseConfig() {
   if (window.location.protocol === "file:") return;
   try {
@@ -428,6 +452,7 @@ export async function loadSiteFirebaseConfig() {
   }
 }
 
+/** 사용자가 붙여넣은 JSON 또는 JS 객체 형태의 Firebase 설정 텍스트에서 필수 키 파싱 */
 function parseFirebaseConfigText(rawText) {
   const text = String(rawText || "").trim();
   if (!text) {
@@ -460,6 +485,7 @@ function parseFirebaseConfigText(rawText) {
   return { apiKey, authDomain, projectId, googleClientId };
 }
 
+/** Firebase REST API 및 Compat SDK 오류 코드를 사용자 친화적 한국어 안내로 변환 */
 function mapFirebaseErrorMessage(code) {
   const domainLabel = window.location.hostname || window.location.origin;
   const map = {
@@ -501,6 +527,7 @@ function mapFirebaseErrorMessage(code) {
   return map[key] || `Firebase 인증 오류: ${code || "알 수 없는 오류"}`;
 }
 
+/** 로그인 세션, Google 연결 상태, 상단 계정 버튼 및 연결 배지 UI 일괄 갱신 */
 export function updateAuthUiState() {
   const cfg = getActiveFirebaseConfig();
   const siteWide = isSiteWideFirebaseEnabled();
@@ -566,6 +593,7 @@ export function updateAuthUiState() {
   }
 }
 
+/** Firebase 로그인/동기화 모달 열기 */
 export function openAuthDialog({ updateHash = true } = {}) {
   hooks.closeAllModalsExcept?.(dom.authDialog);
   if (!state.firebaseState) state.firebaseState = loadFirebaseState();
@@ -581,6 +609,7 @@ export function openAuthDialog({ updateHash = true } = {}) {
   }
 }
 
+/** Firebase 로그인/동기화 모달 닫기 및 URL 해시 복원 */
 export function closeAuthDialog() {
   if (dom.authDialog && dom.authDialog.open) {
     dom.authDialog.close();
@@ -590,6 +619,7 @@ export function closeAuthDialog() {
   }
 }
 
+/** Firebase Identity Toolkit REST API 직접 호출 (SDK 미로드 환경 폴백용) */
 async function firebaseIdentityRequest(endpoint, body) {
   const cfg = getActiveFirebaseConfig();
   if (!cfg) {
@@ -608,6 +638,7 @@ async function firebaseIdentityRequest(endpoint, body) {
   return data;
 }
 
+/** 만료 임박 시 SDK 또는 refreshToken 엔드포인트로 유효한 Firebase ID 토큰 확보 */
 export async function ensureFreshFirebaseIdToken() {
   const cfg = getActiveFirebaseConfig();
   const sdkAuth = ensureFirebaseSdkAuth();
@@ -662,6 +693,7 @@ export async function ensureFreshFirebaseIdToken() {
   return state.firebaseState.session.idToken;
 }
 
+/** 인증 요청 진행 중 중복 클릭 방지를 위한 버튼 비활성화 토글 */
 function setAuthBusy(busy) {
   if (dom.authLoginBtn) dom.authLoginBtn.disabled = busy;
   if (dom.authSignupBtn) dom.authSignupBtn.disabled = busy;
@@ -670,6 +702,7 @@ function setAuthBusy(busy) {
   if (dom.authLinkGoogleBtn) dom.authLinkGoogleBtn.disabled = busy;
 }
 
+/** REST 로그인 시 계정에 연결된 인증 제공자(password/google.com 등) 목록 조회 */
 async function refreshFirebaseProviders(idToken) {
   try {
     const lookup = await firebaseIdentityRequest("lookup", { idToken });
@@ -683,6 +716,7 @@ async function refreshFirebaseProviders(idToken) {
   return null;
 }
 
+/** Google OAuth 팝업 로그인 또는 기존 계정에 Google 제공자 연결 (팝업 차단 시 리다이렉트 폴백) */
 export async function handleFirebaseGoogleAuth({ linkMode = false } = {}) {
   const feedbackEl = linkMode ? dom.fbSyncFeedback : dom.authFeedback;
   const cfg = getActiveFirebaseConfig();
@@ -772,6 +806,7 @@ export async function handleFirebaseGoogleAuth({ linkMode = false } = {}) {
   }
 }
 
+/** 이메일 기반 로그인·회원가입·비밀번호 재설정 처리 (Compat SDK 우선, 미사용 시 REST API 폴백) */
 export async function handleFirebaseAuthSubmit(mode) {
   const email = (dom.authEmailInput?.value || "").trim();
   const password = dom.authPasswordInput?.value || "";
@@ -861,6 +896,7 @@ export async function handleFirebaseAuthSubmit(mode) {
   }
 }
 
+/** Firestore REST API(PATCH)로 users/{uid} 문서에 로컬 백업 JSON 저장 및 403 권한 오류 안내 */
 export async function saveToFirebaseCloud({ silent = false } = {}) {
   const cfg = getActiveFirebaseConfig();
   const session = state.firebaseState?.session;
@@ -912,6 +948,7 @@ export async function saveToFirebaseCloud({ silent = false } = {}) {
   }
 }
 
+/** Firestore REST API(GET)로 users/{uid} 문서에서 백업 JSON 조회 및 로컬 반영 (404/403 처리) */
 export async function loadFromFirebaseCloud({ silent = false } = {}) {
   const cfg = getActiveFirebaseConfig();
   const session = state.firebaseState?.session;
@@ -960,6 +997,7 @@ export async function loadFromFirebaseCloud({ silent = false } = {}) {
   }
 }
 
+/** 로컬 Firebase 세션 제거 및 Compat Auth SDK 로그아웃 */
 export function logoutFirebaseUser() {
   if (!state.firebaseState) state.firebaseState = loadFirebaseState();
   state.firebaseState.session = null;
@@ -970,8 +1008,9 @@ export function logoutFirebaseUser() {
   setCloudFeedback(dom.authFeedback, "로그아웃되었습니다.", "");
 }
 
-/* ---------------- Integrated Backup File & Cloud Modal ---------------- */
+/* ---------------- 통합 파일 백업 & 클라우드 모달 ---------------- */
 
+/** 통합 백업 JSON을 파일 시스템 선택기(미지원 시 Blob 다운로드)로 로컬 저장 */
 export async function saveIntegratedBackupFile() {
   const payload = buildCloudBackupPayload();
   const jsonText = JSON.stringify(payload, null, 2);
@@ -1002,6 +1041,7 @@ export async function saveIntegratedBackupFile() {
   setCloudFeedback(dom.cloudFileFeedback, "통합 백업 파일(teyvat-station-backup.json)을 다운로드했습니다.", "success");
 }
 
+/** 사용자가 선택한 통합 백업 JSON 파일을 파싱해 로컬 데이터 복원 */
 export async function loadIntegratedBackupFile(file) {
   if (!file) return;
   try {
@@ -1019,6 +1059,7 @@ export async function loadIntegratedBackupFile(file) {
   }
 }
 
+/** 클라우드 모달 내부 탭(GitHub Gist / 파일 백업 등) 전환 */
 export function switchCloudTab(tabName) {
   document.querySelectorAll(".cloud-tab").forEach((btn) => {
     btn.setAttribute("aria-selected", String(btn.dataset.cloudTab === tabName));
@@ -1028,6 +1069,7 @@ export function switchCloudTab(tabName) {
   });
 }
 
+/** 개인 클라우드 백업 모달 열기 */
 export function openCloudDialog({ updateHash = true } = {}) {
   hooks.closeAllModalsExcept?.(dom.cloudDialog);
   syncCloudInputsFromState();
@@ -1039,6 +1081,7 @@ export function openCloudDialog({ updateHash = true } = {}) {
   }
 }
 
+/** 개인 클라우드 백업 모달 닫기 */
 export function closeCloudDialog() {
   if (dom.cloudDialog.open) {
     dom.cloudDialog.close();
@@ -1048,6 +1091,7 @@ export function closeCloudDialog() {
   }
 }
 
+/** 인증 모달, Firebase 설정/동기화, 클라우드 모달(Gist·파일 백업) 관련 DOM 이벤트 바인딩 */
 export function bindCloudFirebaseEvents() {
   dom.openAuthBtn?.addEventListener("click", () => openAuthDialog());
   dom.authDialogClose?.addEventListener("click", closeAuthDialog);

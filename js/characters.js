@@ -1,3 +1,8 @@
+/**
+ * 캐릭터·무기 도감 데이터 로딩, 이미지 폴백, 배너 아트 해석 및 상세 모달 모듈
+ * - Yatta API(1차) → genshin-db(2차) → genshin.dev(3차) 순으로 도감을 로드하고,
+ *   카드 그리드 렌더링, 내 명단(즐겨찾기) 토글, 동적 픽업 배너 아트 해석 및 캐릭터 상세 다이얼로그를 처리합니다.
+ */
 import {
   ENKA_ASSET_BASE,
   FALLBACK_API_BASE,
@@ -9,10 +14,26 @@ import {
   YATTA_REGIONS,
   YATTA_WEAPONS
 } from "./constants.js";
+/**
+ * 캐릭터·무기 도감 데이터 로딩, 이미지 폴백, 배너 아트 해석 및 상세 모달 모듈
+ * - Yatta API(1차) → genshin-db(2차) → genshin.dev(3차) 순으로 도감을 로드하고,
+ *   카드 그리드 렌더링, 내 명단(즐겨찾기) 토글, 동적 픽업 배너 아트 해석 및 캐릭터 상세 다이얼로그를 처리합니다.
+ */
 import { dom, setStatus } from "./dom.js";
+/**
+ * 캐릭터·무기 도감 데이터 로딩, 이미지 폴백, 배너 아트 해석 및 상세 모달 모듈
+ * - Yatta API(1차) → genshin-db(2차) → genshin.dev(3차) 순으로 도감을 로드하고,
+ *   카드 그리드 렌더링, 내 명단(즐겨찾기) 토글, 동적 픽업 배너 아트 해석 및 캐릭터 상세 다이얼로그를 처리합니다.
+ */
 import { hooks, saveBannerArtCache, saveFavorites, state } from "./state.js";
+/**
+ * 캐릭터·무기 도감 데이터 로딩, 이미지 폴백, 배너 아트 해석 및 상세 모달 모듈
+ * - Yatta API(1차) → genshin-db(2차) → genshin.dev(3차) 순으로 도감을 로드하고,
+ *   카드 그리드 렌더링, 내 명단(즐겨찾기) 토글, 동적 픽업 배너 아트 해석 및 캐릭터 상세 다이얼로그를 처리합니다.
+ */
 import { cleanGameRichText, detailElement, elementSlugFromVision, fetchJson, isStandard5Star, titleCase } from "./utils.js";
 
+// 캐릭터 항목에서 사용 가능한 일러스트/아이콘 URL 후보를 우선순위대로 중복 제거 수집
 function collectImageCandidates(item) {
   const iconName = item.icon || item.images?.filename_icon || "";
   const slug = iconName.startsWith("UI_AvatarIcon_") ? iconName.slice("UI_AvatarIcon_".length) : "";
@@ -31,12 +52,14 @@ function collectImageCandidates(item) {
   return [...new Set(raw.filter((u) => typeof u === "string" && /^https?:\/\//i.test(u)))];
 }
 
+// 기원 테이블·생일 위젯 등 소형 아바타용 아이콘 URL 반환
 function smallIconUrl(item) {
   const iconName = item.icon || item.images?.filename_icon || "";
   if (iconName) return `${YATTA_ASSET_BASE}/${encodeURIComponent(iconName)}.png`;
   return item.images?.hoyowiki_icon || item.image || "";
 }
 
+// Yatta API(`/avatar`) 응답 객체를 내부 표준 캐릭터 배열로 정규화하고 출시일/ID 내림차순 정렬
 function normalizeYattaAvatars(payload) {
   const itemsObj = payload?.data?.items;
   if (!itemsObj || typeof itemsObj !== "object") {
@@ -78,6 +101,7 @@ function normalizeYattaAvatars(payload) {
     .sort((a, b) => b.release - a.release || b.idNum - a.idNum || a.name.localeCompare(b.name, "ko"));
 }
 
+// genshin-db / genshin.dev 폴백 API 배열 응답을 내부 표준 형식으로 정규화
 function normalizeList(data) {
   if (!Array.isArray(data)) {
     throw new Error("캐릭터 목록 응답 형식이 올바르지 않습니다.");
@@ -102,10 +126,12 @@ function normalizeList(data) {
     });
 }
 
+/** genshin.dev 기준 캐릭터 이미지 URL을 생성합니다. */
 export function imageUrl(id, type = "portrait") {
   return `${FALLBACK_API_BASE}/characters/${encodeURIComponent(id)}/${type}`;
 }
 
+/** 캐릭터의 이미지 후보 URL 배열을 반환합니다. */
 export function characterImages(character) {
   if (Array.isArray(character.imageCandidates) && character.imageCandidates.length) {
     return character.imageCandidates;
@@ -114,10 +140,14 @@ export function characterImages(character) {
   return character.source === "genshin-db" ? [] : [imageUrl(character.id)];
 }
 
+/** 캐릭터의 대표 이미지 URL(첫 번째 후보)을 반환합니다. */
 export function characterImage(character) {
   return characterImages(character)[0] || "";
 }
 
+/**
+ * `<img>` 요소에 후보 URL 배열을 순서대로 시도해 로드 실패 시 다음 URL로 자동 폴백합니다.
+ */
 export function attachImageWithFallback(image, candidates, { onLoad, onFail } = {}) {
   const queue = [...candidates];
   if (!queue.length) {
@@ -140,6 +170,7 @@ export function attachImageWithFallback(image, candidates, { onLoad, onFail } = 
   return true;
 }
 
+/** 기원 기록 테이블/쇼케이스 아이콘 매칭용 이름→아이콘 URL 맵을 재구성합니다. */
 export function rebuildCharacterIconMap() {
   state.characterIconMap = new Map();
   state.characters.forEach((c) => {
@@ -150,11 +181,13 @@ export function rebuildCharacterIconMap() {
   });
 }
 
+/** 기원 기록 아이템 이름(캐릭터 또는 무기)에 해당하는 아이콘 URL을 조회합니다. */
 export function getWishAvatarUrl(name) {
   const key = String(name || "").trim().toLowerCase();
   return state.characterIconMap.get(key) || state.weaponIconMap.get(key) || "";
 }
 
+/** ID, baseId, 원본 이름 또는 표시 이름으로 도감 캐릭터를 찾습니다. */
 export function findCharacterByNameOrId(nameOrId) {
   const target = String(nameOrId || "").trim().toLowerCase();
   if (!target) return null;
@@ -166,6 +199,7 @@ export function findCharacterByNameOrId(nameOrId) {
   ) || null;
 }
 
+/** 기원 기록 항목이 캐릭터인지(또는 무기인지) itemType 및 도감 매칭으로 판별합니다. */
 export function isCharacterWishRecord(record) {
   const t = String(record?.itemType || "");
   if (/무기|weapon/i.test(t)) return false;
@@ -180,6 +214,7 @@ export function isWeaponWishRecord(record) {
   return !findCharacterByNameOrId(record?.name);
 }
 
+// 캐릭터 가챠 일러스트 및 아이콘 후보를 묶어 동적 배너 아트 객체 생성
 function buildDynamicCharArt(char, subtitlePrefix) {
   if (!char) return null;
   const iconName = char.icon || "";
@@ -204,6 +239,7 @@ function buildDynamicCharArt(char, subtitlePrefix) {
   };
 }
 
+// 무기 가챠/각성 일러스트 후보를 묶어 무기 배너 아트 객체 생성
 function buildDynamicWeaponArt(weapon) {
   if (!weapon?.icon) return null;
   const iconName = String(weapon.icon);
@@ -226,6 +262,10 @@ function buildDynamicWeaponArt(weapon) {
   };
 }
 
+/**
+ * 배너 풀 키(301: 이벤트, 302: 무기, 200: 상시, 500: 묶음, 100: 초행자)에 맞춰
+ * 출시일·한정 여부 기반으로 동적 배너 일러스트와 대표 이름을 해석합니다.
+ */
 export function resolveDynamicBannerArt(poolKey, {
   characters = state.characters,
   weapons = state.latestWeapons,
@@ -275,6 +315,7 @@ export function resolveDynamicBannerArt(poolKey, {
   return null;
 }
 
+/** 모든 기원 풀의 동적 배너 아트를 미리 해석해 로컬 캐시에 저장합니다. */
 export function refreshBannerArtCache() {
   const nextCache = {};
   ["301", "302", "200", "500", "100"].forEach((key) => {
@@ -287,6 +328,7 @@ export function refreshBannerArtCache() {
   }
 }
 
+/** Yatta 무기 목록을 비동기로 불러와 무기 아이콘 맵, ID 맵 및 최신 5성 무기 목록을 갱신합니다. */
 export async function loadYattaWeapons() {
   try {
     const payload = await fetchJson(`${YATTA_API_BASE}/weapon`);
@@ -318,10 +360,11 @@ export async function loadYattaWeapons() {
       hooks.renderWishHistoryTable?.();
     }
   } catch {
-    // Optional enhancement for wish weapon icons
+    // 기원 기록 무기 아이콘 보강용 선택 기능으로 실패해도 무시
   }
 }
 
+// <select> 필터 옵션을 한국어 가나다순으로 채우고 기존 선택값 유지
 function fillSelect(select, values, placeholder) {
   const previous = select.value;
   select.replaceChildren(new Option(placeholder, ""));
@@ -331,6 +374,7 @@ function fillSelect(select, values, placeholder) {
   if (values.has(previous)) select.value = previous;
 }
 
+/** 도감 캐릭터에서 원소·무기 종류를 추출해 필터 셀렉트 박스를 채웁니다. */
 export function populateFilters() {
   const elements = new Set();
   const weapons = new Set();
@@ -343,6 +387,7 @@ export function populateFilters() {
   fillSelect(dom.ownedElementFilter, elements, "모든 원소");
 }
 
+// 검색어, 원소, 무기, 내 명단(즐겨찾기) 필터를 적용한 캐릭터 목록 반환
 function getVisibleCharacters() {
   const query = dom.searchInput.value.trim().toLocaleLowerCase("ko");
   return state.characters.filter((character) => {
@@ -355,6 +400,7 @@ function getVisibleCharacters() {
   });
 }
 
+// 도감 그리드에 표시할 단일 캐릭터 카드 DOM 생성
 function createCard(character) {
   const card = document.createElement("article");
   card.className = "character-card";
@@ -424,6 +470,7 @@ function createCard(character) {
   return card;
 }
 
+/** 필터링된 캐릭터 카드 목록, 즐겨찾기 수 및 빈 상태 안내를 렌더링합니다. */
 export function renderCharacters() {
   const visible = getVisibleCharacters();
   dom.grid.replaceChildren(...visible.map(createCard));
@@ -437,6 +484,7 @@ export function renderCharacters() {
   dom.emptyState.hidden = visible.length > 0;
 }
 
+/** 특정 캐릭터를 내 명단(즐겨찾기)에 추가하거나 제거하고 저장 후 다시 그립니다. */
 export function toggleFavorite(id) {
   if (state.favorites.has(id)) state.favorites.delete(id);
   else state.favorites.add(id);
@@ -444,6 +492,7 @@ export function toggleFavorite(id) {
   renderCharacters();
 }
 
+// 캐릭터 상세 다이얼로그 내부(히어로 배너, 기본 정보, 소개, 특성 목록) 렌더링
 function renderDetail(detail, id) {
   const elSlug = elementSlugFromVision(detail.vision);
   const hero = detailElement("div", "detail-hero");
@@ -496,6 +545,7 @@ function renderDetail(detail, id) {
   requestAnimationFrame(syncDialogScrollFades);
 }
 
+// 상세 모달 본문의 상·하단 스크롤 페이드 마스크 표시 상태를 갱신
 function syncDialogScrollFades() {
   const el = dom.dialogContent;
   if (!el) return;
@@ -509,6 +559,7 @@ function syncDialogScrollFades() {
   el.dataset.fadeBottom = String(el.scrollTop < maxScroll - 8);
 }
 
+/** 캐릭터 상세 모달을 열고 Yatta 또는 폴백 API에서 특성·생일·프로필을 불러와 표시합니다. */
 export async function openCharacter(character) {
   if (character.source === "genshin-db") {
     renderDetail(character, character.id);
@@ -558,6 +609,9 @@ export async function openCharacter(character) {
   }
 }
 
+/**
+ * Yatta → genshin-db → genshin.dev 순으로 폴백하며 캐릭터 도감을 로드하고 연동 위젯·필터·로스터를 갱신합니다.
+ */
 export async function loadCharacters() {
   dom.retryButton.hidden = true;
   dom.emptyState.hidden = true;
@@ -633,6 +687,7 @@ export async function loadCharacters() {
   }
 }
 
+/** 검색창, 필터, 내 명단 토글 및 캐릭터 상세 모달 닫기·스크롤 이벤트를 바인딩합니다. */
 export function bindCharacterEvents() {
   dom.searchInput.addEventListener("input", renderCharacters);
   dom.elementFilter.addEventListener("change", renderCharacters);

@@ -1,9 +1,15 @@
+/**
+ * 캐릭터 빌드 카드 캔버스 생성·편집·내보내기 모듈
+ * - Enka.Network 쇼케이스 데이터(스탯, 무기, 5부위 성유물 및 치명가치 CV)를 파싱하거나 수동 입력을 받아
+ *   1200x630(2x 레티나) 빌드 카드를 캔버스에 렌더링하고 PNG 저장/클립보드 복사/공유를 지원합니다.
+ */
 import { ENKA_ASSET_BASE, YATTA_ASSET_BASE } from "./constants.js";
 import { findCharacterByNameOrId } from "./characters.js";
 import { dom, setCloudFeedback } from "./dom.js";
 import { hooks, saveCloudSettings, state } from "./state.js";
 import { drawRoundedRect, fetchEnkaUidProfile, formatNumber, truncateCanvasText } from "./utils.js";
 
+// 성유물 장착 슬롯 ID → 한국어 부위명 매핑
 const SLOT_LABELS = {
   EQUIP_BRACER: "생명의 꽃",
   EQUIP_NECKLACE: "죽음의 깃털",
@@ -12,6 +18,7 @@ const SLOT_LABELS = {
   EQUIP_DRESS: "이성의 왕관"
 };
 
+// Enka.Network 성유물 주/부옵션 프로퍼티 ID → 축약 표시명 매핑
 const PROP_SHORT = {
   FIGHT_PROP_HP: "HP",
   FIGHT_PROP_HP_PERCENT: "HP%",
@@ -34,6 +41,7 @@ const PROP_SHORT = {
   FIGHT_PROP_ICE_ADD_HURT: "얼음피해%"
 };
 
+// 원소별 카드 배경 글로우 포인트 컬러
 const ELEMENT_ACCENTS = {
   "불": "#e86e4b",
   "물": "#4f9ce8",
@@ -44,9 +52,11 @@ const ELEMENT_ACCENTS = {
   "바위": "#e3b34b"
 };
 
+// CORS 이미지 Promise 캐시 및 최신 비동기 렌더 취소용 시퀀스 번호
 const buildImageCache = new Map();
 let buildRenderSeq = 0;
 
+// 캔버스 오염(tainted canvas)을 방지하기 위해 CORS 쿼리 파라미터와 5초 타임아웃으로 이미지 로드
 function loadCorsImage(url) {
   if (!url) return Promise.resolve(null);
   if (buildImageCache.has(url)) return buildImageCache.get(url);
@@ -73,6 +83,7 @@ function loadCorsImage(url) {
   return prom;
 }
 
+// 고정 수치 스탯은 정수로, 백분율 스탯은 소수점 1자리 '%' 형식으로 포매팅
 function formatPropValue(prop, val) {
   const num = Number(val || 0);
   if (prop === "FIGHT_PROP_HP" || prop === "FIGHT_PROP_ATTACK" || prop === "FIGHT_PROP_DEFENSE" || prop === "FIGHT_PROP_ELEMENT_MASTERY") {
@@ -81,6 +92,10 @@ function formatPropValue(prop, val) {
   return `${num.toFixed(1)}%`;
 }
 
+/**
+ * Enka.Network 아바타 객체(`fightPropMap`, `equipList` 등)를 빌드 카드 상태 구조로 파싱합니다.
+ * 각 성유물의 치명타 확률*2 + 치명타 피해로 부위별 치명가치(CV)를 함께 산출합니다.
+ */
 export function parseEnkaAvatarToBuild(avatar, playerInfo = {}) {
   const avatarId = String(avatar?.avatarId ?? avatar?.avatarID ?? "");
   const matched = findCharacterByNameOrId(avatarId);
@@ -162,12 +177,14 @@ export function parseEnkaAvatarToBuild(avatar, playerInfo = {}) {
   };
 }
 
+/** 파싱된 빌드 데이터를 상태에 반영하고 입력 폼과 캔버스를 즉시 갱신합니다. */
 export function applyBuildToState(parsed) {
   Object.assign(state.buildCardState, parsed);
   syncBuildInputsFromState();
   renderBuildCardCanvas();
 }
 
+/** 현재 `state.buildCardState` 값을 모달 내 입력 필드들에 동기화합니다. */
 export function syncBuildInputsFromState() {
   const bs = state.buildCardState;
   if (dom.buildCardCharSelect && bs.charId) dom.buildCardCharSelect.value = bs.charId;
@@ -188,6 +205,7 @@ export function syncBuildInputsFromState() {
   if (dom.buildCardNicknameInput) dom.buildCardNicknameInput.value = bs.nickname;
 }
 
+/** 모달 내 입력 필드 값을 범위 제한과 함께 `state.buildCardState`로 읽어옵니다. */
 export function readBuildInputsToState() {
   const bs = state.buildCardState;
   if (dom.buildCardCharSelect?.value) bs.charId = dom.buildCardCharSelect.value;
@@ -208,6 +226,7 @@ export function readBuildInputsToState() {
   bs.nickname = (dom.buildCardNicknameInput?.value || "").trim();
 }
 
+/** 도감 캐릭터 목록으로 빌드 카드 캐릭터 선택 드롭다운을 채웁니다. */
 export function refreshBuildCardCatalog() {
   if (!dom.buildCardCharSelect) return;
   const prev = dom.buildCardCharSelect.value || state.buildCardState.charId;
@@ -228,6 +247,7 @@ export function refreshBuildCardCatalog() {
   }
 }
 
+/** UID로 Enka.Network 프로필을 조회해 쇼케이스 캐릭터 목록과 첫 번째 캐릭터 빌드를 불러옵니다. */
 export async function loadEnkaBuildProfile(uidRaw) {
   const uid = String(uidRaw || "").trim();
   if (!/^\d{6,10}$/.test(uid)) {
@@ -259,6 +279,7 @@ export async function loadEnkaBuildProfile(uidRaw) {
   }
 }
 
+// 조회된 Enka 쇼케이스 캐릭터 선택 드롭다운 채우기
 function populateEnkaAvatarDropdown(selectedIndex = 0) {
   const avatars = state.enkaProfile?.avatars || [];
   if (!dom.buildCardEnkaSelectWrap || !dom.buildCardEnkaSelect) return;
@@ -277,6 +298,10 @@ function populateEnkaAvatarDropdown(selectedIndex = 0) {
   dom.buildCardEnkaSelect.value = String(safeIdx);
 }
 
+/**
+ * 캐릭터 일러스트, 무기·8대 전투 스탯, 장착 성유물 5부위 요약 및 총 치명가치(CV)를 2x 해상도 캔버스에 그립니다.
+ * 텍스트·레이아웃을 먼저 그린 뒤 CORS 가챠 일러스트를 비동기로 로드해 덮어 그립니다.
+ */
 export async function renderBuildCardCanvas() {
   if (!dom.buildCardCanvas) return;
   const renderToken = ++buildRenderSeq;
@@ -285,7 +310,7 @@ export async function renderBuildCardCanvas() {
       await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 150))]);
     }
   } catch {
-    // Proceed cleanly
+    // 웹폰트 대기 실패 시 기본 폰트로 진행
   }
   if (renderToken !== buildRenderSeq) return;
 
@@ -343,6 +368,7 @@ export async function renderBuildCardCanvas() {
     const inkMain = isLight ? "#3e2f20" : "#f3f6fc";
     const inkSub = isLight ? "#74634e" : "#a8bdd8";
 
+    // 좌측 영역: 캐릭터 가챠 일러스트 / 원소·돌파·레벨 오버레이
     drawRoundedRect(ctx, 42, 42, 340, 546, 14);
     ctx.fillStyle = isLight ? "rgba(235, 224, 199, 0.55)" : "rgba(9, 17, 36, 0.52)";
     ctx.fill();
@@ -351,6 +377,7 @@ export async function renderBuildCardCanvas() {
     ctx.stroke();
 
     ctx.save();
+    // 좌측 영역: 캐릭터 가챠 일러스트 / 원소·돌파·레벨 오버레이
     drawRoundedRect(ctx, 42, 42, 340, 546, 14);
     ctx.clip();
     if (splashImg) {
@@ -388,6 +415,7 @@ export async function renderBuildCardCanvas() {
     ctx.fillText(`Lv.${bs.level}`, 362, 550);
     ctx.textAlign = "left";
 
+    // 중앙 영역: 장착 무기 및 8대 주요 스탯 테이블
     drawRoundedRect(ctx, 400, 42, 346, 546, 14);
     ctx.fillStyle = cardBg;
     ctx.fill();
@@ -441,6 +469,7 @@ export async function renderBuildCardCanvas() {
       ctx.textAlign = "left";
     });
 
+    // 우측 영역: 장착 성유물 5부위 요약 및 총 치명가치(CV) 배지
     drawRoundedRect(ctx, 764, 42, 394, 546, 14);
     ctx.fillStyle = cardBg;
     ctx.fill();
@@ -515,6 +544,7 @@ export async function renderBuildCardCanvas() {
     ctx.fillText(`${nick}TEYVAT STATION BUILD CARD`, 784, 566);
   };
 
+  // 텍스트 레이아웃을 우선 렌더링한 뒤, 캐릭터 가챠 일러스트를 순차 로드해 반영
   drawCard(null);
 
   if (char) {
@@ -536,6 +566,7 @@ export async function renderBuildCardCanvas() {
   }
 }
 
+// 빌드 카드 캔버스를 PNG Blob으로 변환
 function getBuildCardPngBlob() {
   return new Promise((resolve, reject) => {
     if (!dom.buildCardCanvas) {
@@ -549,6 +580,7 @@ function getBuildCardPngBlob() {
   });
 }
 
+/** 현재 빌드 카드를 PNG 이미지 파일로 다운로드합니다. */
 export async function downloadBuildCardPng() {
   try {
     await renderBuildCardCanvas();
@@ -567,6 +599,7 @@ export async function downloadBuildCardPng() {
   }
 }
 
+/** 현재 빌드 카드 PNG를 시스템 클립보드에 복사합니다. */
 export async function copyBuildCardPng() {
   try {
     await renderBuildCardCanvas();
@@ -581,6 +614,7 @@ export async function copyBuildCardPng() {
   }
 }
 
+/** Web Share API를 지원하는 환경에서 빌드 카드 PNG 파일을 기본 공유 시트로 공유합니다. */
 export async function nativeShareBuildCardPng() {
   try {
     await renderBuildCardCanvas();
@@ -597,6 +631,7 @@ export async function nativeShareBuildCardPng() {
   }
 }
 
+/** 빌드 카드 모달을 열고 선택된 Enka 쇼케이스 인덱스 또는 기본 상태를 캔버스에 반영합니다. */
 export function openBuildCardDialog({ enkaIndex = null, uid = "", updateHash = true } = {}) {
   hooks.closeAllModalsExcept?.(dom.buildCardDialog);
   refreshBuildCardCatalog();
@@ -632,6 +667,7 @@ export function openBuildCardDialog({ enkaIndex = null, uid = "", updateHash = t
   }
 }
 
+/** 빌드 카드 모달을 닫고 URL 해시를 `#wishes`로 복원합니다. */
 export function closeBuildCardDialog() {
   if (dom.buildCardDialog && dom.buildCardDialog.open) {
     dom.buildCardDialog.close();
@@ -641,6 +677,7 @@ export function closeBuildCardDialog() {
   }
 }
 
+/** 빌드 카드 열기/닫기, 테마 전환, Enka UID 조회, 실시간 입력 반영 및 내보내기 이벤트를 바인딩합니다. */
 export function bindBuildCardEvents() {
   [dom.openBuildCardBtn, dom.accountBuildCardBtn].forEach((btn) => {
     btn?.addEventListener("click", () => openBuildCardDialog());
