@@ -125,6 +125,78 @@ function parseCsvRows(text, delimiter) {
 }
 
 /**
+ * 2차원 문자열 테이블 행 배열(`rows[0]`=헤더, `rows[1..]`=데이터)을 UID별 기원 기록 그룹으로 변환합니다.
+ * CSV/TSV 및 Excel(.xlsx) 시트 파서가 공통으로 사용합니다.
+ * @param {Array<Array<string>>} rows
+ * @param {{ fallbackPoolKey?: string, defaultUid?: string }} [options]
+ * @returns {Array<{ uid: string, list: Array<object> }>}
+ */
+export function parseWishTableRows(rows, { fallbackPoolKey = "", defaultUid = "default" } = {}) {
+  if (!Array.isArray(rows) || rows.length < 2) {
+    throw new Error("테이블에 헤더와 최소 1개 이상의 기원 기록 행이 필요합니다.");
+  }
+
+  const headers = rows[0].map((h) => repairMojibakeText(h).trim().toLowerCase().replace(/\s+/g, " "));
+  const findCol = (aliases) => headers.findIndex((h) => aliases.includes(h));
+
+  const timeCol = findCol(["time", "date", "datetime", "created_at", "time(utc+8)", "시간", "날짜", "일시", "획득 시간", "획득시간", "시간(utc+8)", "时间", "時間"]);
+  const nameCol = findCol(["name", "item", "item_name", "이름", "아이템", "아이템 이름", "아이템이름", "아이템명", "캐릭터/무기", "名称", "名前"]);
+  const rankCol = findCol(["rank_type", "rank", "rarity", "stars", "star", "등급", "성급", "레어도", "별", "星级", "レア度"]);
+  let poolCol = findCol(["uigf_gacha_type", "gacha_type", "gacha type", "gachatype", "pool", "poolkey", "pool_key", "banner", "banner_type", "wish_type", "wishtype", "wish type", "기원", "기원 종류", "기원종류", "기원 유형", "기원유형", "기원명", "배너", "배너 종류", "배너종류", "뽑기 종류", "뽑기종류", "뽑기유형", "祈愿类型", "祈願タイプ"]);
+  let itemTypeCol = findCol(["item_type", "itemtype", "category", "구분", "품목", "분류", "아이템 유형", "아이템유형", "타입", "类别", "種類"]);
+  const idCol = findCol(["id", "wish_id", "wishid", "gacha_id", "기록 id", "번호"]);
+  const uidCol = findCol(["uid", "game_uid", "계정"]);
+
+  const normalizedFallbackPool = normalizePoolKey(fallbackPoolKey);
+
+  // `type`/`종류`/`유형` 열이 배너 종류인지 아이템 구분(캐릭터/무기)인지 샘플 행(최대 20개)으로 판별
+  // (시트 이름으로 이미 배너가 정해진 `.xlsx`나 값이 `Character`/`Weapon` 등 품목명인 경우에는 `item_type`으로 처리)
+  const ambiguousCol = findCol(["type", "종류", "유형"]);
+  if (ambiguousCol !== -1) {
+    const itemTypeLiteralRe = /^(character|weapon|캐릭터|무기|角色|武器|キャラクター)$/i;
+    const samples = rows
+      .slice(1, 21)
+      .map((r) => repairMojibakeText(r[ambiguousCol] || "").trim())
+      .filter(Boolean);
+    const allLookLikeItemType = samples.length > 0 && samples.every((v) => itemTypeLiteralRe.test(v));
+    const sampleLooksLikeExplicitPool = samples.some((v) => !itemTypeLiteralRe.test(v) && Boolean(normalizePoolKey(v)));
+    if (poolCol === -1 && !normalizedFallbackPool && !allLookLikeItemType && sampleLooksLikeExplicitPool) {
+      poolCol = ambiguousCol;
+    } else if (itemTypeCol === -1) {
+      itemTypeCol = ambiguousCol;
+    }
+  }
+
+  if (timeCol === -1 || nameCol === -1 || rankCol === -1 || (poolCol === -1 && !normalizedFallbackPool)) {
+    throw new Error("필수 열(시간, 이름, 등급, 기원 종류)이 모두 포함되어 있는지 확인해 주세요.");
+  }
+
+  const byUid = new Map();
+  rows.slice(1).forEach((cols) => {
+    if (!Array.isArray(cols) || cols.every((c) => String(c ?? "").trim() === "")) return;
+    const nameVal = String(cols[nameCol] ?? "").trim();
+    const timeVal = String(cols[timeCol] ?? "").trim();
+    if (!nameVal || !timeVal) return;
+
+    const uid = uidCol !== -1 && cols[uidCol] ? String(cols[uidCol]).trim() : defaultUid;
+    const rowPoolRaw = poolCol !== -1 ? String(cols[poolCol] || "").trim() : normalizedFallbackPool;
+    if (!byUid.has(uid)) byUid.set(uid, []);
+    byUid.get(uid).push({
+      uid: uid === "default" ? "" : uid,
+      time: timeVal,
+      name: nameVal,
+      rank_type: cols[rankCol] ?? "",
+      uigf_gacha_type: rowPoolRaw || normalizedFallbackPool,
+      gacha_type: rowPoolRaw || normalizedFallbackPool,
+      item_type: itemTypeCol !== -1 ? (cols[itemTypeCol] || "") : "",
+      id: idCol !== -1 ? (cols[idCol] || "") : ""
+    });
+  });
+
+  return [...byUid.entries()].map(([uid, list]) => ({ uid, list })).filter((g) => g.list.length > 0);
+}
+
+/**
  * CSV 또는 TSV 텍스트를 파싱하여 UID별 기원 기록 그룹 배열로 변환합니다.
  * 한국어/영어/중국어/일본어 헤더 별칭과 모호한 `type`/`종류` 열 자동 판별을 지원합니다.
  * @param {string} rawText
@@ -140,53 +212,7 @@ export function parseWishCsvText(rawText) {
   const commaCount = (firstLine.match(/,/g) || []).length;
   const delimiter = tabCount > 0 && tabCount >= commaCount ? "\t" : ",";
   const rows = parseCsvRows(cleaned, delimiter);
-  if (rows.length < 2) {
-    throw new Error("CSV 파일에 헤더와 최소 1개 이상의 기원 기록 행이 필요합니다.");
-  }
-
-  const headers = rows[0].map((h) => repairMojibakeText(h).trim().toLowerCase().replace(/\s+/g, " "));
-  const findCol = (aliases) => headers.findIndex((h) => aliases.includes(h));
-
-  const timeCol = findCol(["time", "date", "시간", "날짜", "일시", "획득 시간", "획득시간", "시간(utc+8)", "时间", "時間"]);
-  const nameCol = findCol(["name", "item", "item_name", "이름", "아이템", "아이템 이름", "아이템이름", "캐릭터/무기", "名称", "名前"]);
-  const rankCol = findCol(["rank_type", "rank", "rarity", "stars", "등급", "성급", "레어도", "별", "星级", "レア度"]);
-  let poolCol = findCol(["uigf_gacha_type", "gacha_type", "gacha type", "pool", "poolkey", "pool_key", "banner", "banner_type", "wish_type", "wishtype", "기원", "기원 종류", "기원종류", "기원 유형", "기원유형", "배너", "배너 종류", "배너종류", "뽑기 종류", "뽑기종류", "祈愿类型", "祈願タイプ"]);
-  let itemTypeCol = findCol(["item_type", "itemtype", "category", "구분", "품목", "분류", "아이템 유형", "아이템유형", "타입", "类别", "種類"]);
-  const idCol = findCol(["id", "wish_id", "기록 id", "번호"]);
-  const uidCol = findCol(["uid", "game_uid", "계정"]);
-
-  // `type`/`종류`/`유형` 열이 배너 종류인지 아이템 구분(캐릭터/무기)인지 샘플 행(최대 10개)으로 판별
-  const ambiguousCol = findCol(["type", "종류", "유형"]);
-  if (ambiguousCol !== -1) {
-    const sampleLooksLikePool = rows.slice(1, 11).some((r) => Boolean(normalizePoolKey(r[ambiguousCol] || "")));
-    if (poolCol === -1 && sampleLooksLikePool) {
-      poolCol = ambiguousCol;
-    } else if (itemTypeCol === -1) {
-      itemTypeCol = ambiguousCol;
-    }
-  }
-
-  if (timeCol === -1 || nameCol === -1 || rankCol === -1 || poolCol === -1) {
-    throw new Error("CSV 헤더에 필수 열(시간, 이름, 등급, 기원 종류)이 모두 포함되어 있는지 확인해 주세요.");
-  }
-
-  const byUid = new Map();
-  rows.slice(1).forEach((cols) => {
-    const uid = uidCol !== -1 && cols[uidCol] ? String(cols[uidCol]).trim() : "default";
-    if (!byUid.has(uid)) byUid.set(uid, []);
-    byUid.get(uid).push({
-      uid: uid === "default" ? "" : uid,
-      time: cols[timeCol] || "",
-      name: cols[nameCol] || "",
-      rank_type: cols[rankCol] || "",
-      uigf_gacha_type: cols[poolCol] || "",
-      gacha_type: cols[poolCol] || "",
-      item_type: itemTypeCol !== -1 ? (cols[itemTypeCol] || "") : "",
-      id: idCol !== -1 ? (cols[idCol] || "") : ""
-    });
-  });
-
-  return [...byUid.entries()].map(([uid, list]) => ({ uid, list }));
+  return parseWishTableRows(rows);
 }
 
 /**
@@ -291,6 +317,28 @@ export function extractWishGroups(data) {
       .filter(([, list]) => list.length > 0)
       .map(([uid, list]) => ({ uid, list }));
     if (outGroups.length > 0) return outGroups;
+
+    // 배너 코드/영문 키(301, 302, 200, 100, 500 또는 character/weapon/standard)로 나뉜 백업 객체 지원
+    const poolDictList = [];
+    let resolvedPoolDictUid = String(data.uid || data.info?.uid || "");
+    Object.entries(data).forEach(([k, val]) => {
+      const pk = normalizePoolKey(k);
+      if (!pk) return;
+      const arr = Array.isArray(val) ? val : Array.isArray(val?.list) ? val.list : Array.isArray(val?.pulls) ? val.pulls : null;
+      if (!arr || arr.length === 0) return;
+      arr.forEach((item) => {
+        if (!item || typeof item !== "object") return;
+        if (!resolvedPoolDictUid && item.uid) resolvedPoolDictUid = String(item.uid);
+        poolDictList.push({
+          ...item,
+          uigf_gacha_type: item.uigf_gacha_type || item.gacha_type || pk,
+          gacha_type: item.gacha_type || pk
+        });
+      });
+    });
+    if (poolDictList.length > 0) {
+      return [{ uid: resolvedPoolDictUid || "default", list: poolDictList }];
+    }
   }
   throw new Error("UIGF, Paimon.moe, CSV 또는 원신 기원 기록 형식을 인식하지 못했습니다.");
 }

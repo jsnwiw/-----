@@ -33,6 +33,7 @@ import {
   parseWishTextInput,
   pulledPityClass
 } from "./wish-engine.js";
+import { parseWishXlsxBuffer } from "./xlsx-wish-reader.js";
 
 /** 쇼케이스 카드용 아바타 이미지 컨테이너를 생성합니다. (로딩 전 별 문양 폴백 표시) */
 function createPulledAvatarBox(name, rank) {
@@ -604,9 +605,12 @@ export function renderActiveAccountWishes() {
   dom.wishProfileBar.hidden = false;
   const uidText = account.uid === "default" ? "UID 미지정" : `UID ${account.uid}`;
   dom.wishUidBadge.textContent = `${uidText} · ${serverLabelFromUid(account.uid)}`;
-  dom.wishLastUpdated.textContent = account.updatedAt
-    ? `업데이트: ${new Date(account.updatedAt).toLocaleString("ko-KR")}`
-    : "";
+  const recs = state.currentAnalysis?.records || [];
+  const earliestDate = recs.length ? String(recs[recs.length - 1]?.time || "").slice(0, 10) : "";
+  const latestDate = recs.length ? String(recs[0]?.time || "").slice(0, 10) : "";
+  const rangeText = earliestDate && latestDate ? `기록: ${earliestDate} ~ ${latestDate}` : "";
+  const updatedText = account.updatedAt ? `업데이트: ${new Date(account.updatedAt).toLocaleString("ko-KR")}` : "";
+  dom.wishLastUpdated.textContent = [rangeText, updatedText].filter(Boolean).join(" · ");
 
   if (accountKeys.length > 1) {
     dom.wishAccountSelectWrap.hidden = false;
@@ -668,10 +672,35 @@ export function saveAndDisplayWishGroups(groups, { merge = true, sourceLabel = "
 
   groups.forEach((group) => {
     const normalized = normalizeRawWishItems(group.list);
-    const resolvedUid = (group.uid && group.uid !== "default" ? group.uid : normalized[0]?.uid) || "default";
-    const existing = merge && state.wishStore.accounts[resolvedUid]?.items ? state.wishStore.accounts[resolvedUid].items : [];
+    let resolvedUid = (group.uid && group.uid !== "default" ? group.uid : normalized[0]?.uid) || "default";
+
+    // UID가 없는 백업(CSV/Excel 등)을 가져올 때 현재 활성 실계정이 있으면 그 UID로 통합 병합
+    if (merge && resolvedUid === "default" && state.wishStore.activeUid && state.wishStore.activeUid !== "default" && state.wishStore.activeUid !== "sample") {
+      resolvedUid = state.wishStore.activeUid;
+    }
+
+    let existing = merge && state.wishStore.accounts[resolvedUid]?.items ? state.wishStore.accounts[resolvedUid].items : [];
+
+    // UID 없는 임시("default") 기록을 먼저 올린 뒤 공식 API/UIGF로 실 UID를 가져온 경우 자동 통합
+    if (
+      merge &&
+      resolvedUid !== "default" &&
+      resolvedUid !== "sample" &&
+      state.wishStore.accounts.default?.items?.length > 0 &&
+      Object.keys(state.wishStore.accounts).filter((k) => k !== "default" && k !== resolvedUid).length === 0
+    ) {
+      existing = [
+        ...state.wishStore.accounts.default.items.map((it) => ({ ...it, uid: resolvedUid })),
+        ...existing
+      ];
+      delete state.wishStore.accounts.default;
+    }
+
     const beforeCount = existing.length;
-    const merged = dedupeWishItems([...existing, ...normalized]);
+    const stampedNormalized = resolvedUid !== "default"
+      ? normalized.map((it) => (it.uid ? it : { ...it, uid: resolvedUid }))
+      : normalized;
+    const merged = dedupeWishItems([...existing, ...stampedNormalized]);
     addedTotal += Math.max(0, merged.length - beforeCount);
 
     state.wishStore.accounts[resolvedUid] = {
@@ -713,9 +742,15 @@ export async function handleWishFiles(fileList) {
   try {
     const allGroups = [];
     for (const file of files) {
-      const text = await file.text();
-      const groups = parseWishTextInput(text);
-      allGroups.push(...groups);
+      const lowerName = (file.name || "").toLowerCase();
+      if (lowerName.endsWith(".xlsx")) {
+        const groups = await parseWishXlsxBuffer(await file.arrayBuffer());
+        allGroups.push(...groups);
+      } else {
+        const text = await file.text();
+        const groups = parseWishTextInput(text);
+        allGroups.push(...groups);
+      }
     }
     const sourceLabel = files.length === 1
       ? `파일(${files[0].name})`

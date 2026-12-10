@@ -17,14 +17,14 @@
     <link rel="preconnect" href="https://gi.yatta.moe" />
     <link rel="preconnect" href="https://genshin-db-api.vercel.app" />
     <link rel="preconnect" href="https://enka.network" />
-    <link rel="stylesheet" href="styles.css?v=20261210-nationui" />
-    <link rel="stylesheet" href="css/features.css?v=20261210-nationui" />
-    <link rel="stylesheet" href="css/light-handbook.css?v=20261210-nationui" />
-    <link rel="stylesheet" href="css/dark-theme.css?v=20261210-nationui" />
-    <link rel="stylesheet" href="css/nation-themes.css?v=20261210-nationui" />
+    <link rel="stylesheet" href="styles.css?v=20261210-fullhistory" />
+    <link rel="stylesheet" href="css/features.css?v=20261210-fullhistory" />
+    <link rel="stylesheet" href="css/light-handbook.css?v=20261210-fullhistory" />
+    <link rel="stylesheet" href="css/dark-theme.css?v=20261210-fullhistory" />
+    <link rel="stylesheet" href="css/nation-themes.css?v=20261210-fullhistory" />
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-auth-compat.js" defer></script>
-    <script type="module" src="app.js?v=20261210-nationui"></script>
+    <script type="module" src="app.js?v=20261210-fullhistory"></script>
   </head>
   <body>
     <div class="page-shell">
@@ -855,13 +855,22 @@
         <div id="wish-dropzone" class="file-dropzone">
           <span class="dropzone-icon" aria-hidden="true">↑</span>
           <strong>기원 기록 파일(여러 개 선택 가능)을 끌어다 놓거나 클릭하세요</strong>
-          <p>UIGF v2/v3/v4(<code>hk4e</code>) · Paimon.moe 백업 JSON · Teyvat Station 통합 백업 · CSV/TSV를 지원하며, 공식 API(최근 1년·5대 기원 전체)와 과거 백업을 중복 없이 합칠 수 있습니다.</p>
+          <p>Excel(<code>.xlsx</code> · Starward · Genshin Wish Export · Snap Hutao) · UIGF v2/v3/v4(<code>hk4e</code>) · Paimon.moe JSON · Teyvat Station 백업 · CSV/TSV를 지원하며, 공식 API(최근 1년)와 과거 백업을 중복 없이 합칩니다.</p>
           <label class="navy-pill-btn">
             파일 선택 (다중 가능)
-            <input id="wish-file" type="file" accept=".json,.csv,.tsv,application/json,text/csv" multiple />
+            <input id="wish-file" type="file" accept=".json,.csv,.tsv,.xlsx,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple />
           </label>
         </div>
         <p id="wish-file-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
+
+        <details class="advanced-options" open>
+          <summary>계정 생성 첫 뽑기부터 전체 기록 복원 · 영구 보관 안내</summary>
+          <div class="paste-box-inner">
+            <p class="step-note"><strong>1. HoYoverse 공식 서버 보관 한도:</strong> 인게임 API(<code>getGachaLog</code>)는 공식 서버 정책상 <strong>최근 약 1년(구 6개월) 이내</strong> 기원만 보관합니다. 티바트 스테이션의 URL·PowerShell 가져오기는 서버에 남아 있는 5대 기원 기록 100%를 수집하지만, 이미 서버에서 삭제된 1년 이전 기록은 API만으로 조회할 수 없습니다.</p>
+            <p class="step-note"><strong>2. 첫 뽑기부터 복원하는 방법:</strong> 예전에 다른 트래커에 백업해 둔 <strong>Excel(<code>.xlsx</code>)·UIGF JSON·Paimon.moe·CSV/TSV</strong> 파일이나 HoYoverse 계정(<code>account.hoyoverse.com</code>) 개인정보 열람 사본을 위에서 <strong>다중 선택</strong>해 불러오면 현재 UID 기록과 자동으로 병합·중복 제거됩니다. (UID 없는 구 백업도 현재 UID에 자동 통합)</p>
+            <p class="step-note"><strong>3. 앞으로 영구 보관하기:</strong> 한 번 합친 기록을 <strong>UIGF 내보내기</strong> 또는 <strong>본인 클라우드 동기화</strong>로 저장해 두면, 이후 1년이 지나 게임 서버에서 기록이 사라져도 첫 뽑기부터 계속 누적 보관됩니다.</p>
+          </div>
+        </details>
 
         <div class="cloud-shortcut-row">
           <span>이미 다른 기기에서 클라우드에 백업해 두셨나요?</span>

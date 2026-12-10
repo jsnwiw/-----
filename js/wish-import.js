@@ -538,7 +538,7 @@ async function fetchWishHistoryFromUrl(rawUrl, { onProgress, signal } = {}) {
   }
 
   if (records.length === 0) {
-    throw new Error("가져올 기원 기록이 없습니다. 최근 6개월(또는 1년) 내 기원 기록이 있는지 확인하세요.");
+    throw new Error("공식 API 서버에서 가져올 기원 기록이 없습니다. HoYoverse 서버는 최근 1년(구 6개월) 이내 기록만 보관하므로, 더 오래된 첫 뽑기 기록은 'UIGF 파일 · 클라우드' 탭에서 .xlsx/.json/.csv 백업을 병합해 주세요.");
   }
 
   return { uid: detectedUid || "default", list: records, poolCounts };
