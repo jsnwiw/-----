@@ -9,15 +9,7 @@ import {
   NATION_THEMES,
   THEME_STORAGE_KEY,
 } from "./constants.js";
-/**
- * 테마, 7개국(+기본) 국가 스타일 및 시간대(새벽·낮·노을·밤) 배경 크로스페이드 관리 모듈
- * - 라이트/다크/시스템/시간 연동 테마, 8종 국가 테마, 시간대별 풍경 이미지 크로스페이드, 풍경 감상(Scenic) HUD 및 자동 시각 동기화를 제어합니다.
- */
 import { dom } from "./dom.js";
-/**
- * 테마, 7개국(+기본) 국가 스타일 및 시간대(새벽·낮·노을·밤) 배경 크로스페이드 관리 모듈
- * - 라이트/다크/시스템/시간 연동 테마, 8종 국가 테마, 시간대별 풍경 이미지 크로스페이드, 풍경 감상(Scenic) HUD 및 자동 시각 동기화를 제어합니다.
- */
 import { state } from "./state.js";
 
 // 국가 순환 순서 및 시간대(자동 포함 5종 / 실제 이미지 4종) 상수
@@ -104,11 +96,11 @@ function prefersReducedMotion() {
   return Boolean(window.matchMedia?.("(prefers-color-scheme: reduce)").matches || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 }
 
-/** 국가와 시간대에 해당하는 번들 1024x512 풍경 이미지 경로를 반환합니다. */
+/** 국가와 시간대에 해당하는 번들 4K(4096x2048) 풍경 이미지 경로를 반환합니다. */
 export function getSceneImageSrc(nation = state.nationPreference, phase = getResolvedDayPhase()) {
   const validNation = Object.prototype.hasOwnProperty.call(NATION_THEMES, nation) ? nation : "default";
   const validPhase = RESOLVED_DAYPHASES.includes(phase) ? phase : "day";
-  return `./assets/scenes/${validNation}-${validPhase}.png`;
+  return `./assets/scenes/${validNation}-${validPhase}.png?v=4k20261210`;
 }
 
 // 이전 버전의 캔버스 기반 배경 요소가 남아 있으면 제거
