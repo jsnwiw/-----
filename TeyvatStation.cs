@@ -65,7 +65,8 @@ namespace TeyvatStationApp
         private static void Main(string[] args)
         {
             try { SetProcessDPIAware(); } catch { }
-            ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;
+            try { ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072 | (SecurityProtocolType)12288; }
+            catch { ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
@@ -471,9 +472,11 @@ namespace TeyvatStationApp
                 string enkaUrl = "https://enka.network/api/uid/" + uid + "/";
                 HttpWebRequest req = (HttpWebRequest)WebRequest.Create(enkaUrl);
                 req.Method = "GET";
-                req.Timeout = 30000;
-                req.AllowAutoRedirect = false;
-                req.UserAgent = "TeyvatStation/2.0";
+                req.Timeout = 25000;
+                req.AllowAutoRedirect = true;
+                req.Accept = "application/json";
+                req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
+                req.UserAgent = "TeyvatStation/2.0 (Genshin Impact Tracker)";
                 using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
                 using (Stream stream = resp.GetResponseStream())
                 using (StreamReader sr = new StreamReader(stream, Encoding.UTF8))

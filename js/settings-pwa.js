@@ -271,6 +271,21 @@ export function bindSettingsMobileEvents() {
     if (dom.wishProxyUrlInput) dom.wishProxyUrlInput.value = state.cloudSettings.wishProxyUrl;
     saveCloudSettings();
   });
+  document.getElementById("copy-enka-worker-btn")?.addEventListener("click", async () => {
+    const workerCode = `export default {\n  async fetch(request) {\n    const u = new URL(request.url).searchParams.get("url");\n    if (!u || (!u.startsWith("https://enka.network/") && !u.startsWith("https://public-operation-hk4e"))) {\n      return new Response("Forbidden", { status: 403 });\n    }\n    const resp = await fetch(u, { headers: { "User-Agent": "TeyvatStation/2.0", "Accept": "application/json" } });\n    const headers = new Headers(resp.headers);\n    headers.set("Access-Control-Allow-Origin", "*");\n    return new Response(resp.body, { status: resp.status, headers });\n  }\n};`;
+    try {
+      await navigator.clipboard.writeText(workerCode);
+      if (dom.settingsGeneralFeedback) {
+        dom.settingsGeneralFeedback.textContent = "Cloudflare Worker 코드를 복사했습니다! 무료 Worker에 붙여넣고 발급된 주소를 위 칸에 입력해 주세요.";
+        dom.settingsGeneralFeedback.className = "wish-feedback compact-feedback success";
+      }
+    } catch {
+      if (dom.settingsGeneralFeedback) {
+        dom.settingsGeneralFeedback.textContent = "클립보드 복사를 사용할 수 없습니다. 브라우저 권한을 허용해 주세요.";
+        dom.settingsGeneralFeedback.className = "wish-feedback compact-feedback error";
+      }
+    }
+  });
   dom.settingsMergeWishes?.addEventListener("change", () => {
     state.cloudSettings.mergeWishes = dom.settingsMergeWishes.checked;
     if (dom.wishMergeToggle) dom.wishMergeToggle.checked = state.cloudSettings.mergeWishes;

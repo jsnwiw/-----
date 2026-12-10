@@ -15,14 +15,14 @@
     <link rel="preconnect" href="https://gi.yatta.moe" />
     <link rel="preconnect" href="https://genshin-db-api.vercel.app" />
     <link rel="preconnect" href="https://enka.network" />
-    <link rel="stylesheet" href="styles.css?v=20261210-viewwithui" />
-    <link rel="stylesheet" href="css/features.css?v=20261210-viewwithui" />
-    <link rel="stylesheet" href="css/light-handbook.css?v=20261210-viewwithui" />
-    <link rel="stylesheet" href="css/dark-theme.css?v=20261210-viewwithui" />
-    <link rel="stylesheet" href="css/nation-themes.css?v=20261210-viewwithui" />
+    <link rel="stylesheet" href="styles.css?v=20261210-enkafix" />
+    <link rel="stylesheet" href="css/features.css?v=20261210-enkafix" />
+    <link rel="stylesheet" href="css/light-handbook.css?v=20261210-enkafix" />
+    <link rel="stylesheet" href="css/dark-theme.css?v=20261210-enkafix" />
+    <link rel="stylesheet" href="css/nation-themes.css?v=20261210-enkafix" />
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-auth-compat.js" defer></script>
-    <script type="module" src="app.js?v=20261210-viewwithui"></script>
+    <script type="module" src="app.js?v=20261210-enkafix"></script>
   </head>
   <body>
     <div class="page-shell">
@@ -1153,9 +1153,12 @@ service cloud.firestore {
               <input id="settings-install-path" type="text" autocomplete="off" spellcheck="false" placeholder="예: D:\HoYoPlay\games\Genshin Impact game\GenshinImpact_Data" />
             </label>
             <label class="cloud-field">
-              <span>개인 CORS 프록시 URL (웹/모바일 직접 호출용)</span>
+              <span>개인 CORS 프록시 URL (웹/모바일 UID 조회·직접 연동용)</span>
               <input id="settings-proxy-url" type="url" autocomplete="off" spellcheck="false" placeholder="예: https://my-genshin-proxy.username.workers.dev" />
             </label>
+          </div>
+          <div class="cloud-options-col" style="margin-top: 8px;">
+            <button id="copy-enka-worker-btn" class="cream-pill-btn compact-pill" type="button" title="무료 Cloudflare Workers에 붙여넣을 개인 중계 코드를 클립보드에 복사합니다">📋 무료 개인 프록시(Cloudflare Worker) 코드 복사</button>
           </div>
           <div class="cloud-options-col">
             <label class="checkbox-label">
