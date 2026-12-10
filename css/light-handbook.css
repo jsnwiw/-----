@@ -1,10 +1,10 @@
 /* =========================================================
-   라이트 모드 (원신 인게임 모험 핸드북 테마)
+   라이트 모드 (원신 인게임 티바트 낮 하늘 + 모험 핸드북 테마)
    ========================================================= */
 html:not([data-theme="dark"]) {
   color-scheme: light;
   color: #433222;
-  background: #d6c8ad;
+  background: #8cc2eb;
   --parchment: #f5efe0;
   --parchment-light: #fcf8ee;
   --parchment-card: #fbf7ed;
@@ -23,14 +23,33 @@ html:not([data-theme="dark"]) {
   --gold-star: #b88428;
 }
 
+#teyvat-day-canvas {
+  display: none;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+html:not([data-theme="dark"]) #teyvat-day-canvas {
+  display: block;
+}
+
 html:not([data-theme="dark"]) body {
-  background-color: #d6c8ad;
+  background-color: #93c7ee;
   background-image:
-    radial-gradient(ellipse 72% 52% at 14% 12%, rgba(255, 244, 214, 0.56), transparent 68%),
-    radial-gradient(ellipse 64% 48% at 88% 18%, rgba(226, 204, 162, 0.44), transparent 70%),
-    radial-gradient(ellipse 70% 50% at 50% 92%, rgba(167, 148, 114, 0.34), transparent 72%),
-    linear-gradient(150deg, #e9dfc8 0%, #d7c5a3 52%, #bfa67e 100%);
+    radial-gradient(ellipse 68% 48% at 15% 10%, rgba(255, 249, 219, 0.62), transparent 64%),
+    radial-gradient(ellipse 64% 46% at 85% 18%, rgba(214, 239, 255, 0.45), transparent 68%),
+    radial-gradient(ellipse 85% 52% at 50% 96%, rgba(235, 224, 194, 0.72), transparent 72%),
+    linear-gradient(175deg, #5f9fd9 0%, #8bc4ee 36%, #bfe1f7 68%, #ebe3cd 100%);
   color: #433222;
+}
+
+html:not([data-theme="dark"]) .page-shell {
+  position: relative;
+  z-index: 1;
 }
 
 html:not([data-theme="dark"]) code,
@@ -42,13 +61,13 @@ html:not([data-theme="dark"]) kbd {
 
 /* 모험 핸드북 상단 가죽/목재 바 & 책갈피 탭 */
 html:not([data-theme="dark"]) header.topbar {
-  background: linear-gradient(180deg, #523b29 0%, #3f2d1f 100%);
-  border: 1.5px solid #b58d4b;
+  background: linear-gradient(180deg, rgba(82, 59, 41, 0.95) 0%, rgba(63, 45, 31, 0.97) 100%);
+  border: 1.5px solid #c99d4f;
   border-radius: 12px;
   padding: 8px 18px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 234, 184, 0.24),
-    0 10px 26px rgba(48, 33, 18, 0.28);
+    inset 0 1px 0 rgba(255, 234, 184, 0.28),
+    0 12px 28px rgba(38, 48, 66, 0.24);
 }
 
 html:not([data-theme="dark"]) .brand-mark {
@@ -107,13 +126,15 @@ html:not([data-theme="dark"]) .view-tab[aria-selected="true"] .tab-star {
 
 /* 펼쳐진 가죽 제본 모험 핸드북 본문 */
 html:not([data-theme="dark"]) .parchment-board {
-  background-color: #f5efe0;
+  background-color: rgba(246, 240, 224, 0.93);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M3 20 V6 H17 M7 24 V10 H21' fill='none' stroke='%23c69b4b' stroke-width='1.5' stroke-opacity='0.65'/%3E%3Ccircle cx='10' cy='13' r='2' fill='%23c69b4b' fill-opacity='0.6'/%3E%3C/svg%3E"),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M33 20 V6 H19 M29 24 V10 H15' fill='none' stroke='%23c69b4b' stroke-width='1.5' stroke-opacity='0.65'/%3E%3Ccircle cx='26' cy='13' r='2' fill='%23c69b4b' fill-opacity='0.6'/%3E%3C/svg%3E"),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M3 16 V30 H17 M7 12 V26 H21' fill='none' stroke='%23c69b4b' stroke-width='1.5' stroke-opacity='0.65'/%3E%3Ccircle cx='10' cy='23' r='2' fill='%23c69b4b' fill-opacity='0.6'/%3E%3C/svg%3E"),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M33 16 V30 H19 M29 12 V26 H15' fill='none' stroke='%23c69b4b' stroke-width='1.5' stroke-opacity='0.65'/%3E%3Ccircle cx='26' cy='23' r='2' fill='%23c69b4b' fill-opacity='0.6'/%3E%3C/svg%3E"),
-    linear-gradient(180deg, #faf5e8 0%, #f3ebd7 52%, #eee3cb 100%);
+    linear-gradient(180deg, rgba(251, 246, 234, 0.96) 0%, rgba(244, 236, 217, 0.94) 55%, rgba(238, 227, 203, 0.94) 100%);
   background-position:
     top 8px left 8px,
     top 8px right 8px,
@@ -125,13 +146,13 @@ html:not([data-theme="dark"]) .parchment-board {
   border: 3px solid #7d5938;
   border-radius: 12px;
   box-shadow:
-    inset 0 0 0 2px rgba(214, 181, 118, 0.55),
-    inset 0 1px 0 rgba(255, 253, 245, 0.85),
+    inset 0 0 0 2px rgba(214, 181, 118, 0.6),
+    inset 0 1px 0 rgba(255, 253, 245, 0.9),
     0 4px 0 #e4d8be,
     0 6px 0 #b89b6e,
     0 9px 0 #d8cab0,
     0 12px 0 #7d5938,
-    0 24px 48px rgba(56, 38, 20, 0.28);
+    0 24px 52px rgba(34, 52, 76, 0.24);
 }
 
 html:not([data-theme="dark"]) .tracker-hero {
@@ -344,12 +365,76 @@ html:not([data-theme="dark"]) .wish-table td.stars-3 {
 /* 모달 & 하단 바 */
 html:not([data-theme="dark"]) .import-dialog,
 html:not([data-theme="dark"]) .character-dialog {
-  background: #f6f0e1;
+  background: rgba(247, 241, 226, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 3px solid #7d5938;
   box-shadow:
-    inset 0 0 0 1.5px rgba(214, 181, 118, 0.55),
-    0 24px 60px rgba(48, 32, 16, 0.42);
+    inset 0 0 0 1.5px rgba(214, 181, 118, 0.6),
+    0 26px 64px rgba(34, 48, 68, 0.36);
   color: #433222;
+}
+
+html:not([data-theme="dark"]) .detail-hero {
+  background:
+    linear-gradient(0deg, #f7f1e2 0%, rgba(247, 241, 226, 0.35) 58%, rgba(164, 210, 245, 0.14) 100%),
+    linear-gradient(145deg, #6ba4dc, #b7dcf7);
+}
+
+html:not([data-theme="dark"]) .character-card.rank-5,
+html:not([data-theme="dark"]) .pulled-card.rank-5,
+html:not([data-theme="dark"]) .owned-card.rank-5 {
+  border-color: #cfa04c;
+  background: linear-gradient(180deg, #fffcf2 0%, #f8eed4 100%);
+}
+
+html:not([data-theme="dark"]) .character-card.rank-4,
+html:not([data-theme="dark"]) .pulled-card.rank-4,
+html:not([data-theme="dark"]) .owned-card.rank-4 {
+  border-color: #bfa9da;
+  background: linear-gradient(180deg, #fcf9ff 0%, #f2ebf9 100%);
+}
+
+/* 라이트 모드 원소 그라데이션 캐릭터 이름 */
+html:not([data-theme="dark"]) .element-name {
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
+  font-weight: 700;
+  background-image: linear-gradient(120deg, #6e4e26 0%, #9b6a24 55%, #5b3b15 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+html:not([data-theme="dark"]) .card-meta h3.element-name,
+html:not([data-theme="dark"]) .pulled-name.element-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html:not([data-theme="dark"]) .element-name[data-element="pyro"] {
+  background-image: linear-gradient(120deg, #c2361b 0%, #df5b2b 52%, #8e210e 100%);
+}
+html:not([data-theme="dark"]) .element-name[data-element="hydro"] {
+  background-image: linear-gradient(120deg, #1660ad 0%, #2480d8 52%, #0d417a 100%);
+}
+html:not([data-theme="dark"]) .element-name[data-element="anemo"] {
+  background-image: linear-gradient(120deg, #0e7861 0%, #17987b 52%, #0a5444 100%);
+}
+html:not([data-theme="dark"]) .element-name[data-element="electro"] {
+  background-image: linear-gradient(120deg, #692eb0 0%, #8946db 52%, #4a1c85 100%);
+}
+html:not([data-theme="dark"]) .element-name[data-element="dendro"] {
+  background-image: linear-gradient(120deg, #327a16 0%, #4b9e25 52%, #22540c 100%);
+}
+html:not([data-theme="dark"]) .element-name[data-element="cryo"] {
+  background-image: linear-gradient(120deg, #177294 0%, #2697bf 52%, #0f506b 100%);
+}
+html:not([data-theme="dark"]) .element-name[data-element="geo"] {
+  background-image: linear-gradient(120deg, #9d6306 0%, #c48010 52%, #754603 100%);
 }
 
 html:not([data-theme="dark"]) .import-modal-head,
@@ -365,8 +450,10 @@ html:not([data-theme="dark"]) .import-tab[aria-selected="true"] {
 }
 
 html:not([data-theme="dark"]) .bottom-bar {
-  background: rgba(65, 47, 32, 0.88);
-  border: 1px solid rgba(212, 178, 114, 0.45);
+  background: rgba(65, 47, 32, 0.9);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(212, 178, 114, 0.52);
   border-radius: 999px;
   padding: 8px 18px;
   color: #f1e3c4;

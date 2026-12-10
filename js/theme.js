@@ -80,8 +80,302 @@ const skyState = {
   listenersBound: false,
 };
 
+const dayState = {
+  active: false,
+  canvas: null,
+  ctx: null,
+  width: 0,
+  height: 0,
+  dpr: 1,
+  rafId: 0,
+  resizeTimer: 0,
+  lastFrameAt: 0,
+  clouds: [],
+  motes: [],
+  prisms: [],
+  listenersBound: false,
+};
+
 function prefersReducedMotion() {
   return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+}
+
+function ensureDayCanvas() {
+  if (dayState.canvas && document.body.contains(dayState.canvas)) {
+    return dayState.canvas;
+  }
+  const existing = document.getElementById("teyvat-day-canvas");
+  if (existing) {
+    dayState.canvas = existing;
+    dayState.ctx = existing.getContext("2d");
+    return existing;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.id = "teyvat-day-canvas";
+  canvas.setAttribute("aria-hidden", "true");
+  document.body.prepend(canvas);
+  dayState.canvas = canvas;
+  dayState.ctx = canvas.getContext("2d");
+  return canvas;
+}
+
+function buildDayScene(w, h) {
+  dayState.clouds = Array.from({ length: 8 }, (_, idx) => {
+    const bandY = h * (0.12 + (idx % 4) * 0.14) + (Math.random() - 0.5) * 24;
+    const widthScale = 150 + Math.random() * 190;
+    return {
+      x: (idx / 8) * (w + 260) - 130,
+      y: bandY,
+      rx: widthScale,
+      ry: 28 + Math.random() * 24,
+      speed: 5 + Math.random() * 7,
+      alpha: 0.24 + Math.random() * 0.2,
+    };
+  });
+
+  const moteColors = ["#fff6d4", "#ffe39c", "#d8f5ff", "#b8f2de"];
+  dayState.motes = Array.from({ length: 42 }, (_, idx) => ({
+    x: Math.random() * w,
+    y: Math.random() * h,
+    r: 1.3 + Math.random() * 2.4,
+    vx: 4 + Math.random() * 9,
+    vy: -(6 + Math.random() * 11),
+    phase: Math.random() * Math.PI * 2,
+    speed: 0.0014 + Math.random() * 0.002,
+    baseAlpha: 0.32 + Math.random() * 0.42,
+    color: moteColors[idx % moteColors.length],
+  }));
+
+  dayState.prisms = Array.from({ length: 12 }, (_, idx) => ({
+    x: Math.random() * w,
+    y: h * (0.06 + Math.random() * 0.65),
+    size: 4 + Math.random() * 5,
+    baseAlpha: 0.35 + Math.random() * 0.4,
+    phase: Math.random() * Math.PI * 2,
+    speed: 0.0012 + Math.random() * 0.0016,
+    color: idx % 2 === 0 ? "#fffbe8" : "#ffe6a6",
+  }));
+}
+
+function drawCelestiaSilhouette(ctx, w, h) {
+  const cx = w * 0.78;
+  const cy = h * 0.17;
+  const scale = Math.max(0.75, Math.min(1.25, Math.min(w, h) / 760));
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+
+  const aura = ctx.createRadialGradient(0, 0, 8, 0, 0, 140);
+  aura.addColorStop(0, "rgba(255, 248, 214, 0.45)");
+  aura.addColorStop(0.5, "rgba(218, 238, 255, 0.16)");
+  aura.addColorStop(1, "rgba(255, 255, 255, 0)");
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(0, 0, 140, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "rgba(182, 208, 234, 0.42)";
+  ctx.strokeStyle = "rgba(255, 246, 214, 0.5)";
+  ctx.lineWidth = 1;
+
+  // Floating island spire & ring silhouette
+  ctx.beginPath();
+  ctx.moveTo(-64, 8);
+  ctx.lineTo(-22, -6);
+  ctx.lineTo(-6, -34);
+  ctx.lineTo(10, -10);
+  ctx.lineTo(54, 4);
+  ctx.lineTo(24, 24);
+  ctx.lineTo(0, 38);
+  ctx.lineTo(-34, 22);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Orbiting sky fragments
+  [
+    [-86, -12, 14, 7],
+    [76, -18, 12, 6],
+    [42, 34, 10, 5],
+  ].forEach(([fx, fy, fw, fh]) => {
+    ctx.beginPath();
+    ctx.moveTo(fx, fy - fh);
+    ctx.lineTo(fx + fw, fy);
+    ctx.lineTo(fx, fy + fh);
+    ctx.lineTo(fx - fw, fy);
+    ctx.closePath();
+    ctx.fill();
+  });
+
+  ctx.restore();
+}
+
+function drawDayCloud(ctx, cloud) {
+  ctx.save();
+  ctx.globalAlpha = cloud.alpha;
+  const puffs = [
+    [0, 0, cloud.rx * 0.56, cloud.ry],
+    [-cloud.rx * 0.34, cloud.ry * 0.22, cloud.rx * 0.38, cloud.ry * 0.72],
+    [cloud.rx * 0.34, cloud.ry * 0.18, cloud.rx * 0.4, cloud.ry * 0.78],
+  ];
+  for (const [ox, oy, rx, ry] of puffs) {
+    const grad = ctx.createRadialGradient(
+      cloud.x + ox,
+      cloud.y + oy - ry * 0.2,
+      rx * 0.1,
+      cloud.x + ox,
+      cloud.y + oy,
+      rx
+    );
+    grad.addColorStop(0, "rgba(255, 253, 246, 0.92)");
+    grad.addColorStop(0.65, "rgba(248, 251, 255, 0.52)");
+    grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(cloud.x + ox, cloud.y + oy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawDayFrame(now, { animate = true } = {}) {
+  const canvas = dayState.canvas;
+  const ctx = dayState.ctx;
+  if (!canvas || !ctx || !dayState.width || !dayState.height) return;
+
+  const w = dayState.width;
+  const h = dayState.height;
+  const dt = dayState.lastFrameAt ? Math.min(0.05, Math.max(0, (now - dayState.lastFrameAt) / 1000)) : 0.016;
+  dayState.lastFrameAt = now;
+
+  ctx.setTransform(dayState.dpr, 0, 0, dayState.dpr, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.clearRect(0, 0, w, h);
+
+  // Warm sunbeams from top-left sky
+  const sunGlow = ctx.createRadialGradient(w * 0.14, h * 0.08, 0, w * 0.14, h * 0.08, Math.max(w, h) * 0.58);
+  sunGlow.addColorStop(0, "rgba(255, 248, 214, 0.42)");
+  sunGlow.addColorStop(0.45, "rgba(255, 243, 204, 0.14)");
+  sunGlow.addColorStop(1, "rgba(255, 255, 255, 0)");
+  ctx.fillStyle = sunGlow;
+  ctx.fillRect(0, 0, w, h);
+
+  drawCelestiaSilhouette(ctx, w, h);
+
+  for (const cloud of dayState.clouds) {
+    if (animate) {
+      cloud.x += cloud.speed * dt;
+      if (cloud.x - cloud.rx > w + 40) cloud.x = -cloud.rx - 40;
+    }
+    drawDayCloud(ctx, cloud);
+  }
+
+  for (const m of dayState.motes) {
+    if (animate) {
+      m.x += (m.vx + Math.sin(now * 0.001 + m.phase) * 4) * dt;
+      m.y += m.vy * dt;
+      if (m.y < -12) m.y = h + 12;
+      if (m.x > w + 12) m.x = -12;
+    }
+    const pulse = animate ? 0.58 + 0.42 * Math.sin(now * m.speed + m.phase) : 0.85;
+    ctx.globalAlpha = Math.max(0.15, Math.min(0.95, m.baseAlpha * pulse));
+    ctx.fillStyle = m.color;
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  for (const p of dayState.prisms) {
+    const twinkle = animate ? 0.45 + 0.55 * Math.sin(now * p.speed + p.phase) : 0.85;
+    drawFourPointPrism(ctx, p.x, p.y, p.size, p.color, p.baseAlpha * twinkle);
+  }
+}
+
+function resizeDayCanvas() {
+  const canvas = ensureDayCanvas();
+  const w = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 1280);
+  const h = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 800);
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  dayState.width = w;
+  dayState.height = h;
+  dayState.dpr = dpr;
+  canvas.width = Math.floor(w * dpr);
+  canvas.height = Math.floor(h * dpr);
+  buildDayScene(w, h);
+  drawDayFrame(performance.now(), { animate: !prefersReducedMotion() });
+}
+
+function scheduleDayLoop() {
+  if (!dayState.active || document.hidden || prefersReducedMotion()) return;
+  if (dayState.rafId) return;
+  dayState.lastFrameAt = performance.now();
+  const tick = (now) => {
+    if (!dayState.active || document.hidden || prefersReducedMotion()) {
+      dayState.rafId = 0;
+      return;
+    }
+    drawDayFrame(now, { animate: true });
+    dayState.rafId = requestAnimationFrame(tick);
+  };
+  dayState.rafId = requestAnimationFrame(tick);
+}
+
+function handleDayVisibilityChange() {
+  if (!dayState.active) return;
+  if (document.hidden) {
+    if (dayState.rafId) {
+      cancelAnimationFrame(dayState.rafId);
+      dayState.rafId = 0;
+    }
+  } else if (prefersReducedMotion()) {
+    drawDayFrame(performance.now(), { animate: false });
+  } else {
+    scheduleDayLoop();
+  }
+}
+
+function handleDayResize() {
+  if (!dayState.active) return;
+  clearTimeout(dayState.resizeTimer);
+  dayState.resizeTimer = setTimeout(() => {
+    if (dayState.active) resizeDayCanvas();
+  }, 150);
+}
+
+function startDaySky() {
+  const wasActive = dayState.active;
+  dayState.active = true;
+  ensureDayCanvas();
+  if (!dayState.listenersBound) {
+    document.addEventListener("visibilitychange", handleDayVisibilityChange);
+    window.addEventListener("resize", handleDayResize, { passive: true });
+    dayState.listenersBound = true;
+  }
+  if (!wasActive || !dayState.width || !dayState.height) {
+    resizeDayCanvas();
+  }
+  if (prefersReducedMotion()) {
+    drawDayFrame(performance.now(), { animate: false });
+  } else {
+    scheduleDayLoop();
+  }
+}
+
+function stopDaySky() {
+  dayState.active = false;
+  if (dayState.rafId) {
+    cancelAnimationFrame(dayState.rafId);
+    dayState.rafId = 0;
+  }
+  clearTimeout(dayState.resizeTimer);
+  if (dayState.listenersBound) {
+    document.removeEventListener("visibilitychange", handleDayVisibilityChange);
+    window.removeEventListener("resize", handleDayResize);
+    dayState.listenersBound = false;
+  }
 }
 
 function ensureSkyCanvas() {
@@ -412,9 +706,11 @@ export function applyThemePreference(pref, { persist = false } = {}) {
   if (metaTheme) metaTheme.setAttribute("content", resolved === "dark" ? "#050a18" : "#4a3525");
 
   if (resolved === "dark") {
+    stopDaySky();
     startStarrySky();
   } else {
     stopStarrySky();
+    startDaySky();
   }
 
   if (dom.themeToggleIcon) dom.themeToggleIcon.textContent = resolved === "dark" ? "☀" : "🌙";
