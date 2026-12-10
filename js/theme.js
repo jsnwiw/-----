@@ -10,6 +10,7 @@ import {
   THEME_STORAGE_KEY,
 } from "./constants.js";
 import { dom } from "./dom.js";
+import { syncNationEffect } from "./nation-effects.js";
 import { state } from "./state.js";
 
 // 국가 순환 순서 및 시간대(자동 포함 5종 / 실제 이미지 4종) 상수
@@ -93,7 +94,7 @@ let clockSyncBound = false;
 
 // 사용자의 모션 축소(prefers-reduced-motion) 설정 여부 확인
 function prefersReducedMotion() {
-  return Boolean(window.matchMedia?.("(prefers-color-scheme: reduce)").matches || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+  return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
 }
 
 /** 국가와 시간대에 해당하는 번들 4K(4096x2048) 풍경 이미지 경로를 반환합니다. */
@@ -285,6 +286,12 @@ export function applyThemePreference(pref, { persist = false, animate = persist 
     if (metaTheme) metaTheme.setAttribute("content", resolved === "dark" ? "#050a18" : "#244b7a");
 
     updateSceneBackdrop(state.nationPreference, { immediate: !animate });
+    syncNationEffect({
+      nation: state.nationPreference,
+      dayPhase: getResolvedDayPhase(),
+      theme: resolved,
+      scenic: document.documentElement.dataset.scenic === "true",
+    });
 
     if (dom.themeToggleIcon) dom.themeToggleIcon.textContent = resolved === "dark" ? "☀" : "🌙";
     if (dom.themeToggleBtn) {
@@ -328,6 +335,12 @@ export function applyNationPreference(nation, { persist = false, animate = persi
       pill.setAttribute("aria-pressed", String(pill.dataset.nationPref === valid));
     });
     updateSceneBackdrop(valid, { immediate: !animate });
+    syncNationEffect({
+      nation: valid,
+      dayPhase: getResolvedDayPhase(),
+      theme: getResolvedTheme(state.themePreference),
+      scenic: document.documentElement.dataset.scenic === "true",
+    });
     updateScenicHud();
   };
 
@@ -358,6 +371,12 @@ export function applyDayPhasePreference(pref, { persist = false, animate = persi
       pill.setAttribute("aria-pressed", String(pill.dataset.dayphasePref === valid));
     });
     updateSceneBackdrop(state.nationPreference, { immediate: !animate, phase: resolved });
+    syncNationEffect({
+      nation: state.nationPreference,
+      dayPhase: resolved,
+      theme: getResolvedTheme(state.themePreference),
+      scenic: document.documentElement.dataset.scenic === "true",
+    });
     updateScenicHud();
   };
 
@@ -422,6 +441,12 @@ function updateScenicHud() {
  */
 export function setScenicMode(enabled) {
   document.documentElement.dataset.scenic = enabled ? "true" : "false";
+  syncNationEffect({
+    nation: state.nationPreference,
+    dayPhase: getResolvedDayPhase(),
+    theme: getResolvedTheme(state.themePreference),
+    scenic: Boolean(enabled),
+  });
   updateScenicHud();
 }
 
