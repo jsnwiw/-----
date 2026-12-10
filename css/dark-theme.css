@@ -434,10 +434,28 @@ html[data-theme="dark"] .detail-title h2.element-name {
 html[data-theme="dark"] .detail-description {
   color: #cfdced;
 }
+html[data-theme="dark"] #dialog-content,
+html[data-theme="dark"] .import-dialog,
+html[data-theme="dark"] .teyvat-select-menu {
+  scrollbar-color: rgba(154, 184, 224, 0.36) transparent;
+}
+html[data-theme="dark"] #dialog-content::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .import-dialog::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .teyvat-select-menu::-webkit-scrollbar-thumb {
+  background: rgba(154, 184, 224, 0.34);
+  background-clip: padding-box;
+}
+html[data-theme="dark"] #dialog-content::-webkit-scrollbar-thumb:hover,
+html[data-theme="dark"] .import-dialog::-webkit-scrollbar-thumb:hover,
+html[data-theme="dark"] .teyvat-select-menu::-webkit-scrollbar-thumb:hover {
+  background: rgba(216, 178, 104, 0.56);
+  background-clip: padding-box;
+}
 html[data-theme="dark"] .fact,
 html[data-theme="dark"] .talent {
   background: rgba(22, 39, 68, 0.85);
-  border-color: #365074;
+  border: 1px solid #365074;
+  border-radius: 10px;
   color: #eef3fa;
 }
 html[data-theme="dark"] .fact span,

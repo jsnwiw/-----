@@ -492,16 +492,33 @@ function renderDetail(detail, id) {
     });
   }
   dom.dialogContent.replaceChildren(hero, content);
+  dom.dialogContent.scrollTop = 0;
+  requestAnimationFrame(syncDialogScrollFades);
+}
+
+function syncDialogScrollFades() {
+  const el = dom.dialogContent;
+  if (!el) return;
+  const maxScroll = el.scrollHeight - el.clientHeight;
+  if (maxScroll <= 4) {
+    el.dataset.fadeTop = "false";
+    el.dataset.fadeBottom = "false";
+    return;
+  }
+  el.dataset.fadeTop = String(el.scrollTop > 8);
+  el.dataset.fadeBottom = String(el.scrollTop < maxScroll - 8);
 }
 
 export async function openCharacter(character) {
   if (character.source === "genshin-db") {
     renderDetail(character, character.id);
     dom.dialog.showModal();
+    syncDialogScrollFades();
     return;
   }
   dom.dialogContent.replaceChildren(detailElement("p", "detail-description", "캐릭터 정보를 불러오고 있어요..."));
   dom.dialog.showModal();
+  syncDialogScrollFades();
   try {
     if (character.source === "yatta") {
       const payload = await fetchJson(`${YATTA_API_BASE}/avatar/${encodeURIComponent(character.id)}`);
@@ -630,6 +647,10 @@ export function bindCharacterEvents() {
   });
   dom.retryButton.addEventListener("click", loadCharacters);
   dom.dialogClose?.addEventListener("click", () => dom.dialog.close());
+  dom.dialogContent?.addEventListener("scroll", syncDialogScrollFades, { passive: true });
+  window.addEventListener("resize", () => {
+    if (dom.dialog?.open) syncDialogScrollFades();
+  }, { passive: true });
   dom.dialog.addEventListener("click", (event) => {
     if (event.target === dom.dialog) dom.dialog.close();
   });
