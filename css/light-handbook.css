@@ -145,9 +145,16 @@ html:not([data-theme="dark"]) .eyebrow {
 }
 
 html:not([data-theme="dark"]) .uid-badge,
-html:not([data-theme="dark"]) .uid-select-wrap select {
+html:not([data-theme="dark"]) .uid-select-wrap,
+html:not([data-theme="dark"]) .cream-select-wrap,
+html:not([data-theme="dark"]) .teyvat-select-field-box {
   background: #fcf8ee;
   border-color: #c9b48d;
+  color: #4b3826;
+}
+html:not([data-theme="dark"]) .uid-select-wrap select,
+html:not([data-theme="dark"]) .cream-select-wrap select {
+  background: transparent;
   color: #4b3826;
 }
 

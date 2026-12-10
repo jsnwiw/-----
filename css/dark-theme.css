@@ -311,10 +311,38 @@ html[data-theme="dark"] input,
 html[data-theme="dark"] select,
 html[data-theme="dark"] textarea,
 html[data-theme="dark"] .cream-search-box,
-html[data-theme="dark"] .cream-select-wrap select {
+html[data-theme="dark"] .cream-select-wrap,
+html[data-theme="dark"] .uid-select-wrap,
+html[data-theme="dark"] .teyvat-select-field-box {
   background: #101b2a;
   border-color: #374d6e;
   color: #eef3fa;
+}
+html[data-theme="dark"] .cream-select-wrap select,
+html[data-theme="dark"] .uid-select-wrap select {
+  background: transparent;
+  border-color: transparent;
+  color: #eef3fa;
+}
+html[data-theme="dark"] .teyvat-select-box:focus-within {
+  border-color: #d8b268;
+  box-shadow: 0 0 0 3px rgba(216, 178, 104, 0.18);
+}
+html[data-theme="dark"] .teyvat-select-menu {
+  background: linear-gradient(180deg, #16243a 0%, #0f1a2b 100%);
+  border-color: #446089;
+  color: #dfe8f5;
+  box-shadow: 0 18px 44px rgba(3, 8, 18, 0.72), inset 0 1px 0 rgba(164, 198, 255, 0.14);
+}
+html[data-theme="dark"] .teyvat-select-option:hover:not(:disabled),
+html[data-theme="dark"] .teyvat-select-option:focus-visible {
+  background: rgba(114, 152, 212, 0.18);
+  color: #ffffff;
+}
+html[data-theme="dark"] .teyvat-select-option[aria-selected="true"] {
+  background: rgba(216, 178, 104, 0.18);
+  border-color: rgba(216, 178, 104, 0.55);
+  color: #f6dc9b;
 }
 
 html[data-theme="dark"] code,

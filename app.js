@@ -16,6 +16,7 @@ import {
   refreshBuildCardCatalog
 } from "./js/build-card.js";
 import { bindCharacterEvents, loadCharacters, renderCharacters } from "./js/characters.js";
+import { initCustomSelects } from "./js/custom-select.js";
 import {
   applyCloudBackupPayload,
   bindCloudFirebaseEvents,
@@ -233,6 +234,7 @@ if (prefillUid) {
   if (dom.buildCardUidInput && !dom.buildCardUidInput.value) dom.buildCardUidInput.value = prefillUid;
 }
 initPwaSupport();
+initCustomSelects();
 refreshWishPowerShellCommands();
 checkLocalServerSupport();
 startBannerCountdown();
