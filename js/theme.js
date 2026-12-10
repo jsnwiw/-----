@@ -18,7 +18,7 @@ const NATION_SCENIC_DESCS = {
   sumeru: "수메르성 · 모든 지혜가 모이는 거대 신목",
   fontaine: "폰타인성 · 맑은 물과 루키나 광장",
   natlan: "성화 경기장 · 영광과 승리의 투기장",
-  snezhnaya: "극북의 메아리 · 서리와 극광의 설원"
+  snezhnaya: "극지의 별 왕궁 · 영구 동토와 얼음 여왕의 궁전"
 };
 const SCENE_IMAGES = {
   default: "./assets/scenes/default.png",
