@@ -182,8 +182,9 @@ foreach ($gachaType in @('301', '302', '200', '500', '100')) {
   $page = 1
   $endId = ''
   $poolCount = 0
+  $poolOldestTime = ''
   $isSecondaryPool = $gachaType -in @('100', '500')
-  Write-Host ("  → {0} 불러오는 중..." -f $poolNames[$gachaType]) -ForegroundColor Cyan
+  Write-Host ("  → {0} (최대 1년 전체) 불러오는 중..." -f $poolNames[$gachaType]) -ForegroundColor Cyan
 
   try {
     while ($page -le 5000) {
@@ -206,20 +207,20 @@ foreach ($gachaType in @('301', '302', '200', '500', '100')) {
 
       $result = $null
       $lastError = $null
-      # 요청 과부하(retcode -110) 또는 일시적 네트워크 오류 시 지수형 대기로 최대 6회 재시도
-      for ($attempt = 1; $attempt -le 6; $attempt++) {
+      # 요청 과부하(retcode -110) 또는 일시적 네트워크 오류 시 지수형 대기로 최대 8회 재시도 (대용량 1년치 수집 안정화)
+      for ($attempt = 1; $attempt -le 8; $attempt++) {
         try {
           $result = Invoke-Utf8JsonGet $apiUrl
           $lastError = $null
         } catch {
           $lastError = $_
-          if ($attempt -lt 6) {
+          if ($attempt -lt 8) {
             Start-Sleep -Milliseconds (1200 * $attempt)
             continue
           }
           throw
         }
-        if ([string]$result.retcode -eq '-110' -and $attempt -lt 6) {
+        if ([string]$result.retcode -eq '-110' -and $attempt -lt 8) {
           Start-Sleep -Milliseconds (1200 * $attempt)
           continue
         }
@@ -240,18 +241,24 @@ foreach ($gachaType in @('301', '302', '200', '500', '100')) {
       foreach ($item in $pageItems) {
         $count = [string]$item.count
         if (-not $count) { $count = '1' }
+        $itemTime = [string]$item.time
+        if ($itemTime) { $poolOldestTime = $itemTime }
         $null = $allItems.Add([pscustomobject][ordered]@{
           uigf_gacha_type = $gachaType
           gacha_type = [string]$item.gacha_type
           item_id = [string]$item.item_id
           count = $count
-          time = [string]$item.time
+          time = $itemTime
           name = [string]$item.name
           item_type = [string]$item.item_type
           rank_type = [string]$item.rank_type
           id = [string]$item.id
         })
         $poolCount += 1
+      }
+
+      if (($page % 25) -eq 0 -and $poolOldestTime) {
+        Write-Host ("    … {0} {1}p 수집 중 (~{2}까지, 누적 {3}개)" -f $poolNames[$gachaType], $page, $poolOldestTime.Substring(0, [Math]::Min(10, $poolOldestTime.Length)), $poolCount) -ForegroundColor DarkCyan
       }
 
       $nextEndId = [string]$pageItems[$pageItems.Count - 1].id
@@ -261,7 +268,8 @@ foreach ($gachaType in @('301', '302', '200', '500', '100')) {
       Start-Sleep -Milliseconds 380
     }
     $poolCounts[$gachaType] = $poolCount
-    Write-Host ("    ✓ {0}: {1}개" -f $poolNames[$gachaType], $poolCount) -ForegroundColor DarkGray
+    $oldestNote = if ($poolOldestTime) { " · 가장 오래된 기록 $($poolOldestTime.Substring(0, [Math]::Min(10, $poolOldestTime.Length)))" } else { '' }
+    Write-Host ("    ✓ {0}: {1}개{2}" -f $poolNames[$gachaType], $poolCount, $oldestNote) -ForegroundColor DarkGray
   } catch {
     if ($_.Exception.Message -match '만료' -or -not $isSecondaryPool) {
       throw
@@ -273,7 +281,7 @@ foreach ($gachaType in @('301', '302', '200', '500', '100')) {
 }
 
 if ($allItems.Count -eq 0) {
-  throw '가져올 기원 기록이 없습니다. 최근 6개월(또는 1년) 내 기록이 있는지 확인하세요.'
+  throw '가져올 기원 기록이 없습니다. 최근 1년 내 기원 기록이 있는지 확인하세요.'
 }
 
 # 5단계: 수집한 기록을 UIGF v4.1 표준 JSON 포맷으로 직렬화해 바탕화면에 저장

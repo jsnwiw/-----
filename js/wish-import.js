@@ -210,7 +210,7 @@ foreach ($gachaType in @('301', '302', '200', '500', '100')) {
       }) -join '&'
       $apiUrl = $apiBase + 'gacha_info/api/getGachaLog?' + $requestQuery
       $result = $null
-      for ($attempt = 1; $attempt -le 6; $attempt++) {
+      for ($attempt = 1; $attempt -le 8; $attempt++) {
         try {
           $resp = Invoke-WebRequest -Uri $apiUrl -Method Get -TimeoutSec 30 -MaximumRedirection 0 -UseBasicParsing -ErrorAction Stop
           $resp.RawContentStream.Position = 0
@@ -219,13 +219,13 @@ foreach ($gachaType in @('301', '302', '200', '500', '100')) {
           $sr.Dispose()
           $result = $rawJson | ConvertFrom-Json
         } catch {
-          if ($attempt -lt 6) {
+          if ($attempt -lt 8) {
             Start-Sleep -Milliseconds (1200 * $attempt)
             continue
           }
           throw
         }
-        if ([string]$result.retcode -eq '-110' -and $attempt -lt 6) {
+        if ([string]$result.retcode -eq '-110' -and $attempt -lt 8) {
           Start-Sleep -Milliseconds (1200 * $attempt)
           continue
         }
@@ -434,6 +434,7 @@ async function fetchWishHistoryFromUrl(rawUrl, { onProgress, signal } = {}) {
     let page = 1;
     let endId = "";
     let poolCount = 0;
+    let oldestTime = "";
 
     try {
       while (page <= 5000) {
@@ -443,14 +444,15 @@ async function fetchWishHistoryFromUrl(rawUrl, { onProgress, signal } = {}) {
           poolIndex,
           totalPools: WISH_GACHA_TYPES.length,
           page,
-          fetchedCount: records.length
+          fetchedCount: records.length,
+          oldestDate: oldestTime ? oldestTime.slice(0, 10) : ""
         });
 
         const requestUrl = buildWishApiRequest(rawUrl, gachaType, page, endId);
         let result = null;
         let attempts = 0;
 
-        while (attempts < 6) {
+        while (attempts < 8) {
           attempts += 1;
           let response;
           try {
@@ -472,7 +474,7 @@ async function fetchWishHistoryFromUrl(rawUrl, { onProgress, signal } = {}) {
                   : "외부 웹에서는 HoYoverse가 직접 URL 호출(CORS)을 차단합니다. Windows PC 탭의 1줄 PowerShell 명령어로 기록 데이터를 바로 복사해 붙여넣거나, 개인 CORS 프록시 / UIGF 파일을 이용해 주세요."
               );
             }
-            if (attempts < 6) {
+            if (attempts < 8) {
               await sleep(1200 * attempts, signal);
               continue;
             }
@@ -480,7 +482,7 @@ async function fetchWishHistoryFromUrl(rawUrl, { onProgress, signal } = {}) {
           }
 
           if (!response.ok) {
-            if ((response.status === 429 || response.status >= 500) && attempts < 6) {
+            if ((response.status === 429 || response.status >= 500) && attempts < 8) {
               await sleep(1200 * attempts, signal);
               continue;
             }
@@ -493,7 +495,7 @@ async function fetchWishHistoryFromUrl(rawUrl, { onProgress, signal } = {}) {
             throw new Error("공식 기원 API 응답을 읽을 수 없습니다.");
           }
 
-          if (String(result?.retcode) === "-110" && attempts < 6) {
+          if (String(result?.retcode) === "-110" && attempts < 8) {
             await sleep(1200 * attempts, signal);
             continue;
           }
@@ -515,6 +517,7 @@ async function fetchWishHistoryFromUrl(rawUrl, { onProgress, signal } = {}) {
 
         pageItems.forEach((item) => {
           if (!detectedUid && item?.uid) detectedUid = String(item.uid);
+          if (item?.time) oldestTime = String(item.time);
           records.push({ ...item, uigf_gacha_type: gachaType });
           poolCount += 1;
         });
@@ -601,10 +604,11 @@ export async function startUrlImport(rawUrl, feedbackEl, clearInputEl) {
   try {
     const group = await fetchWishHistoryFromUrl(trimmed, {
       signal: state.activeImportAbortController.signal,
-      onProgress: ({ poolKey, poolIndex, totalPools, page, fetchedCount }) => {
+      onProgress: ({ poolKey, poolIndex, totalPools, page, fetchedCount, oldestDate }) => {
         const pct = Math.min(96, Math.round(((poolIndex + 0.15) / totalPools) * 100));
         dom.wishProgressBar.style.width = `${pct}%`;
-        dom.wishProgressLabel.textContent = `${getPoolMeta(poolKey).label} (${page}페이지)`;
+        const dateNote = oldestDate ? ` · ~${oldestDate}` : "";
+        dom.wishProgressLabel.textContent = `${getPoolMeta(poolKey).label} (${page}p${dateNote})`;
         dom.wishProgressCount.textContent = `${formatNumber(fetchedCount)}개`;
       }
     });
