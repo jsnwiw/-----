@@ -49,6 +49,8 @@ body {
   overflow-x: clip;
   overscroll-behavior-y: contain;
   background-image: linear-gradient(143.58deg, rgb(24, 45, 73) 7.14%, rgb(48, 70, 95) 46.43%, rgb(65, 101, 113) 78.57%);
+  background-attachment: fixed;
+  background-size: 100% 100%;
   background-repeat: no-repeat;
 }
 
@@ -1846,7 +1848,7 @@ h1, h2, h3, p { margin-top: 0; }
 }
 
 /* Responsive */
-@media (max-width: 1320px) {
+@media (max-width: 1380px) {
   .topbar { gap: 8px 12px; }
   .view-tabs { order: 3; flex: 1 0 100%; justify-content: center; padding-top: 2px; }
 }

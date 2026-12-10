@@ -15,14 +15,14 @@
     <link rel="preconnect" href="https://gi.yatta.moe" />
     <link rel="preconnect" href="https://genshin-db-api.vercel.app" />
     <link rel="preconnect" href="https://enka.network" />
-    <link rel="stylesheet" href="styles.css?v=20261210-nationthemes" />
-    <link rel="stylesheet" href="css/features.css?v=20261210-nationthemes" />
-    <link rel="stylesheet" href="css/light-handbook.css?v=20261210-nationthemes" />
-    <link rel="stylesheet" href="css/dark-theme.css?v=20261210-nationthemes" />
-    <link rel="stylesheet" href="css/nation-themes.css?v=20261210-nationthemes" />
+    <link rel="stylesheet" href="styles.css?v=20261210-scenic" />
+    <link rel="stylesheet" href="css/features.css?v=20261210-scenic" />
+    <link rel="stylesheet" href="css/light-handbook.css?v=20261210-scenic" />
+    <link rel="stylesheet" href="css/dark-theme.css?v=20261210-scenic" />
+    <link rel="stylesheet" href="css/nation-themes.css?v=20261210-scenic" />
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-auth-compat.js" defer></script>
-    <script type="module" src="app.js?v=20261210-nationthemes"></script>
+    <script type="module" src="app.js?v=20261210-scenic"></script>
   </head>
   <body>
     <div class="page-shell">
@@ -75,6 +75,9 @@
               <option value="snezhnaya">❄ 스네즈나야</option>
             </select>
           </label>
+          <button id="scenic-toggle-btn" class="cream-pill-btn compact-pill" type="button" title="각 나라 풍경 전체 화면으로 감상" aria-pressed="false">
+            <span aria-hidden="true">🏞</span> <span class="btn-label-hide-xs">풍경</span>
+          </button>
           <button id="theme-toggle-btn" class="cream-pill-btn compact-pill" type="button" title="다크 모드 전환 (별밤 티바트 테마)" aria-label="다크 모드 전환" aria-pressed="false">
             <span id="theme-toggle-icon" aria-hidden="true">🌙</span>
           </button>
@@ -577,6 +580,19 @@
         <span class="esc-hint">Esc &nbsp;닫기</span>
         <span class="bottom-quote">✧ &nbsp;만남의 순간을, 별빛처럼 오래도록</span>
       </footer>
+    </div>
+
+    <div id="scenic-hud" class="scenic-hud" hidden role="region" aria-label="나라 풍경 감상 컨트롤">
+      <div class="scenic-hud-info">
+        <strong id="scenic-hud-title">✦ 티바트 기본</strong>
+        <span id="scenic-hud-sub">셀레스티아 · 티바트의 낮과 밤</span>
+      </div>
+      <div class="scenic-hud-actions">
+        <button id="scenic-prev-btn" class="cream-pill-btn compact-pill" type="button" aria-label="이전 나라 풍경">◀ 이전</button>
+        <button id="scenic-next-btn" class="cream-pill-btn compact-pill" type="button" aria-label="다음 나라 풍경">다음 ▶</button>
+        <button id="scenic-theme-btn" class="cream-pill-btn compact-pill" type="button">🌙 밤 보기</button>
+        <button id="scenic-exit-btn" class="navy-pill-btn compact-pill" type="button">📖 UI 보기</button>
+      </div>
     </div>
 
     <!-- #import 모달 (모든 기기 지원: Windows / iOS / Android / Mac / UIGF / Cloud) -->

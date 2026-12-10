@@ -44,6 +44,8 @@ html:not([data-theme="dark"]) body {
     radial-gradient(ellipse 64% 46% at 85% 18%, rgba(214, 239, 255, 0.45), transparent 68%),
     radial-gradient(ellipse 85% 52% at 50% 96%, rgba(235, 224, 194, 0.72), transparent 72%),
     linear-gradient(175deg, #5f9fd9 0%, #8bc4ee 36%, #bfe1f7 68%, #ebe3cd 100%);
+  background-attachment: fixed;
+  background-size: 100% 100%;
   color: #433222;
 }
 
@@ -400,6 +402,9 @@ html:not([data-theme="dark"]) .element-name {
   display: inline-block;
   width: fit-content;
   max-width: 100%;
+  padding: 0.08em 0.08em;
+  margin: -0.08em -0.08em;
+  line-height: 1.34;
   font-weight: 700;
   background-image: linear-gradient(120deg, #6e4e26 0%, #9b6a24 55%, #5b3b15 100%);
   -webkit-background-clip: text;

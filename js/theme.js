@@ -1,6 +1,19 @@
 import { NATION_STORAGE_KEY, NATION_THEMES, THEME_STORAGE_KEY } from "./constants.js";
 import { dom } from "./dom.js";
+import { drawNationLandscape } from "./nation-landscapes.js";
 import { state } from "./state.js";
+
+const NATION_ORDER = Object.keys(NATION_THEMES);
+const NATION_SCENIC_DESCS = {
+  default: "셀레스티아 · 티바트의 낮과 밤",
+  mondstadt: "바람이 시작되는 곳 · 대떡갈나무와 풍차",
+  liyue: "절운간 · 옥빛 산봉우리와 군옥각 · 리월항",
+  inazuma: "나루카미 다이샤 · 토리이와 천수각",
+  sumeru: "수메르성 · 거대 신목과 선나원",
+  fontaine: "오페라 에피클레스 · 아쿠아버스 수로교",
+  natlan: "성화 경기장 · 밤혼의 흑요석 기둥",
+  snezhnaya: "즈네즈나야 궁전 · 얼음 산맥과 극광 오로라"
+};
 
 const STAR_COLORS = ["#ffe6a3", "#f4f8ff", "#9fc6ff", "#d8c2ff"];
 
@@ -420,6 +433,7 @@ function drawDayFrame(now, { animate = true } = {}) {
   ctx.fillRect(0, 0, w, h);
 
   drawCelestiaSilhouette(ctx, w, h);
+  drawNationLandscape(ctx, w, h, state.nationPreference, false, now);
 
   for (const cloud of dayState.clouds) {
     if (animate) {
@@ -754,6 +768,8 @@ function drawSkyFrame(now, { animate = true } = {}) {
       ctx.restore();
     }
   }
+
+  drawNationLandscape(ctx, w, h, state.nationPreference, true, now);
 }
 
 function resizeSkyCanvas() {
@@ -878,6 +894,7 @@ export function applyThemePreference(pref, { persist = false } = {}) {
   document.querySelectorAll(".settings-theme-pill").forEach((pill) => {
     pill.setAttribute("aria-pressed", String(pill.dataset.themePref === state.themePreference));
   });
+  updateScenicHud();
 }
 
 export function applyNationPreference(nation, { persist = false } = {}) {
@@ -897,8 +914,39 @@ export function applyNationPreference(nation, { persist = false } = {}) {
   document.querySelectorAll(".settings-nation-pill").forEach((pill) => {
     pill.setAttribute("aria-pressed", String(pill.dataset.nationPref === valid));
   });
+  updateScenicHud();
   if (dayState.active) resizeDayCanvas();
   if (skyState.active) resizeSkyCanvas();
+}
+
+function updateScenicHud() {
+  const isScenic = document.documentElement.dataset.scenic === "true";
+  const toggleBtn = document.getElementById("scenic-toggle-btn");
+  const hud = document.getElementById("scenic-hud");
+  const titleEl = document.getElementById("scenic-hud-title");
+  const subEl = document.getElementById("scenic-hud-sub");
+  const themeBtn = document.getElementById("scenic-theme-btn");
+  const info = NATION_THEMES[state.nationPreference] || NATION_THEMES.default;
+  const resolved = getResolvedTheme(state.themePreference);
+
+  if (toggleBtn) toggleBtn.setAttribute("aria-pressed", String(isScenic));
+  if (hud) hud.hidden = !isScenic;
+  if (titleEl) titleEl.textContent = `${info.icon} ${info.label}`;
+  if (subEl) subEl.textContent = NATION_SCENIC_DESCS[info.id] || "";
+  if (themeBtn) {
+    themeBtn.textContent = resolved === "dark" ? "☀ 낮 보기" : "🌙 밤 보기";
+  }
+}
+
+export function setScenicMode(enabled) {
+  document.documentElement.dataset.scenic = enabled ? "true" : "false";
+  updateScenicHud();
+}
+
+function stepNation(delta) {
+  const idx = Math.max(0, NATION_ORDER.indexOf(state.nationPreference));
+  const next = NATION_ORDER[(idx + delta + NATION_ORDER.length) % NATION_ORDER.length];
+  applyNationPreference(next, { persist: true });
 }
 
 export function initThemeSupport() {
@@ -944,5 +992,20 @@ export function bindThemeEvents() {
     pill.addEventListener("click", () => {
       applyNationPreference(pill.dataset.nationPref || "default", { persist: true });
     });
+  });
+  document.getElementById("scenic-toggle-btn")?.addEventListener("click", () => {
+    setScenicMode(document.documentElement.dataset.scenic !== "true");
+  });
+  document.getElementById("scenic-exit-btn")?.addEventListener("click", () => setScenicMode(false));
+  document.getElementById("scenic-prev-btn")?.addEventListener("click", () => stepNation(-1));
+  document.getElementById("scenic-next-btn")?.addEventListener("click", () => stepNation(1));
+  document.getElementById("scenic-theme-btn")?.addEventListener("click", () => {
+    const next = getResolvedTheme(state.themePreference) === "dark" ? "light" : "dark";
+    applyThemePreference(next, { persist: true });
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && document.documentElement.dataset.scenic === "true" && !document.querySelector("dialog[open]")) {
+      setScenicMode(false);
+    }
   });
 }
