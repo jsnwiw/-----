@@ -565,3 +565,381 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* =========================================================
+   배너 카운트다운(3) · 오늘 생일(11) · 운 비교(5) · 빌드 카드(10)
+   ========================================================= */
+.teyvat-live-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.countdown-card,
+.birthday-card,
+.luck-compare-card {
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: var(--parchment-card);
+  border: 1px solid var(--border-card);
+  color: var(--navy-ink);
+}
+
+.countdown-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.countdown-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.countdown-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.countdown-version-badge,
+.countdown-phase-badge,
+.countdown-next-chip,
+.luck-grade-pill,
+.luck-metric-badge,
+.birthday-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.countdown-version-badge {
+  background: var(--navy);
+  color: #f4ecda;
+}
+
+.countdown-phase-badge,
+.countdown-next-chip,
+.luck-metric-badge {
+  background: var(--parchment-muted);
+  color: var(--navy-ink);
+  border: 1px solid var(--border-sand);
+}
+
+.compact-select select {
+  padding: 4px 10px;
+  font-size: 11px;
+}
+
+.countdown-main-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.countdown-timer {
+  font-family: "Noto Serif KR", serif;
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--navy);
+  letter-spacing: -0.01em;
+}
+
+.countdown-sub {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.countdown-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--parchment-muted);
+  overflow: hidden;
+}
+
+.countdown-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4b7aa1, #c69b4b);
+  transition: width 300ms ease;
+}
+
+.birthday-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transition: transform 240ms var(--ease-spring), border-color 200ms ease;
+}
+
+.birthday-card.is-clickable {
+  cursor: pointer;
+}
+
+.birthday-card.is-clickable:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-gold);
+}
+
+.birthday-avatar {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: linear-gradient(145deg, #3c4e6b, #233248);
+  border: 2px solid var(--border-gold);
+  color: #f2d294;
+  font-size: 22px;
+}
+
+.birthday-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.birthday-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.birthday-badge {
+  align-self: flex-start;
+  background: #f3e4c3;
+  color: #7d5313;
+}
+
+.birthday-badge.is-today {
+  background: #d7ecd9;
+  color: #1f5e32;
+}
+
+.birthday-name {
+  font-family: "Noto Serif KR", serif;
+  font-size: 17px;
+  color: var(--navy-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.birthday-meta {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.birthday-arrow {
+  font-size: 22px;
+  color: var(--ink-muted);
+}
+
+/* 전체 유저와 운 비교 */
+.luck-compare-card {
+  margin-bottom: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.luck-compare-card[hidden] {
+  display: none;
+}
+
+.luck-compare-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.luck-headline-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.luck-grade-pill {
+  background: var(--navy);
+  color: #f6dfac;
+}
+
+.luck-pct-title {
+  font-family: "Noto Serif KR", serif;
+  font-size: 17px;
+  color: var(--navy-ink);
+}
+
+.luck-source-sub {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.luck-meter-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.luck-meter-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--ink-sub);
+}
+
+.luck-meter-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b8685c 0%, #c69b4b 50%, #4b9c79 100%);
+}
+
+.luck-meter-marker {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid var(--navy);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.luck-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.luck-metric-card {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--parchment-light);
+  border: 1px solid var(--border-sand);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.luck-metric-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.luck-metric-label {
+  font-size: 12px;
+  color: var(--ink-sub);
+}
+
+.luck-metric-value {
+  font-family: "Noto Serif KR", serif;
+  font-size: 20px;
+  color: var(--navy-ink);
+}
+
+.luck-metric-bench {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+/* 빌드 카드 모달 */
+.build-card-dialog {
+  width: min(920px, calc(100% - 24px));
+}
+
+.build-enka-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.build-enka-bar input {
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-sand);
+  background: var(--parchment-light);
+}
+
+.build-theme-pill {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid #b5a686;
+  background: var(--parchment-light);
+  color: var(--navy-ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.build-theme-pill[aria-pressed="true"] {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #f6f0e4;
+}
+
+.build-form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.build-card-preview-wrap {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border-card);
+  background: #0d1626;
+}
+
+.build-card-preview-wrap canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.build-card-mini-btn {
+  margin-top: 8px;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .teyvat-live-strip {
+    grid-template-columns: 1fr;
+  }
+  .luck-metrics-grid {
+    grid-template-columns: 1fr;
+  }
+  .build-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .build-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

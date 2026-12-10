@@ -354,7 +354,7 @@ function accountErrorMessage(status) {
   return messages[status] || `캐릭터 조회에 실패했습니다 (HTTP ${status}).`;
 }
 
-function createAccountCharacter(avatar) {
+function createAccountCharacter(avatar, index = 0) {
   const avatarId = String(avatar.avatarId ?? avatar.avatarID ?? "");
   const character = state.characters.find((item) => item.id === avatarId || item.baseId === avatarId);
   const card = document.createElement("article");
@@ -387,11 +387,18 @@ function createAccountCharacter(avatar) {
     tags.append(detailElement("span", "", `운명의 자리 ${avatar.talentIdList.length}`));
   }
   meta.append(tags);
+  const cardBtn = detailElement("button", "mini-ctrl-btn build-card-mini-btn", "🃏 빌드 카드");
+  cardBtn.type = "button";
+  cardBtn.addEventListener("click", (event) => {
+    event.stopPropagation();
+    hooks.openBuildCardDialog?.({ enkaIndex: index, uid: state.enkaProfile?.uid || "" });
+  });
+  meta.append(cardBtn);
   card.append(portrait, meta);
   return card;
 }
 
-function renderAccountProfile(data) {
+function renderAccountProfile(data, requestedUid = "") {
   const playerInfo = data.playerInfo || {};
   const detailedCharacters = Array.isArray(data.avatarInfoList) ? data.avatarInfoList : [];
   const showcaseCharacters = Array.isArray(playerInfo.showAvatarInfoList) ? playerInfo.showAvatarInfoList : [];
@@ -403,6 +410,9 @@ function renderAccountProfile(data) {
       return { ...avatar, level: avatar.level || showcaseInfo?.level };
     });
 
+  const resolvedUid = requestedUid || dom.accountUid.value.trim();
+  state.enkaProfile = { uid: resolvedUid, playerInfo, avatars: profileCharacters };
+
   document.querySelector("#account-nickname").textContent = playerInfo.nickname || "플레이어";
   const playerMeta = [
     playerInfo.level ? `모험 등급 ${playerInfo.level}` : "",
@@ -411,10 +421,10 @@ function renderAccountProfile(data) {
   ].filter(Boolean);
   document.querySelector("#account-meta").textContent = playerMeta.join(" · ");
   document.querySelector("#account-character-count").textContent = `${profileCharacters.length}명 전시 중`;
-  dom.accountCharacterGrid.replaceChildren(...profileCharacters.map(createAccountCharacter));
+  dom.accountCharacterGrid.replaceChildren(...profileCharacters.map((av, idx) => createAccountCharacter(av, idx)));
   dom.accountEmpty.hidden = profileCharacters.length > 0;
   dom.accountProfile.hidden = false;
-  const mergedCount = syncOwnedFromEnka(profileCharacters, dom.accountUid.value.trim());
+  const mergedCount = syncOwnedFromEnka(profileCharacters, resolvedUid);
   dom.accountFeedback.textContent = detailedCharacters.length
     ? `공개 쇼케이스 캐릭터를 불러왔고 ${mergedCount}명을 보유 목록에 반영했습니다.`
     : profileCharacters.length
@@ -431,11 +441,16 @@ export async function lookupAccount(uid) {
   try {
     const enkaUrl = `https://enka.network/api/uid/${encodeURIComponent(uid)}/`;
     const proxyUrl = validateCorsProxyUrl(dom.wishProxyUrlInput?.value || state.cloudSettings.wishProxyUrl || "");
-    const targetUrl = proxyUrl ? (() => {
-      const p = new URL(proxyUrl);
-      p.searchParams.set("url", enkaUrl);
-      return p.href;
-    })() : enkaUrl;
+    const usesLocalProxy = !proxyUrl && (state.detectedServerMode === "local-ps" || state.detectedServerMode === "desktop-app");
+    const targetUrl = proxyUrl
+      ? (() => {
+          const p = new URL(proxyUrl);
+          p.searchParams.set("url", enkaUrl);
+          return p.href;
+        })()
+      : usesLocalProxy
+        ? `/api/enka-proxy?uid=${encodeURIComponent(uid)}`
+        : enkaUrl;
     const response = await fetch(targetUrl);
     if (!response.ok) {
       throw new Error(accountErrorMessage(response.status));
@@ -444,7 +459,7 @@ export async function lookupAccount(uid) {
     if (!data || typeof data !== "object" || !data.playerInfo) {
       throw new Error("프로필 응답을 읽을 수 없습니다.");
     }
-    renderAccountProfile(data);
+    renderAccountProfile(data, uid);
   } catch (error) {
     console.error("Enka.Network 계정 조회 실패.", error);
     const isExternal = isExternalHttpsWeb();

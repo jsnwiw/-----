@@ -271,7 +271,62 @@ export const dom = {
   redeemCustomCodeInput: q("#redeem-custom-code"),
   redeemCustomRewardInput: q("#redeem-custom-reward"),
   redeemList: q("#redeem-list"),
-  redeemFeedback: q("#redeem-feedback")
+  redeemFeedback: q("#redeem-feedback"),
+
+  // Banner Countdown & Birthday Widget
+  countdownVersionBadge: q("#countdown-version-badge"),
+  countdownPhaseLabel: q("#countdown-phase-label"),
+  countdownBannerTimer: q("#countdown-banner-timer"),
+  countdownBannerSub: q("#countdown-banner-sub"),
+  countdownBannerBar: q("#countdown-banner-bar"),
+  countdownNextVer: q("#countdown-next-ver"),
+  countdownServerSelect: q("#countdown-server-select"),
+  birthdayCard: q("#birthday-card"),
+  birthdayBadge: q("#birthday-badge"),
+  birthdayAvatar: q("#birthday-avatar"),
+  birthdayName: q("#birthday-name"),
+  birthdayMeta: q("#birthday-meta"),
+
+  // Community Luck Compare
+  wishLuckCompareSection: q("#wish-luck-compare-section"),
+  luckOverallGrade: q("#luck-overall-grade"),
+  luckOverallPct: q("#luck-overall-pct"),
+  luckOverallMarker: q("#luck-overall-marker"),
+  luckCompareCards: q("#luck-compare-cards"),
+  luckCompareSource: q("#luck-compare-source"),
+  luckSubmitBtn: q("#luck-submit-btn"),
+  luckCompareFeedback: q("#luck-compare-feedback"),
+
+  // Character Build Card
+  openBuildCardBtn: q("#open-build-card-btn"),
+  accountBuildCardBtn: q("#account-build-card-btn"),
+  buildCardDialog: q("#build-card-dialog"),
+  buildCardDialogClose: q("#build-card-dialog-close"),
+  buildCardCanvas: q("#build-card-canvas"),
+  buildCardUidInput: q("#build-card-uid"),
+  buildCardEnkaLoadBtn: q("#build-card-enka-load-btn"),
+  buildCardEnkaSelectWrap: q("#build-card-enka-select-wrap"),
+  buildCardEnkaSelect: q("#build-card-enka-select"),
+  buildCardCharSelect: q("#build-card-char-select"),
+  buildCardLevelInput: q("#build-card-level"),
+  buildCardConstSelect: q("#build-card-const"),
+  buildCardWeaponInput: q("#build-card-weapon"),
+  buildCardWeaponLvInput: q("#build-card-weapon-lv"),
+  buildCardWeaponRefSelect: q("#build-card-weapon-ref"),
+  buildCardHpInput: q("#build-card-hp"),
+  buildCardAtkInput: q("#build-card-atk"),
+  buildCardDefInput: q("#build-card-def"),
+  buildCardEmInput: q("#build-card-em"),
+  buildCardCrInput: q("#build-card-cr"),
+  buildCardCdInput: q("#build-card-cd"),
+  buildCardErInput: q("#build-card-er"),
+  buildCardElemInput: q("#build-card-elem"),
+  buildCardSetInput: q("#build-card-set"),
+  buildCardNicknameInput: q("#build-card-nickname"),
+  buildCardDownloadBtn: q("#build-card-download-btn"),
+  buildCardCopyBtn: q("#build-card-copy-btn"),
+  buildCardShareBtn: q("#build-card-share-btn"),
+  buildCardFeedback: q("#build-card-feedback")
 };
 
 export function setStatus(message, statusState) {

@@ -15,13 +15,13 @@
     <link rel="preconnect" href="https://gi.yatta.moe" />
     <link rel="preconnect" href="https://genshin-db-api.vercel.app" />
     <link rel="preconnect" href="https://enka.network" />
-    <link rel="stylesheet" href="styles.css?v=20261209-notopx" />
-    <link rel="stylesheet" href="css/features.css?v=20261209-notopx" />
-    <link rel="stylesheet" href="css/light-handbook.css?v=20261209-notopx" />
-    <link rel="stylesheet" href="css/dark-theme.css?v=20261209-notopx" />
+    <link rel="stylesheet" href="styles.css?v=20261209-features4" />
+    <link rel="stylesheet" href="css/features.css?v=20261209-features4" />
+    <link rel="stylesheet" href="css/light-handbook.css?v=20261209-features4" />
+    <link rel="stylesheet" href="css/dark-theme.css?v=20261209-features4" />
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-auth-compat.js" defer></script>
-    <script type="module" src="app.js?v=20261209-notopx"></script>
+    <script type="module" src="app.js?v=20261209-features4"></script>
   </head>
   <body>
     <div class="page-shell">
@@ -95,6 +95,9 @@
                 <button id="open-calc-btn" class="cream-pill-btn" type="button">
                   <span aria-hidden="true">🎯</span> 원석 계산기
                 </button>
+                <button id="open-build-card-btn" class="cream-pill-btn" type="button">
+                  <span aria-hidden="true">🃏</span> 빌드 카드
+                </button>
                 <button id="open-share-card-btn" class="cream-pill-btn" type="button" hidden>
                   <span aria-hidden="true">🖼</span> 통계 카드
                 </button>
@@ -107,6 +110,44 @@
               </div>
               <p id="wish-status-caption" class="manage-caption">가져온 기원 기록은 브라우저에만 안전하게 보관됩니다</p>
             </div>
+          </div>
+
+          <!-- 배너 종료 카운트다운 (3) & 오늘 생일 캐릭터 (11) -->
+          <div class="teyvat-live-strip" aria-label="버전 카운트다운 및 캐릭터 생일">
+            <article class="countdown-card">
+              <div class="countdown-card-top">
+                <div class="countdown-badges">
+                  <span id="countdown-version-badge" class="countdown-version-badge">v—</span>
+                  <span id="countdown-phase-label" class="countdown-phase-badge">전반기 픽업</span>
+                </div>
+                <label class="cream-select-wrap compact-select">
+                  <span class="sr-only">서버 선택</span>
+                  <select id="countdown-server-select">
+                    <option value="asia" selected>Asia (한국)</option>
+                    <option value="eu">Europe</option>
+                    <option value="na">America</option>
+                  </select>
+                </label>
+              </div>
+              <div class="countdown-main-row">
+                <strong id="countdown-banner-timer" class="countdown-timer">D-—일 00:00:00</strong>
+                <span id="countdown-next-ver" class="countdown-next-chip">다음 버전 D-—</span>
+              </div>
+              <p id="countdown-banner-sub" class="countdown-sub">현재 기원 종료까지 남은 시간 계산 중...</p>
+              <div class="countdown-progress-track" aria-hidden="true">
+                <div id="countdown-banner-bar" class="countdown-progress-fill" style="width: 0%"></div>
+              </div>
+            </article>
+
+            <article id="birthday-card" class="birthday-card">
+              <div id="birthday-avatar" class="birthday-avatar" aria-hidden="true">✦</div>
+              <div class="birthday-body">
+                <span id="birthday-badge" class="birthday-badge">🎂 캐릭터 생일</span>
+                <strong id="birthday-name" class="birthday-name">도감 불러오는 중...</strong>
+                <span id="birthday-meta" class="birthday-meta">Yatta API에서 캐릭터 생일 정보를 가져옵니다</span>
+              </div>
+              <span class="birthday-arrow" aria-hidden="true">›</span>
+            </article>
           </div>
 
           <p id="wish-feedback" class="wish-feedback" role="status" aria-live="polite"></p>
@@ -165,6 +206,32 @@
                 <span id="wish-guarantee-status" class="stat-sub">기록 대기 중</span>
               </article>
             </div>
+
+            <!-- 전체 유저와 운 비교 (5) -->
+            <section id="wish-luck-compare-section" class="luck-compare-card" hidden aria-label="전체 유저와 운 비교">
+              <div class="luck-compare-head">
+                <div>
+                  <div class="luck-headline-row">
+                    <span id="luck-overall-grade" class="luck-grade-pill">—</span>
+                    <strong id="luck-overall-pct" class="luck-pct-title">백분위 계산 중...</strong>
+                  </div>
+                  <p id="luck-compare-source" class="luck-source-sub">공식 확률 모델 기준</p>
+                </div>
+                <button id="luck-submit-btn" class="cream-pill-btn compact-pill" type="button">☁ 내 익명 통계 등록</button>
+              </div>
+              <div class="luck-meter-wrap" aria-hidden="true">
+                <div class="luck-meter-labels">
+                  <span>하위권</span>
+                  <span>평균 (상위 50%)</span>
+                  <span>상위권 ✦</span>
+                </div>
+                <div class="luck-meter-track">
+                  <div id="luck-overall-marker" class="luck-meter-marker" style="left: 50%"></div>
+                </div>
+              </div>
+              <div id="luck-compare-cards" class="luck-metrics-grid"></div>
+              <p id="luck-compare-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
+            </section>
 
             <!-- 배너별 천장 (Figma 4:7) -->
             <section class="tracker-section" aria-label="배너별 천장">
@@ -459,7 +526,10 @@
                 <span class="head-star gold" aria-hidden="true">✦</span>
                 <h2>UID 공개 진열장 조회 (Enka.Network)</h2>
               </div>
-              <a class="head-hint" href="https://enka.network/?info" target="_blank" rel="noreferrer">Enka.Network 안내 ↗</a>
+              <div class="import-action-row">
+                <button id="account-build-card-btn" class="cream-pill-btn compact-pill" type="button">🃏 빌드 카드 만들기</button>
+                <a class="head-hint" href="https://enka.network/?info" target="_blank" rel="noreferrer">Enka.Network 안내 ↗</a>
+              </div>
             </div>
             <p class="privacy-note">게임 내 캐릭터 쇼케이스와 상세 정보 공개가 켜져 있으면 UID만으로 레벨·별자리를 불러와 보유 목록에 자동 합산합니다.</p>
             <form id="account-form" class="account-form">
@@ -972,11 +1042,16 @@
             <details class="advanced-options">
               <summary>Firestore 보안 규칙 복사하기 (본인 데이터만 접근 허용)</summary>
               <div class="paste-box-inner">
-                <textarea id="fb-rules-code" rows="6" readonly spellcheck="false">rules_version = '2';
+                <textarea id="fb-rules-code" rows="9" readonly spellcheck="false">rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{userId} {
-      allow read, write: if request.auth != null &amp;&amp; request.auth.uid == userId;
+      allow get, create, update, delete: if request.auth != null &amp;&amp; request.auth.uid == userId;
+      allow list: if false;
+    }
+    match /luck_stats/{userId} {
+      allow get, list: if true;
+      allow create, update, delete: if request.auth != null &amp;&amp; request.auth.uid == userId;
     }
   }
 }</textarea>
@@ -1360,6 +1435,129 @@ service cloud.firestore {
 
         <div id="redeem-list" class="redeem-list" aria-live="polite"></div>
         <p id="redeem-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
+      </div>
+    </dialog>
+
+    <dialog id="build-card-dialog" class="import-dialog build-card-dialog" aria-labelledby="build-card-dialog-title">
+      <div class="import-modal-head">
+        <div>
+          <p class="eyebrow">ENKA BUILD SHOWCASE · 2X HIDPI PNG</p>
+          <h2 id="build-card-dialog-title">캐릭터 빌드 카드 생성기</h2>
+        </div>
+        <button id="build-card-dialog-close" class="close-pill-btn" type="button" aria-label="빌드 카드 닫기">×</button>
+      </div>
+
+      <div class="import-panel share-card-panel">
+        <div class="cloud-card">
+          <h3>Enka.Network UID로 자동 불러오기</h3>
+          <div class="build-enka-bar">
+            <input id="build-card-uid" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="원신 UID 9자리 (예: 800000000)" />
+            <button id="build-card-enka-load-btn" class="navy-pill-btn compact-pill" type="button">↓ 진열장 불러오기</button>
+            <label id="build-card-enka-select-wrap" class="cream-select-wrap" hidden>
+              <span class="sr-only">불러온 캐릭터 선택</span>
+              <select id="build-card-enka-select"></select>
+            </label>
+          </div>
+          <div class="share-theme-pills" role="group" aria-label="빌드 카드 스타일">
+            <button class="build-theme-pill" type="button" data-build-theme="starlight" aria-pressed="true">✦ 원소 별밤</button>
+            <button class="build-theme-pill" type="button" data-build-theme="parchment" aria-pressed="false">📖 모험 핸드북</button>
+          </div>
+        </div>
+
+        <details class="advanced-options">
+          <summary>캐릭터 · 무기 · 스탯 직접 편집하기</summary>
+          <div class="paste-box-inner build-form-grid">
+            <label class="cloud-field">
+              <span>캐릭터</span>
+              <select id="build-card-char-select"></select>
+            </label>
+            <label class="cloud-field">
+              <span>레벨</span>
+              <input id="build-card-level" type="number" min="1" max="90" value="90" />
+            </label>
+            <label class="cloud-field">
+              <span>운명의 자리</span>
+              <select id="build-card-const">
+                <option value="0">0돌파 (명함)</option>
+                <option value="1">1돌파</option>
+                <option value="2">2돌파</option>
+                <option value="3">3돌파</option>
+                <option value="4">4돌파</option>
+                <option value="5">5돌파</option>
+                <option value="6">6돌파</option>
+              </select>
+            </label>
+            <label class="cloud-field">
+              <span>무기 이름</span>
+              <input id="build-card-weapon" type="text" maxlength="40" placeholder="예: 늑대의 말로" />
+            </label>
+            <label class="cloud-field">
+              <span>무기 레벨</span>
+              <input id="build-card-weapon-lv" type="number" min="1" max="90" value="90" />
+            </label>
+            <label class="cloud-field">
+              <span>재련</span>
+              <select id="build-card-weapon-ref">
+                <option value="1">1재련</option>
+                <option value="2">2재련</option>
+                <option value="3">3재련</option>
+                <option value="4">4재련</option>
+                <option value="5">5재련</option>
+              </select>
+            </label>
+            <label class="cloud-field">
+              <span>HP</span>
+              <input id="build-card-hp" type="number" min="0" value="18500" />
+            </label>
+            <label class="cloud-field">
+              <span>공격력</span>
+              <input id="build-card-atk" type="number" min="0" value="2150" />
+            </label>
+            <label class="cloud-field">
+              <span>방어력</span>
+              <input id="build-card-def" type="number" min="0" value="780" />
+            </label>
+            <label class="cloud-field">
+              <span>원소 마스터리</span>
+              <input id="build-card-em" type="number" min="0" value="120" />
+            </label>
+            <label class="cloud-field">
+              <span>치명타 확률 (%)</span>
+              <input id="build-card-cr" type="number" step="0.1" min="0" max="300" value="72.5" />
+            </label>
+            <label class="cloud-field">
+              <span>치명타 피해 (%)</span>
+              <input id="build-card-cd" type="number" step="0.1" min="0" max="500" value="185.0" />
+            </label>
+            <label class="cloud-field">
+              <span>원소 충전 효율 (%)</span>
+              <input id="build-card-er" type="number" step="0.1" min="0" max="400" value="135.0" />
+            </label>
+            <label class="cloud-field">
+              <span>원소/물리 피해 (%)</span>
+              <input id="build-card-elem" type="number" step="0.1" min="0" max="300" value="46.6" />
+            </label>
+            <label class="cloud-field">
+              <span>성유물 메모</span>
+              <input id="build-card-set" type="text" maxlength="32" value="4세트" />
+            </label>
+            <label class="cloud-field">
+              <span>여행자 닉네임/UID 표기</span>
+              <input id="build-card-nickname" type="text" maxlength="32" placeholder="선택 입력" />
+            </label>
+          </div>
+        </details>
+
+        <div class="build-card-preview-wrap">
+          <canvas id="build-card-canvas" width="2400" height="1260" aria-label="캐릭터 빌드 카드 미리보기"></canvas>
+        </div>
+
+        <div class="import-action-row">
+          <button id="build-card-download-btn" class="navy-pill-btn" type="button">↓ PNG 저장</button>
+          <button id="build-card-copy-btn" class="cream-pill-btn" type="button">📋 이미지 복사</button>
+          <button id="build-card-share-btn" class="cream-pill-btn" type="button" hidden>↗ 공유하기</button>
+        </div>
+        <p id="build-card-feedback" class="wish-feedback compact-feedback" role="status" aria-live="polite"></p>
       </div>
     </dialog>
 

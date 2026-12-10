@@ -14,6 +14,19 @@ rules_version = '2';
 //   - updatedAt: string (required, length 1..64) - ISO-8601 timestamp
 //       string recorded at sync time.
 //
+// Collection: luck_stats
+// Document ID: {userId} (must match Firebase Auth request.auth.uid;
+//   anonymous aggregate stats only, zero PII)
+// Fields:
+//   - avgFivePity: number (required, 1..90) - average pity per 5-star pull.
+//   - fiveRate: number (required, 0..100) - 5-star pull rate percentage.
+//   - winRate: number (required, -1..100) - 50/50 win rate percentage,
+//       or -1 when the user has 0 50/50 attempts.
+//   - totalPulls: int (required, 1..200000) - total wish count.
+//   - totalFive: int (required, 1..5000) - total 5-star count.
+//   - updatedAt: string (required, length 1..64) - ISO-8601 timestamp
+//       string recorded when stats were published.
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -61,6 +74,17 @@ service cloud.firestore {
              validStringLength(data, 'updatedAt', 1, 64);
     }
 
+    function isValidLuckStat(data) {
+      return hasRequiredFields(['avgFivePity', 'fiveRate', 'winRate', 'totalPulls', 'totalFive', 'updatedAt']) &&
+             hasOnlyAllowedFields(['avgFivePity', 'fiveRate', 'winRate', 'totalPulls', 'totalFive', 'updatedAt']) &&
+             data.avgFivePity is number && data.avgFivePity >= 1 && data.avgFivePity <= 90 &&
+             data.fiveRate is number && data.fiveRate >= 0 && data.fiveRate <= 100 &&
+             data.winRate is number && data.winRate >= -1 && data.winRate <= 100 &&
+             data.totalPulls is int && data.totalPulls >= 1 && data.totalPulls <= 200000 &&
+             data.totalFive is int && data.totalFive >= 1 && data.totalFive <= 5000 &&
+             validStringLength(data, 'updatedAt', 1, 64);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -76,6 +100,18 @@ service cloud.firestore {
       allow update: if isOwner(userId) && isValidUserBackup(request.resource.data);
 
       // Allow owner to delete their own backup document
+      allow delete: if isOwner(userId);
+    }
+
+    match /luck_stats/{userId} {
+      // Public read/list for anonymous community wish luck comparison (zero PII)
+      allow get, list: if true;
+
+      // Enforce owner-only writes with strict schema, type, and range validation
+      allow create: if isOwner(userId) && isValidLuckStat(request.resource.data);
+      allow update: if isOwner(userId) && isValidLuckStat(request.resource.data);
+
+      // Allow owner to delete their own published stats
       allow delete: if isOwner(userId);
     }
 

@@ -608,7 +608,7 @@ async function firebaseIdentityRequest(endpoint, body) {
   return data;
 }
 
-async function ensureFreshFirebaseIdToken() {
+export async function ensureFreshFirebaseIdToken() {
   const cfg = getActiveFirebaseConfig();
   const sdkAuth = ensureFirebaseSdkAuth();
   if (cfg && sdkAuth?.currentUser) {

@@ -131,6 +131,56 @@ try {
         continue
       }
 
+      if ($reqPath -eq '/api/enka-proxy') {
+        $uid = [string]([System.Web.HttpUtility]::ParseQueryString($ctx.Request.Url.Query)['uid'])
+        if ($uid -notmatch '^\d{6,10}$') {
+          Write-JsonResponse $ctx 400 @{ ok = $false; error = 'UID는 숫자 6~10자리여야 합니다.' }
+          continue
+        }
+        try {
+          $enkaUrl = "https://enka.network/api/uid/$uid/"
+          $resp = Invoke-WebRequest -Uri $enkaUrl -Method Get -Headers @{ 'User-Agent' = 'TeyvatStation/2.0' } -TimeoutSec 30 -MaximumRedirection 0 -UseBasicParsing -ErrorAction Stop
+          if ($resp.RawContentStream) {
+            $resp.RawContentStream.Position = 0
+            $reader = New-Object System.IO.StreamReader($resp.RawContentStream, [Text.Encoding]::UTF8)
+            try {
+              $rawJson = $reader.ReadToEnd()
+            } finally {
+              $reader.Dispose()
+            }
+          } else {
+            $rawJson = [Text.Encoding]::UTF8.GetString([Text.Encoding]::GetEncoding(28591).GetBytes([string]$resp.Content))
+          }
+          $ctx.Response.StatusCode = 200
+          $ctx.Response.ContentType = 'application/json; charset=utf-8'
+          $ctx.Response.Headers['Cache-Control'] = 'no-store'
+          $bytes = [Text.Encoding]::UTF8.GetBytes($rawJson)
+          $ctx.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+        } catch [System.Net.WebException] {
+          $errResp = $_.Exception.Response
+          if ($errResp) {
+            try {
+              $statusCode = [int]$errResp.StatusCode
+              $sr = New-Object System.IO.StreamReader($errResp.GetResponseStream(), [Text.Encoding]::UTF8)
+              $errBody = $sr.ReadToEnd()
+              $sr.Dispose()
+              $ctx.Response.StatusCode = $statusCode
+              $ctx.Response.ContentType = 'application/json; charset=utf-8'
+              $ctx.Response.Headers['Cache-Control'] = 'no-store'
+              $errBytes = [Text.Encoding]::UTF8.GetBytes($(if ($errBody) { $errBody } else { '{"ok":false,"error":"Enka API error"}' }))
+              $ctx.Response.OutputStream.Write($errBytes, 0, $errBytes.Length)
+            } catch {
+              Write-JsonResponse $ctx 502 @{ ok = $false; error = $_.Exception.Message }
+            }
+          } else {
+            Write-JsonResponse $ctx 502 @{ ok = $false; error = $_.Exception.Message }
+          }
+        } catch {
+          Write-JsonResponse $ctx 502 @{ ok = $false; error = $_.Exception.Message }
+        }
+        continue
+      }
+
       $relPath = $reqPath.TrimStart('/')
       if ([string]::IsNullOrWhiteSpace($relPath)) { $relPath = 'index.html' }
       $safeRel = $relPath -replace '/', '\'

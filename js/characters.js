@@ -65,6 +65,9 @@ function normalizeYattaAvatars(payload) {
         release: Number(item.release || 0),
         beta: Boolean(item.beta),
         idNum: Number(baseId) || 0,
+        birthday: Array.isArray(item.birthday) && item.birthday.length === 2
+          ? [Number(item.birthday[0]), Number(item.birthday[1])]
+          : null,
         icon: item.icon || "",
         smallIcon: smallIconUrl(item),
         image: imageCandidates[0] || "",
@@ -289,10 +292,17 @@ export async function loadYattaWeapons() {
     const payload = await fetchJson(`${YATTA_API_BASE}/weapon`);
     const items = Object.values(payload?.data?.items || {});
     state.weaponIconMap = new Map();
+    state.weaponById = new Map();
     const fiveStarPlayable = [];
     items.forEach((w) => {
       if (w?.name && w?.icon) {
         state.weaponIconMap.set(w.name.trim().toLowerCase(), `${YATTA_ASSET_BASE}/${encodeURIComponent(w.icon)}.png`);
+        state.weaponById.set(String(w.id), {
+          id: String(w.id),
+          name: w.name,
+          icon: w.icon,
+          rank: Number(w.rank || 0)
+        });
         const numId = Number(w.id);
         if (w.rank === 5 && !w.beta && numId > 10000 && numId < 20000) {
           fiveStarPlayable.push({ id: numId, name: w.name, icon: w.icon, rank: w.rank });
@@ -301,6 +311,7 @@ export async function loadYattaWeapons() {
     });
     state.latestWeapons = fiveStarPlayable.sort((a, b) => (b.id % 100) - (a.id % 100) || b.id - a.id);
     refreshBannerArtCache();
+    hooks.refreshBuildCardCatalog?.();
     if (state.currentAnalysis) {
       hooks.renderBannerCards?.();
       hooks.renderPulledShowcase?.();
@@ -534,6 +545,9 @@ export async function loadCharacters() {
     state.characters = normalizeYattaAvatars(payload);
     rebuildCharacterIconMap();
     refreshBannerArtCache();
+    hooks.renderBirthdayWidget?.();
+    hooks.renderBannerCountdown?.();
+    hooks.refreshBuildCardCatalog?.();
     document.querySelector("#total-count").textContent = state.characters.length;
     setStatus("도감 연결됨", "online");
     populateFilters();

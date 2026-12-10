@@ -514,6 +514,7 @@ export function renderActiveAccountWishes() {
     if (dom.openShareCardBtn) dom.openShareCardBtn.hidden = true;
     dom.clearWishesBtn.hidden = true;
     if (dom.footerSep) dom.footerSep.hidden = true;
+    if (dom.wishLuckCompareSection) dom.wishLuckCompareSection.hidden = true;
     if (dom.wishStatusCaption) dom.wishStatusCaption.textContent = "가져온 기원 기록은 브라우저에만 안전하게 보관됩니다";
     if (dom.calcDialog?.open) hooks.syncCalcAutofillBanner?.();
     return;
@@ -532,6 +533,7 @@ export function renderActiveAccountWishes() {
     if (dom.openShareCardBtn) dom.openShareCardBtn.hidden = true;
     dom.clearWishesBtn.hidden = true;
     if (dom.footerSep) dom.footerSep.hidden = true;
+    if (dom.wishLuckCompareSection) dom.wishLuckCompareSection.hidden = true;
     if (dom.calcDialog?.open) hooks.syncCalcAutofillBanner?.();
     return;
   }
@@ -599,6 +601,7 @@ export function renderActiveAccountWishes() {
   renderPulledShowcase();
   renderWishTimeline();
   renderPityDistribution();
+  hooks.renderLuckComparison?.();
   state.wishCurrentPage = 1;
   renderWishHistoryTable();
   if (dom.calcDialog?.open) hooks.syncCalcAutofillBanner?.();

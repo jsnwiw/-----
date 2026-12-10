@@ -179,7 +179,10 @@ html[data-theme="dark"] .redeem-item,
 html[data-theme="dark"] .settings-status-row,
 html[data-theme="dark"] .settings-env-box,
 html[data-theme="dark"] .calc-curve-wrap,
-html[data-theme="dark"] .advanced-options {
+html[data-theme="dark"] .advanced-options,
+html[data-theme="dark"] .countdown-card,
+html[data-theme="dark"] .birthday-card,
+html[data-theme="dark"] .luck-compare-card {
   background: rgba(18, 34, 61, 0.74);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -193,7 +196,8 @@ html[data-theme="dark"] .calc-milestone-card,
 html[data-theme="dark"] .timeline-detail,
 html[data-theme="dark"] .timeline-five-chip,
 html[data-theme="dark"] .shared-url-import-box,
-html[data-theme="dark"] .cloud-summary-strip {
+html[data-theme="dark"] .cloud-summary-strip,
+html[data-theme="dark"] .luck-metric-card {
   background: #1d304b;
   border-color: #385275;
   color: #eef3fa;
@@ -267,8 +271,12 @@ html[data-theme="dark"] .owned-rank-pill,
 html[data-theme="dark"] .timeline-mode-pill,
 html[data-theme="dark"] .calc-mode-pill,
 html[data-theme="dark"] .share-theme-pill,
+html[data-theme="dark"] .build-theme-pill,
 html[data-theme="dark"] .settings-theme-pill,
 html[data-theme="dark"] .calc-preset-btn,
+html[data-theme="dark"] .countdown-phase-badge,
+html[data-theme="dark"] .countdown-next-chip,
+html[data-theme="dark"] .luck-metric-badge,
 html[data-theme="dark"] .close-pill-btn,
 html[data-theme="dark"] .page-arrow-btn {
   background: #21344f;
@@ -289,6 +297,9 @@ html[data-theme="dark"] .owned-rank-pill[aria-pressed="true"],
 html[data-theme="dark"] .timeline-mode-pill[aria-pressed="true"],
 html[data-theme="dark"] .calc-mode-pill[aria-pressed="true"],
 html[data-theme="dark"] .share-theme-pill[aria-pressed="true"],
+html[data-theme="dark"] .build-theme-pill[aria-pressed="true"],
+html[data-theme="dark"] .countdown-version-badge,
+html[data-theme="dark"] .luck-grade-pill,
 html[data-theme="dark"] .settings-theme-pill[aria-pressed="true"],
 html[data-theme="dark"] .import-tab[aria-selected="true"] {
   background: #d8b268;

@@ -208,7 +208,11 @@ html:not([data-theme="dark"]) .calc-result-card,
 html:not([data-theme="dark"]) .calc-milestone-card,
 html:not([data-theme="dark"]) .settings-status-row,
 html:not([data-theme="dark"]) .settings-env-box,
-html:not([data-theme="dark"]) .calc-curve-wrap {
+html:not([data-theme="dark"]) .calc-curve-wrap,
+html:not([data-theme="dark"]) .countdown-card,
+html:not([data-theme="dark"]) .birthday-card,
+html:not([data-theme="dark"]) .luck-compare-card,
+html:not([data-theme="dark"]) .luck-metric-card {
   background: #fcf8ee;
   border-color: #d3be97;
   box-shadow:

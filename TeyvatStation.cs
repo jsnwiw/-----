@@ -338,6 +338,12 @@ namespace TeyvatStationApp
                     return;
                 }
 
+                if (reqPath == "/api/enka-proxy")
+                {
+                    HandleEnkaProxyRequest(ctx);
+                    return;
+                }
+
                 string rel = reqPath.TrimStart('/');
                 if (string.IsNullOrWhiteSpace(rel)) rel = "index.html";
 
@@ -435,6 +441,60 @@ namespace TeyvatStationApp
                         {
                             string body = sr.ReadToEnd();
                             WriteJson(ctx, (int)errResp.StatusCode, string.IsNullOrWhiteSpace(body) ? "{\"ok\":false,\"error\":\"API 오류\"}" : body);
+                            return;
+                        }
+                    }
+                    catch
+                    {
+                    }
+                }
+                WriteJson(ctx, 502, "{\"ok\":false,\"error\":\"" + EscapeJson(wex.Message) + "\"}");
+            }
+            catch (Exception ex)
+            {
+                WriteJson(ctx, 502, "{\"ok\":false,\"error\":\"" + EscapeJson(ex.Message) + "\"}");
+            }
+        }
+
+        private static void HandleEnkaProxyRequest(HttpListenerContext ctx)
+        {
+            var qs = HttpUtility.ParseQueryString(ctx.Request.Url.Query ?? "");
+            string uid = (qs["uid"] ?? "").Trim();
+            if (!Regex.IsMatch(uid, @"^\d{6,10}$"))
+            {
+                WriteJson(ctx, 400, "{\"ok\":false,\"error\":\"UID는 숫자 6~10자리여야 합니다.\"}");
+                return;
+            }
+
+            try
+            {
+                string enkaUrl = "https://enka.network/api/uid/" + uid + "/";
+                HttpWebRequest req = (HttpWebRequest)WebRequest.Create(enkaUrl);
+                req.Method = "GET";
+                req.Timeout = 30000;
+                req.AllowAutoRedirect = false;
+                req.UserAgent = "TeyvatStation/2.0";
+                using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+                using (Stream stream = resp.GetResponseStream())
+                using (StreamReader sr = new StreamReader(stream, Encoding.UTF8))
+                {
+                    string body = sr.ReadToEnd();
+                    WriteJson(ctx, (int)resp.StatusCode, body);
+                }
+            }
+            catch (WebException wex)
+            {
+                HttpWebResponse errResp = wex.Response as HttpWebResponse;
+                if (errResp != null)
+                {
+                    try
+                    {
+                        using (errResp)
+                        using (Stream stream = errResp.GetResponseStream())
+                        using (StreamReader sr = new StreamReader(stream, Encoding.UTF8))
+                        {
+                            string body = sr.ReadToEnd();
+                            WriteJson(ctx, (int)errResp.StatusCode, string.IsNullOrWhiteSpace(body) ? "{\"ok\":false,\"error\":\"Enka API 오류\"}" : body);
                             return;
                         }
                     }

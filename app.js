@@ -4,11 +4,23 @@ import {
   renderOwnedRoster,
   syncOwnedFromWishes
 } from "./js/account-roster.js";
+import {
+  bindBannerCountdownEvents,
+  renderBannerCountdown,
+  startBannerCountdown
+} from "./js/banner-countdown.js";
+import { renderBirthdayWidget } from "./js/birthday-widget.js";
+import {
+  bindBuildCardEvents,
+  openBuildCardDialog,
+  refreshBuildCardCatalog
+} from "./js/build-card.js";
 import { bindCharacterEvents, loadCharacters, renderCharacters } from "./js/characters.js";
 import {
   applyCloudBackupPayload,
   bindCloudFirebaseEvents,
   ensureFirebaseSdkAuth,
+  ensureFreshFirebaseIdToken,
   getActiveFirebaseConfig,
   isSiteWideFirebaseEnabled,
   loadSiteFirebaseConfig,
@@ -19,6 +31,7 @@ import {
   updateAuthUiState
 } from "./js/cloud-firebase.js";
 import { dom } from "./js/dom.js";
+import { bindLuckCompareEvents, renderLuckComparison } from "./js/luck-compare.js";
 import { bindRedeemEvents, openRedeemDialog } from "./js/redeem.js";
 import {
   bindSettingsMobileEvents,
@@ -58,6 +71,7 @@ function closeAllModalsExcept(except = null) {
     dom.settingsDialog,
     dom.calcDialog,
     dom.shareCardDialog,
+    dom.buildCardDialog,
     dom.redeemDialog,
     dom.dialog
   ].forEach((dlg) => {
@@ -99,6 +113,8 @@ function handleHashRoute() {
     openCalcDialog({ updateHash: false });
   } else if (hash === "share-card") {
     openShareCardDialog({ updateHash: false });
+  } else if (hash === "build-card") {
+    openBuildCardDialog({ updateHash: false });
   } else if (hash === "redeem") {
     openRedeemDialog({ updateHash: false });
   } else if (hash === "characters") {
@@ -133,6 +149,7 @@ Object.assign(hooks, {
   refreshWishPowerShellCommands,
   openCloudDialog,
   openAuthDialog,
+  ensureFreshFirebaseIdToken,
   updateAuthUiState,
   getActiveFirebaseConfig,
   isSiteWideFirebaseEnabled,
@@ -140,7 +157,12 @@ Object.assign(hooks, {
   applyCloudBackupPayload,
   syncSettingsUiFromState,
   syncCalcAutofillBanner,
-  renderWishShareCardCanvas
+  renderWishShareCardCanvas,
+  renderBannerCountdown,
+  renderBirthdayWidget,
+  renderLuckComparison,
+  openBuildCardDialog,
+  refreshBuildCardCatalog
 });
 
 document.querySelectorAll(".view-tab").forEach((tab) => {
@@ -182,9 +204,12 @@ dom.topbarResetBtn?.addEventListener("click", () => {
 window.addEventListener("hashchange", handleHashRoute);
 
 bindThemeEvents();
+bindBannerCountdownEvents();
+bindLuckCompareEvents();
 bindRedeemEvents();
 bindCalcEvents();
 bindShareCardEvents();
+bindBuildCardEvents();
 bindCharacterEvents();
 bindAccountRosterEvents();
 bindWishDashboardEvents();
@@ -204,6 +229,8 @@ if (dom.wishMergeToggle) dom.wishMergeToggle.checked = state.cloudSettings.merge
 initPwaSupport();
 refreshWishPowerShellCommands();
 checkLocalServerSupport();
+startBannerCountdown();
+renderBirthdayWidget();
 renderActiveAccountWishes();
 handleHashRoute();
 renderCharacters();
