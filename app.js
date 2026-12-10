@@ -226,6 +226,12 @@ ensureFirebaseSdkAuth();
 loadSiteFirebaseConfig();
 if (dom.wishInstallPath && state.cloudSettings.installPath) dom.wishInstallPath.value = state.cloudSettings.installPath;
 if (dom.wishMergeToggle) dom.wishMergeToggle.checked = state.cloudSettings.mergeWishes !== false;
+const prefillUid = state.cloudSettings.lastEnkaUid ||
+  (/^\d{6,10}$/.test(state.wishStore.activeUid || "") ? state.wishStore.activeUid : "");
+if (prefillUid) {
+  if (dom.accountUid && !dom.accountUid.value) dom.accountUid.value = prefillUid;
+  if (dom.buildCardUidInput && !dom.buildCardUidInput.value) dom.buildCardUidInput.value = prefillUid;
+}
 initPwaSupport();
 refreshWishPowerShellCommands();
 checkLocalServerSupport();

@@ -15,13 +15,13 @@
     <link rel="preconnect" href="https://gi.yatta.moe" />
     <link rel="preconnect" href="https://genshin-db-api.vercel.app" />
     <link rel="preconnect" href="https://enka.network" />
-    <link rel="stylesheet" href="styles.css?v=20261209-features4" />
-    <link rel="stylesheet" href="css/features.css?v=20261209-features4" />
-    <link rel="stylesheet" href="css/light-handbook.css?v=20261209-features4" />
-    <link rel="stylesheet" href="css/dark-theme.css?v=20261209-features4" />
+    <link rel="stylesheet" href="styles.css?v=20261210-mobileuid" />
+    <link rel="stylesheet" href="css/features.css?v=20261210-mobileuid" />
+    <link rel="stylesheet" href="css/light-handbook.css?v=20261210-mobileuid" />
+    <link rel="stylesheet" href="css/dark-theme.css?v=20261210-mobileuid" />
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-auth-compat.js" defer></script>
-    <script type="module" src="app.js?v=20261209-features4"></script>
+    <script type="module" src="app.js?v=20261210-mobileuid"></script>
   </head>
   <body>
     <div class="page-shell">
@@ -531,10 +531,10 @@
                 <a class="head-hint" href="https://enka.network/?info" target="_blank" rel="noreferrer">Enka.Network 안내 ↗</a>
               </div>
             </div>
-            <p class="privacy-note">게임 내 캐릭터 쇼케이스와 상세 정보 공개가 켜져 있으면 UID만으로 레벨·별자리를 불러와 보유 목록에 자동 합산합니다.</p>
+            <p class="privacy-note">게임 내 캐릭터 쇼케이스와 상세 정보 공개가 켜져 있으면 PC·휴대폰 어디서나 UID만으로 레벨·별자리를 불러와 보유 목록과 빌드 카드에 바로 반영할 수 있습니다.</p>
             <form id="account-form" class="account-form">
               <label for="account-uid">게임 UID</label>
-              <input id="account-uid" name="uid" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="예: 800000000" required />
+              <input id="account-uid" name="uid" type="text" inputmode="numeric" enterkeyhint="search" autocomplete="off" maxlength="10" placeholder="예: 800000000" required />
               <button id="account-submit" class="navy-pill-btn" type="submit">진열장 조회</button>
             </form>
             <p id="account-feedback" class="wish-feedback" role="status" aria-live="polite">UID를 입력하면 공개 쇼케이스의 캐릭터를 불러옵니다.</p>
@@ -1451,7 +1451,7 @@ service cloud.firestore {
         <div class="cloud-card">
           <h3>Enka.Network UID로 자동 불러오기</h3>
           <div class="build-enka-bar">
-            <input id="build-card-uid" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="원신 UID 9자리 (예: 800000000)" />
+            <input id="build-card-uid" type="text" inputmode="numeric" enterkeyhint="search" maxlength="10" autocomplete="off" placeholder="원신 UID 9자리 (예: 800000000)" />
             <button id="build-card-enka-load-btn" class="navy-pill-btn compact-pill" type="button">↓ 진열장 불러오기</button>
             <label id="build-card-enka-select-wrap" class="cream-select-wrap" hidden>
               <span class="sr-only">불러온 캐릭터 선택</span>

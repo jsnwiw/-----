@@ -9,14 +9,14 @@ import {
   activeOwnedAccountKey,
   getOwnedRosterMap,
   hooks,
+  saveCloudSettings,
   saveOwnedStore,
   state
 } from "./state.js";
 import {
   detailElement,
-  fetchJson,
-  isExternalHttpsWeb,
-  validateCorsProxyUrl
+  fetchEnkaUidProfile,
+  fetchJson
 } from "./utils.js";
 
 export function getUniqueRosterCharacters() {
@@ -342,18 +342,6 @@ export function renderOwnedRoster() {
   dom.ownedEmptyState.hidden = !(state.ownedViewMode === "owned" && ownedList.length === 0 && !query && !elementVal && !state.ownedRankFilter);
 }
 
-function accountErrorMessage(status) {
-  const messages = {
-    400: "UID 형식을 확인해 주세요.",
-    404: "계정을 찾지 못했거나 프로필이 비공개 상태입니다.",
-    424: "게임 업데이트 중이거나 Enka.Network에서 데이터를 가져오지 못했습니다.",
-    429: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
-    500: "Enka.Network 서버 오류입니다. 잠시 후 다시 시도해 주세요.",
-    503: "Enka.Network가 일시적으로 이용할 수 없습니다."
-  };
-  return messages[status] || `캐릭터 조회에 실패했습니다 (HTTP ${status}).`;
-}
-
 function createAccountCharacter(avatar, index = 0) {
   const avatarId = String(avatar.avatarId ?? avatar.avatarID ?? "");
   const character = state.characters.find((item) => item.id === avatarId || item.baseId === avatarId);
@@ -439,36 +427,17 @@ export async function lookupAccount(uid) {
   dom.accountFeedback.className = "wish-feedback";
   dom.accountSubmit.disabled = true;
   try {
-    const enkaUrl = `https://enka.network/api/uid/${encodeURIComponent(uid)}/`;
-    const proxyUrl = validateCorsProxyUrl(dom.wishProxyUrlInput?.value || state.cloudSettings.wishProxyUrl || "");
-    const usesLocalProxy = !proxyUrl && (state.detectedServerMode === "local-ps" || state.detectedServerMode === "desktop-app");
-    const targetUrl = proxyUrl
-      ? (() => {
-          const p = new URL(proxyUrl);
-          p.searchParams.set("url", enkaUrl);
-          return p.href;
-        })()
-      : usesLocalProxy
-        ? `/api/enka-proxy?uid=${encodeURIComponent(uid)}`
-        : enkaUrl;
-    const response = await fetch(targetUrl);
-    if (!response.ok) {
-      throw new Error(accountErrorMessage(response.status));
-    }
-    const data = await response.json();
-    if (!data || typeof data !== "object" || !data.playerInfo) {
-      throw new Error("프로필 응답을 읽을 수 없습니다.");
-    }
+    const data = await fetchEnkaUidProfile(uid, {
+      customProxyUrl: dom.wishProxyUrlInput?.value || state.cloudSettings.wishProxyUrl || "",
+      localServerMode: state.detectedServerMode
+    });
+    state.cloudSettings.lastEnkaUid = uid;
+    saveCloudSettings();
+    if (dom.buildCardUidInput) dom.buildCardUidInput.value = uid;
     renderAccountProfile(data, uid);
   } catch (error) {
     console.error("Enka.Network 계정 조회 실패.", error);
-    const isExternal = isExternalHttpsWeb();
-    const hasProxy = Boolean((dom.wishProxyUrlInput?.value || state.cloudSettings.wishProxyUrl || "").trim());
-    dom.accountFeedback.textContent = error instanceof TypeError
-      ? (isExternal && !hasProxy
-        ? "Enka.Network는 외부 웹 도메인의 직접 CORS 요청을 차단합니다. 로컬 실행(실행하기.bat)이나 개인 CORS 프록시 설정 후 조회할 수 있습니다."
-        : "Enka.Network에 연결하지 못했습니다. 네트워크나 브라우저 연결을 확인해 주세요.")
-      : error.message;
+    dom.accountFeedback.textContent = error instanceof Error ? error.message : "UID 프로필을 불러오지 못했습니다.";
     dom.accountFeedback.className = "wish-feedback error";
   } finally {
     dom.accountSubmit.disabled = false;

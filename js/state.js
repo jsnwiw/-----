@@ -86,7 +86,7 @@ export function loadCloudSettings() {
   try {
     const raw = localStorage.getItem(CLOUD_STORAGE_KEY);
     if (!raw) {
-      return { ghToken: "", ghGistId: "", ghAutoSync: false, wishProxyUrl: "", installPath: "", mergeWishes: true, autoSyncOwned: true, lastSyncAt: "" };
+      return { ghToken: "", ghGistId: "", ghAutoSync: false, wishProxyUrl: "", installPath: "", lastEnkaUid: "", mergeWishes: true, autoSyncOwned: true, lastSyncAt: "" };
     }
     const parsed = JSON.parse(raw);
     return {
@@ -95,12 +95,13 @@ export function loadCloudSettings() {
       ghAutoSync: Boolean(parsed?.ghAutoSync),
       wishProxyUrl: String(parsed?.wishProxyUrl || ""),
       installPath: String(parsed?.installPath || ""),
+      lastEnkaUid: String(parsed?.lastEnkaUid || ""),
       mergeWishes: parsed?.mergeWishes !== undefined ? Boolean(parsed.mergeWishes) : true,
       autoSyncOwned: parsed?.autoSyncOwned !== undefined ? Boolean(parsed.autoSyncOwned) : true,
       lastSyncAt: String(parsed?.lastSyncAt || "")
     };
   } catch {
-    return { ghToken: "", ghGistId: "", ghAutoSync: false, wishProxyUrl: "", installPath: "", mergeWishes: true, autoSyncOwned: true, lastSyncAt: "" };
+    return { ghToken: "", ghGistId: "", ghAutoSync: false, wishProxyUrl: "", installPath: "", lastEnkaUid: "", mergeWishes: true, autoSyncOwned: true, lastSyncAt: "" };
   }
 }
 
@@ -260,6 +261,7 @@ export function saveCloudSettings() {
       ghAutoSync: state.cloudSettings.ghAutoSync,
       wishProxyUrl: state.cloudSettings.wishProxyUrl,
       installPath: state.cloudSettings.installPath,
+      lastEnkaUid: state.cloudSettings.lastEnkaUid,
       mergeWishes: state.cloudSettings.mergeWishes,
       autoSyncOwned: state.cloudSettings.autoSyncOwned,
       lastSyncAt: state.cloudSettings.lastSyncAt

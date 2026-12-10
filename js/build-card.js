@@ -1,8 +1,8 @@
 import { ENKA_ASSET_BASE, YATTA_ASSET_BASE } from "./constants.js";
 import { findCharacterByNameOrId } from "./characters.js";
 import { dom, setCloudFeedback } from "./dom.js";
-import { hooks, state } from "./state.js";
-import { drawRoundedRect, formatNumber, isExternalHttpsWeb, truncateCanvasText, validateCorsProxyUrl } from "./utils.js";
+import { hooks, saveCloudSettings, state } from "./state.js";
+import { drawRoundedRect, fetchEnkaUidProfile, formatNumber, truncateCanvasText } from "./utils.js";
 
 const SLOT_LABELS = {
   EQUIP_BRACER: "생명의 꽃",
@@ -237,22 +237,13 @@ export async function loadEnkaBuildProfile(uidRaw) {
   if (dom.buildCardEnkaLoadBtn) dom.buildCardEnkaLoadBtn.disabled = true;
   setCloudFeedback(dom.buildCardFeedback, `UID ${uid} 빌드 정보를 Enka.Network에서 불러오는 중...`, "");
   try {
-    const enkaUrl = `https://enka.network/api/uid/${encodeURIComponent(uid)}/`;
-    const proxyUrl = validateCorsProxyUrl(dom.wishProxyUrlInput?.value || state.cloudSettings.wishProxyUrl || "");
-    const usesLocalProxy = !proxyUrl && (state.detectedServerMode === "local-ps" || state.detectedServerMode === "desktop-app");
-    const targetUrl = proxyUrl
-      ? (() => {
-          const p = new URL(proxyUrl);
-          p.searchParams.set("url", enkaUrl);
-          return p.href;
-        })()
-      : usesLocalProxy
-        ? `/api/enka-proxy?uid=${encodeURIComponent(uid)}`
-        : enkaUrl;
-
-    const res = await fetch(targetUrl);
-    if (!res.ok) throw new Error(`Enka API 조회 실패 (HTTP ${res.status})`);
-    const data = await res.json();
+    const data = await fetchEnkaUidProfile(uid, {
+      customProxyUrl: dom.wishProxyUrlInput?.value || state.cloudSettings.wishProxyUrl || "",
+      localServerMode: state.detectedServerMode
+    });
+    state.cloudSettings.lastEnkaUid = uid;
+    saveCloudSettings();
+    if (dom.accountUid && !dom.accountUid.value) dom.accountUid.value = uid;
     const avatars = Array.isArray(data?.avatarInfoList) ? data.avatarInfoList : [];
     if (!avatars.length) {
       throw new Error("공개된 상세 쇼케이스 캐릭터가 없습니다. 인게임에서 '캐릭터 상세 정보 공개'를 켜 주세요.");
@@ -262,10 +253,7 @@ export async function loadEnkaBuildProfile(uidRaw) {
     applyBuildToState(parseEnkaAvatarToBuild(avatars[0], data.playerInfo));
     setCloudFeedback(dom.buildCardFeedback, `${avatars.length}명의 쇼케이스 빌드 데이터를 불러왔습니다!`, "success");
   } catch (err) {
-    const msg = err instanceof TypeError && isExternalHttpsWeb()
-      ? "외부 웹에서는 Enka CORS가 차단됩니다. ⚙ 설정에서 개인 프록시를 등록하거나 직접 입력으로 카드를 제작하세요."
-      : (err instanceof Error ? err.message : "Enka 조회 실패");
-    setCloudFeedback(dom.buildCardFeedback, msg, "error");
+    setCloudFeedback(dom.buildCardFeedback, err instanceof Error ? err.message : "Enka 조회 실패", "error");
   } finally {
     if (dom.buildCardEnkaLoadBtn) dom.buildCardEnkaLoadBtn.disabled = false;
   }
@@ -612,9 +600,12 @@ export async function nativeShareBuildCardPng() {
 export function openBuildCardDialog({ enkaIndex = null, uid = "", updateHash = true } = {}) {
   hooks.closeAllModalsExcept?.(dom.buildCardDialog);
   refreshBuildCardCatalog();
+  const fallbackUid = state.enkaProfile?.uid ||
+    state.cloudSettings.lastEnkaUid ||
+    (/^\d{6,10}$/.test(state.wishStore.activeUid || "") ? state.wishStore.activeUid : "");
   if (uid && dom.buildCardUidInput) dom.buildCardUidInput.value = uid;
-  else if (state.enkaProfile?.uid && dom.buildCardUidInput && !dom.buildCardUidInput.value) {
-    dom.buildCardUidInput.value = state.enkaProfile.uid;
+  else if (fallbackUid && dom.buildCardUidInput && !dom.buildCardUidInput.value) {
+    dom.buildCardUidInput.value = fallbackUid;
   }
 
   if (state.enkaProfile?.avatars?.length) {
@@ -674,6 +665,12 @@ export function bindBuildCardEvents() {
   });
 
   dom.buildCardEnkaLoadBtn?.addEventListener("click", () => loadEnkaBuildProfile(dom.buildCardUidInput?.value));
+  dom.buildCardUidInput?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      loadEnkaBuildProfile(dom.buildCardUidInput?.value);
+    }
+  });
   dom.buildCardEnkaSelect?.addEventListener("change", () => {
     const idx = Number(dom.buildCardEnkaSelect.value || 0);
     const av = state.enkaProfile?.avatars?.[idx];

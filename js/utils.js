@@ -234,3 +234,100 @@ export async function fetchJson(url, options = {}) {
   }
   return response.json();
 }
+
+export function enkaHttpErrorMessage(status) {
+  const messages = {
+    400: "UID 형식을 확인해 주세요.",
+    404: "계정을 찾지 못했거나 프로필이 비공개 상태입니다.",
+    424: "게임 업데이트 중이거나 Enka.Network에서 데이터를 가져오지 못했습니다.",
+    429: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+    500: "Enka.Network 서버 오류입니다. 잠시 후 다시 시도해 주세요.",
+    503: "Enka.Network가 일시적으로 이용할 수 없습니다."
+  };
+  return messages[status] || `캐릭터 조회에 실패했습니다 (HTTP ${status}).`;
+}
+
+export async function fetchEnkaUidProfile(uid, { customProxyUrl = "", localServerMode = "" } = {}) {
+  const cleanUid = String(uid || "").trim();
+  if (!/^\d{6,10}$/.test(cleanUid)) {
+    throw new Error("UID는 숫자 6~10자리로 입력해 주세요.");
+  }
+
+  const enkaUrl = `https://enka.network/api/uid/${encodeURIComponent(cleanUid)}/`;
+  const validatedProxy = validateCorsProxyUrl(customProxyUrl);
+  const usesLocalProxy = !validatedProxy && (localServerMode === "local-ps" || localServerMode === "desktop-app");
+
+  const sources = [];
+  if (validatedProxy) {
+    const proxied = new URL(validatedProxy);
+    proxied.searchParams.set("url", enkaUrl);
+    sources.push({ kind: "direct", url: proxied.href });
+  } else if (usesLocalProxy) {
+    sources.push({ kind: "direct", url: `/api/enka-proxy?uid=${encodeURIComponent(cleanUid)}` });
+  } else {
+    sources.push({ kind: "allorigins-get", url: `https://api.allorigins.win/get?url=${encodeURIComponent(enkaUrl)}` });
+    sources.push({ kind: "direct", url: `https://api.allorigins.win/raw?url=${encodeURIComponent(enkaUrl)}` });
+    if (!isExternalHttpsWeb()) {
+      sources.push({ kind: "direct", url: enkaUrl });
+    }
+  }
+
+  let lastError = null;
+  for (const src of sources) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      const response = await fetch(src.url, { cache: "no-store", signal: controller.signal });
+      if (src.kind === "allorigins-get") {
+        if (!response.ok) {
+          lastError = new Error(enkaHttpErrorMessage(response.status));
+          continue;
+        }
+        const wrapper = await response.json();
+        const innerCode = Number(wrapper?.status?.http_code || 0);
+        if (innerCode >= 400) {
+          const apiErr = new Error(enkaHttpErrorMessage(innerCode));
+          apiErr.isEnkaApiStatus = true;
+          throw apiErr;
+        }
+        if (!wrapper?.contents) {
+          lastError = new Error("Enka 응답 본문이 비어 있습니다.");
+          continue;
+        }
+        const parsed = JSON.parse(wrapper.contents);
+        if (parsed && typeof parsed === "object" && parsed.playerInfo) {
+          return parsed;
+        }
+        lastError = new Error("프로필 응답을 읽을 수 없습니다.");
+        continue;
+      }
+
+      if (!response.ok) {
+        const apiErr = new Error(enkaHttpErrorMessage(response.status));
+        if (response.status >= 400 && response.status < 500 && response.status !== 408 && response.status !== 429) {
+          apiErr.isEnkaApiStatus = true;
+          throw apiErr;
+        }
+        lastError = apiErr;
+        continue;
+      }
+
+      const data = await response.json();
+      if (!data || typeof data !== "object" || !data.playerInfo) {
+        lastError = new Error("프로필 응답을 읽을 수 없습니다.");
+        continue;
+      }
+      return data;
+    } catch (err) {
+      if (err?.isEnkaApiStatus) throw err;
+      lastError = err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  if (lastError instanceof TypeError) {
+    throw new Error("Enka.Network 중계 서버에 연결하지 못했습니다. 네트워크 상태를 확인하거나 ⚙ 설정에서 개인 프록시를 등록해 주세요.");
+  }
+  throw (lastError instanceof Error ? lastError : new Error("UID 프로필을 불러오지 못했습니다."));
+}
