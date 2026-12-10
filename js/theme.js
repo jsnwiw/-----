@@ -1,4 +1,10 @@
-import { NATION_STORAGE_KEY, NATION_THEMES, THEME_STORAGE_KEY } from "./constants.js";
+import {
+  DAYPHASE_STORAGE_KEY,
+  DAY_PHASES,
+  NATION_STORAGE_KEY,
+  NATION_THEMES,
+  THEME_STORAGE_KEY,
+} from "./constants.js";
 import { dom } from "./dom.js";
 import { drawNationLandscape } from "./nation-landscapes.js";
 import { state } from "./state.js";
@@ -617,11 +623,26 @@ function drawDayFrame(now, { animate = true } = {}) {
   ctx.clearRect(0, 0, w, h);
 
   const pal = getNationPalette();
+  const phase = getResolvedDayPhase();
+  const phaseGlowMap = {
+    dawn: { cx: 0.22, cy: 0.26, inner: "rgba(255, 174, 152, 0.34)", mid: "rgba(255, 198, 174, 0.20)" },
+    day: { cx: 0.14, cy: 0.08, inner: pal.sunGlow, mid: "rgba(255, 243, 204, 0.12)" },
+    sunset: { cx: 0.24, cy: 0.32, inner: "rgba(255, 118, 66, 0.38)", mid: "rgba(255, 146, 92, 0.22)" },
+    night: { cx: 0.78, cy: 0.14, inner: "rgba(164, 198, 255, 0.24)", mid: "rgba(130, 172, 245, 0.14)" },
+  };
+  const glowSpec = phaseGlowMap[phase] || phaseGlowMap.day;
 
-  // Warm sunbeams from top-left sky
-  const sunGlow = ctx.createRadialGradient(w * 0.14, h * 0.08, 0, w * 0.14, h * 0.08, Math.max(w, h) * 0.58);
-  sunGlow.addColorStop(0, pal.sunGlow);
-  sunGlow.addColorStop(0.45, "rgba(255, 243, 204, 0.12)");
+  // Atmospheric sun / horizon / moonlight glow
+  const sunGlow = ctx.createRadialGradient(
+    w * glowSpec.cx,
+    h * glowSpec.cy,
+    0,
+    w * glowSpec.cx,
+    h * glowSpec.cy,
+    Math.max(w, h) * 0.62,
+  );
+  sunGlow.addColorStop(0, glowSpec.inner);
+  sunGlow.addColorStop(0.45, glowSpec.mid);
   sunGlow.addColorStop(1, "rgba(255, 255, 255, 0)");
   ctx.fillStyle = sunGlow;
   ctx.fillRect(0, 0, w, h);
@@ -1062,14 +1083,58 @@ function stopStarrySky() {
   }
 }
 
-export function getResolvedTheme(pref) {
+const DAYPHASE_ORDER = ["auto", "dawn", "day", "sunset", "night"];
+const RESOLVED_DAYPHASES = ["dawn", "day", "sunset", "night"];
+const DAYPHASE_FALLBACK_META = {
+  auto: { icon: "🕒", label: "시간대 자동", shortLabel: "자동" },
+  dawn: { icon: "🌅", label: "새벽", shortLabel: "새벽" },
+  day: { icon: "☀️", label: "낮", shortLabel: "낮" },
+  sunset: { icon: "🌇", label: "노을", shortLabel: "노을" },
+  night: { icon: "🌌", label: "밤", shortLabel: "밤" },
+};
+let clockSyncBound = false;
+
+function getDayPhaseMeta(phase) {
+  const entry = Array.isArray(DAY_PHASES)
+    ? DAY_PHASES.find((item) => item?.id === phase)
+    : DAY_PHASES?.[phase];
+  const fallback = DAYPHASE_FALLBACK_META[phase] || DAYPHASE_FALLBACK_META.auto;
+  return {
+    icon: entry?.icon || fallback.icon,
+    label: entry?.label || fallback.label,
+    shortLabel: entry?.shortLabel || entry?.label || fallback.shortLabel,
+  };
+}
+
+/** Resolve local clock hour (0-23) into dawn / day / sunset / night. */
+export function resolveDayPhaseForHour(hour = new Date().getHours()) {
+  const numeric = Number(hour);
+  const safeHour = Number.isFinite(numeric)
+    ? ((Math.floor(numeric) % 24) + 24) % 24
+    : new Date().getHours();
+  if (safeHour >= 5 && safeHour <= 7) return "dawn";
+  if (safeHour >= 8 && safeHour <= 16) return "day";
+  if (safeHour >= 17 && safeHour <= 19) return "sunset";
+  return "night";
+}
+
+/** Return the active lighting phase, resolving "auto" from the clock. */
+export function getResolvedDayPhase(pref = state.dayPhasePreference, hour) {
+  if (RESOLVED_DAYPHASES.includes(pref)) return pref;
+  return resolveDayPhaseForHour(hour);
+}
+
+export function getResolvedTheme(pref, hour) {
   if (pref === "dark" || pref === "light") return pref;
+  if (pref === "time") {
+    return resolveDayPhaseForHour(hour) === "night" ? "dark" : "light";
+  }
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
 export function applyThemePreference(pref, { persist = false, animate = persist } = {}) {
   const prevResolved = document.documentElement.dataset.theme || "";
-  state.themePreference = ["light", "dark", "system"].includes(pref) ? pref : "light";
+  state.themePreference = ["light", "dark", "system", "time"].includes(pref) ? pref : "light";
   if (persist) {
     try {
       localStorage.setItem(THEME_STORAGE_KEY, state.themePreference);
@@ -1143,22 +1208,68 @@ export function applyNationPreference(nation, { persist = false, animate = persi
   }
 }
 
+/** Apply landscape time-of-day lighting phase ("auto", "dawn", "day", "sunset", "night"). */
+export function applyDayPhasePreference(pref, { persist = false, animate = persist } = {}) {
+  const valid = DAYPHASE_ORDER.includes(pref) ? pref : "auto";
+  const prevResolved = document.documentElement.dataset.dayphase || "";
+  state.dayPhasePreference = valid;
+  if (persist) {
+    try {
+      localStorage.setItem(DAYPHASE_STORAGE_KEY, valid);
+    } catch {
+      // Ignore storage quota restrictions
+    }
+  }
+
+  const resolved = getResolvedDayPhase(valid);
+  const commitDom = () => {
+    document.documentElement.dataset.dayphase = resolved;
+    document.querySelectorAll(".settings-dayphase-pill").forEach((pill) => {
+      pill.setAttribute("aria-pressed", String(pill.dataset.dayphasePref === valid));
+    });
+    updateScenicHud();
+    if (dayState.active) {
+      drawDayFrame(performance.now(), { animate: !prefersReducedMotion() });
+    }
+  };
+
+  if (animate && prevResolved && prevResolved !== resolved) {
+    runSmoothThemeTransition(commitDom);
+  } else {
+    commitDom();
+  }
+}
+
 function updateScenicHud() {
   const isScenic = document.documentElement.dataset.scenic === "true";
   const toggleBtn = document.getElementById("scenic-toggle-btn");
   const hud = document.getElementById("scenic-hud");
   const titleEl = document.getElementById("scenic-hud-title");
   const subEl = document.getElementById("scenic-hud-sub");
+  const phaseBtn = document.getElementById("scenic-phase-btn");
   const themeBtn = document.getElementById("scenic-theme-btn");
   const info = NATION_THEMES[state.nationPreference] || NATION_THEMES.default;
-  const resolved = getResolvedTheme(state.themePreference);
+  const resolvedTheme = getResolvedTheme(state.themePreference);
+  const phasePref = state.dayPhasePreference || "auto";
+  const resolvedPhase = getResolvedDayPhase(phasePref);
+  const phaseMeta = getDayPhaseMeta(resolvedPhase);
+  const baseDesc = NATION_SCENIC_DESCS[info.id] || "";
+  const phaseLabel = phasePref === "auto"
+    ? `🕒 자동 (${phaseMeta.icon} ${phaseMeta.shortLabel})`
+    : `${phaseMeta.icon} ${phaseMeta.shortLabel}`;
 
   if (toggleBtn) toggleBtn.setAttribute("aria-pressed", String(isScenic));
   if (hud) hud.hidden = !isScenic;
   if (titleEl) titleEl.textContent = `${info.icon} ${info.label}`;
-  if (subEl) subEl.textContent = NATION_SCENIC_DESCS[info.id] || "";
+  if (subEl) subEl.textContent = baseDesc ? `${baseDesc} · ${phaseLabel}` : phaseLabel;
+  if (phaseBtn) {
+    phaseBtn.textContent = phasePref === "auto"
+      ? `🕒 자동 · ${phaseMeta.shortLabel}`
+      : `${phaseMeta.icon} ${phaseMeta.shortLabel}`;
+    phaseBtn.title = `풍경 시간대 전환 (현재: ${phaseLabel})`;
+  }
   if (themeBtn) {
-    themeBtn.textContent = resolved === "dark" ? "☀ 낮 보기" : "🌙 밤 보기";
+    themeBtn.textContent = resolvedTheme === "dark" ? "☀ 낮 보기" : "🌙 밤 보기";
   }
 }
 
@@ -1173,11 +1284,32 @@ function stepNation(delta) {
   applyNationPreference(next, { persist: true });
 }
 
+function stepDayPhase() {
+  const idx = Math.max(0, DAYPHASE_ORDER.indexOf(state.dayPhasePreference || "auto"));
+  const next = DAYPHASE_ORDER[(idx + 1) % DAYPHASE_ORDER.length];
+  applyDayPhasePreference(next, { persist: true });
+}
+
+function syncClockDrivenAppearance() {
+  if (state.dayPhasePreference === "auto") {
+    const nextPhase = resolveDayPhaseForHour();
+    if (document.documentElement.dataset.dayphase !== nextPhase) {
+      applyDayPhasePreference("auto", { persist: false, animate: true });
+    }
+  }
+  if (state.themePreference === "time") {
+    const nextTheme = getResolvedTheme("time");
+    if (document.documentElement.dataset.theme !== nextTheme) {
+      applyThemePreference("time", { persist: false, animate: true });
+    }
+  }
+}
+
 export function initThemeSupport() {
   let saved = "light";
   try {
     const raw = localStorage.getItem(THEME_STORAGE_KEY);
-    if (["light", "dark", "system"].includes(raw)) saved = raw;
+    if (["light", "dark", "system", "time"].includes(raw)) saved = raw;
   } catch {
     // Ignore storage read failure
   }
@@ -1190,13 +1322,30 @@ export function initThemeSupport() {
   } catch {
     // Ignore storage read failure
   }
+  let savedDayPhase = "auto";
+  try {
+    const rawPhase = localStorage.getItem(DAYPHASE_STORAGE_KEY);
+    if (DAYPHASE_ORDER.includes(rawPhase)) savedDayPhase = rawPhase;
+  } catch {
+    // Ignore storage read failure
+  }
   state.nationPreference = savedNation;
+  state.dayPhasePreference = savedDayPhase;
   document.documentElement.dataset.nation = savedNation;
-  applyThemePreference(saved, { persist: false });
-  applyNationPreference(savedNation, { persist: false });
+  document.documentElement.dataset.dayphase = getResolvedDayPhase(savedDayPhase);
+  applyDayPhasePreference(savedDayPhase, { persist: false, animate: false });
+  applyThemePreference(saved, { persist: false, animate: false });
+  applyNationPreference(savedNation, { persist: false, animate: false });
   window.matchMedia?.("(prefers-color-scheme: dark)")?.addEventListener?.("change", () => {
     if (state.themePreference === "system") applyThemePreference("system", { persist: false });
   });
+  if (!clockSyncBound) {
+    clockSyncBound = true;
+    setInterval(syncClockDrivenAppearance, 60_000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) syncClockDrivenAppearance();
+    });
+  }
 }
 
 export function bindThemeEvents() {
@@ -1207,6 +1356,11 @@ export function bindThemeEvents() {
   document.querySelectorAll(".settings-theme-pill").forEach((pill) => {
     pill.addEventListener("click", () => {
       applyThemePreference(pill.dataset.themePref || "light", { persist: true });
+    });
+  });
+  document.querySelectorAll(".settings-dayphase-pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      applyDayPhasePreference(pill.dataset.dayphasePref || "auto", { persist: true });
     });
   });
   dom.nationThemeSelect?.addEventListener("change", () => {
@@ -1223,6 +1377,7 @@ export function bindThemeEvents() {
   document.getElementById("scenic-exit-btn")?.addEventListener("click", () => setScenicMode(false));
   document.getElementById("scenic-prev-btn")?.addEventListener("click", () => stepNation(-1));
   document.getElementById("scenic-next-btn")?.addEventListener("click", () => stepNation(1));
+  document.getElementById("scenic-phase-btn")?.addEventListener("click", () => stepDayPhase());
   document.getElementById("scenic-theme-btn")?.addEventListener("click", () => {
     const next = getResolvedTheme(state.themePreference) === "dark" ? "light" : "dark";
     applyThemePreference(next, { persist: true });

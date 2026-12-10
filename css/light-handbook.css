@@ -299,6 +299,7 @@ html:not([data-theme="dark"]) .timeline-mode-pill,
 html:not([data-theme="dark"]) .calc-mode-pill,
 html:not([data-theme="dark"]) .share-theme-pill,
 html:not([data-theme="dark"]) .settings-theme-pill,
+html:not([data-theme="dark"]) .settings-dayphase-pill,
 html:not([data-theme="dark"]) .calc-preset-btn {
   background: linear-gradient(180deg, #fcf9f0 0%, #f1e7d2 100%);
   border-color: #c6b087;
@@ -319,7 +320,8 @@ html:not([data-theme="dark"]) .owned-rank-pill[aria-pressed="true"],
 html:not([data-theme="dark"]) .timeline-mode-pill[aria-pressed="true"],
 html:not([data-theme="dark"]) .calc-mode-pill[aria-pressed="true"],
 html:not([data-theme="dark"]) .share-theme-pill[aria-pressed="true"],
-html:not([data-theme="dark"]) .settings-theme-pill[aria-pressed="true"] {
+html:not([data-theme="dark"]) .settings-theme-pill[aria-pressed="true"],
+html:not([data-theme="dark"]) .settings-dayphase-pill[aria-pressed="true"] {
   background: linear-gradient(180deg, #534538 0%, #3f3328 100%);
   border-color: #c39a50;
   color: #faf0d7;

@@ -275,6 +275,7 @@ html[data-theme="dark"] .calc-mode-pill,
 html[data-theme="dark"] .share-theme-pill,
 html[data-theme="dark"] .build-theme-pill,
 html[data-theme="dark"] .settings-theme-pill,
+html[data-theme="dark"] .settings-dayphase-pill,
 html[data-theme="dark"] .calc-preset-btn,
 html[data-theme="dark"] .countdown-phase-badge,
 html[data-theme="dark"] .countdown-next-chip,
@@ -303,6 +304,7 @@ html[data-theme="dark"] .build-theme-pill[aria-pressed="true"],
 html[data-theme="dark"] .countdown-version-badge,
 html[data-theme="dark"] .luck-grade-pill,
 html[data-theme="dark"] .settings-theme-pill[aria-pressed="true"],
+html[data-theme="dark"] .settings-dayphase-pill[aria-pressed="true"],
 html[data-theme="dark"] .import-tab[aria-selected="true"] {
   background: #d8b268;
   border-color: #d8b268;

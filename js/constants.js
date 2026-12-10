@@ -49,6 +49,14 @@ export const FIREBASE_STORAGE_KEY = "teyvat-station-firebase-v1";
 export const CALC_STORAGE_KEY = "teyvat-station-calc-v1";
 export const THEME_STORAGE_KEY = "teyvat-station-theme-v1";
 export const NATION_STORAGE_KEY = "teyvat-station-nation-v1";
+export const DAYPHASE_STORAGE_KEY = "teyvat-station-dayphase-v1";
+export const DAY_PHASES = {
+  auto: { id: "auto", label: "현재 시각 자동", icon: "🕒" },
+  dawn: { id: "dawn", label: "새벽 여명", icon: "🌅" },
+  day: { id: "day", label: "화창한 낮", icon: "☀" },
+  sunset: { id: "sunset", label: "황혼 노을", icon: "🌇" },
+  night: { id: "night", label: "별빛 밤", icon: "🌙" }
+};
 export const NATION_THEMES = {
   default: { id: "default", label: "티바트 기본", shortLabel: "티바트", icon: "✦" },
   mondstadt: { id: "mondstadt", label: "몬드 · 자유의 바람", shortLabel: "몬드", icon: "🍃" },

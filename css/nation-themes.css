@@ -322,6 +322,7 @@ html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .calc-mo
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .share-theme-pill[aria-pressed="true"],
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .build-theme-pill[aria-pressed="true"],
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .settings-theme-pill[aria-pressed="true"],
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .settings-dayphase-pill[aria-pressed="true"],
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .settings-nation-pill[aria-pressed="true"],
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .import-tab[aria-selected="true"],
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .teyvat-select-option[aria-selected="true"] {
@@ -527,6 +528,7 @@ html[data-theme="dark"][data-nation]:not([data-nation="default"]) .calc-mode-pil
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .share-theme-pill[aria-pressed="true"],
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .build-theme-pill[aria-pressed="true"],
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .settings-theme-pill[aria-pressed="true"],
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .settings-dayphase-pill[aria-pressed="true"],
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .settings-nation-pill[aria-pressed="true"],
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .import-tab[aria-selected="true"] {
   background: var(--nd-accent);

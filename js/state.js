@@ -202,6 +202,7 @@ export const state = {
   shareCardTheme: "parchment",
   themePreference: "light",
   nationPreference: "default",
+  dayPhasePreference: "auto",
   calcState: {
     mode: "char",
     primogems: 1600,

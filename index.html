@@ -15,14 +15,14 @@
     <link rel="preconnect" href="https://gi.yatta.moe" />
     <link rel="preconnect" href="https://genshin-db-api.vercel.app" />
     <link rel="preconnect" href="https://enka.network" />
-    <link rel="stylesheet" href="styles.css?v=20261210-gamescenes" />
-    <link rel="stylesheet" href="css/features.css?v=20261210-gamescenes" />
-    <link rel="stylesheet" href="css/light-handbook.css?v=20261210-gamescenes" />
-    <link rel="stylesheet" href="css/dark-theme.css?v=20261210-gamescenes" />
-    <link rel="stylesheet" href="css/nation-themes.css?v=20261210-gamescenes" />
+    <link rel="stylesheet" href="styles.css?v=20261210-dayphase" />
+    <link rel="stylesheet" href="css/features.css?v=20261210-dayphase" />
+    <link rel="stylesheet" href="css/light-handbook.css?v=20261210-dayphase" />
+    <link rel="stylesheet" href="css/dark-theme.css?v=20261210-dayphase" />
+    <link rel="stylesheet" href="css/nation-themes.css?v=20261210-dayphase" />
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-auth-compat.js" defer></script>
-    <script type="module" src="app.js?v=20261210-gamescenes"></script>
+    <script type="module" src="app.js?v=20261210-dayphase"></script>
   </head>
   <body>
     <div class="page-shell">
@@ -590,6 +590,7 @@
       <div class="scenic-hud-actions">
         <button id="scenic-prev-btn" class="cream-pill-btn compact-pill" type="button" aria-label="이전 나라 풍경">◀ 이전</button>
         <button id="scenic-next-btn" class="cream-pill-btn compact-pill" type="button" aria-label="다음 나라 풍경">다음 ▶</button>
+        <button id="scenic-phase-btn" class="cream-pill-btn compact-pill" type="button" title="풍경 시간대 전환 (자동 · 새벽 · 낮 · 노을 · 밤)">🕒 자동</button>
         <button id="scenic-theme-btn" class="cream-pill-btn compact-pill" type="button">🌙 밤 보기</button>
         <button id="scenic-exit-btn" class="navy-pill-btn compact-pill" type="button">📖 UI 보기</button>
       </div>
@@ -1115,7 +1116,16 @@ service cloud.firestore {
           <div class="settings-theme-pills" role="group" aria-label="화면 테마 선택">
             <button class="settings-theme-pill" type="button" data-theme-pref="light" aria-pressed="true">📖 라이트 (낮 티바트)</button>
             <button class="settings-theme-pill" type="button" data-theme-pref="dark" aria-pressed="false">🌙 다크 (별밤 티바트)</button>
+            <button class="settings-theme-pill" type="button" data-theme-pref="time" aria-pressed="false">🕒 시간대 자동</button>
             <button class="settings-theme-pill" type="button" data-theme-pref="system" aria-pressed="false">🖥 시스템 설정</button>
+          </div>
+          <h4 class="settings-sub-heading" style="margin: 12px 0 6px; font-size: 13px;">풍경 시간대 조명 (새벽 · 낮 · 노을 · 밤)</h4>
+          <div class="settings-dayphase-pills" role="group" aria-label="풍경 시간대 선택">
+            <button class="settings-dayphase-pill" type="button" data-dayphase-pref="auto" aria-pressed="true">🕒 시간대 자동</button>
+            <button class="settings-dayphase-pill" type="button" data-dayphase-pref="dawn" aria-pressed="false">🌅 새벽 (05~07시)</button>
+            <button class="settings-dayphase-pill" type="button" data-dayphase-pref="day" aria-pressed="false">☀️ 낮 (08~16시)</button>
+            <button class="settings-dayphase-pill" type="button" data-dayphase-pref="sunset" aria-pressed="false">🌇 노을 (17~19시)</button>
+            <button class="settings-dayphase-pill" type="button" data-dayphase-pref="night" aria-pressed="false">🌌 밤 (20~04시)</button>
           </div>
         </div>
         <div class="cloud-card">

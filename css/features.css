@@ -277,14 +277,16 @@
    타임라인 (3), 별빛 포착 배지 (4), 리딤코드 (10)
    ========================================================= */
 .timeline-mode-pills,
-.settings-theme-pills {
+.settings-theme-pills,
+.settings-dayphase-pills {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
 .timeline-mode-pill,
-.settings-theme-pill {
+.settings-theme-pill,
+.settings-dayphase-pill {
   padding: 6px 14px;
   border-radius: 999px;
   border: 1px solid #b5a686;
@@ -297,7 +299,8 @@
 }
 
 .timeline-mode-pill[aria-pressed="true"],
-.settings-theme-pill[aria-pressed="true"] {
+.settings-theme-pill[aria-pressed="true"],
+.settings-dayphase-pill[aria-pressed="true"] {
   background: var(--navy);
   border-color: var(--navy);
   color: #f6f0e4;
