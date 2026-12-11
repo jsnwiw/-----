@@ -56,8 +56,9 @@ const ELEMENT_ACCENTS = {
 // CORS 이미지 Promise 캐시 및 최신 비동기 렌더 취소용 시퀀스 번호
 const buildImageCache = new Map();
 let buildRenderSeq = 0;
+let activeRenderPromise = null;
 
-// 캔버스 오염(tainted canvas)을 방지하기 위해 CORS 쿼리 파라미터와 5초 타임아웃으로 이미지 로드
+// 캔버스 오염(tainted canvas)을 방지하기 위해 CORS 쿼리 파라미터와 3.5초 타임아웃으로 이미지 로드
 function loadCorsImage(url) {
   if (!url) return Promise.resolve(null);
   if (buildImageCache.has(url)) return buildImageCache.get(url);
@@ -69,13 +70,17 @@ function loadCorsImage(url) {
   const prom = new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
-    const timer = setTimeout(() => resolve(null), 5000);
+    const timer = setTimeout(() => {
+      buildImageCache.delete(url);
+      resolve(null);
+    }, 3500);
     img.onload = () => {
       clearTimeout(timer);
       resolve(img);
     };
     img.onerror = () => {
       clearTimeout(timer);
+      buildImageCache.delete(url);
       resolve(null);
     };
     img.src = corsUrl;
@@ -164,6 +169,7 @@ export function parseEnkaAvatarToBuild(avatar, playerInfo = {}) {
     });
 
   return {
+    mode: "enka",
     charId: matched ? matched.id : avatarId,
     nickname: playerInfo?.nickname || state.enkaProfile?.uid || "",
     level,
@@ -263,9 +269,17 @@ export function refreshBuildCardCatalog() {
   if (prev && seen.has(prev)) {
     dom.buildCardCharSelect.value = prev;
   } else if (state.characters.length > 0) {
-    const firstNonTraveler = state.characters.find((c) => c.baseId !== "10000005" && c.baseId !== "10000007") || state.characters[0];
-    state.buildCardState.charId = firstNonTraveler.id;
-    dom.buildCardCharSelect.value = firstNonTraveler.id;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const isTraveler = (c) => c.baseId === "10000005" || c.baseId === "10000007";
+    const defaultChar =
+      state.characters.find((c) => !isTraveler(c) && !c.beta && (!c.release || c.release <= nowSec)) ||
+      state.characters.find((c) => !isTraveler(c)) ||
+      state.characters[0];
+    state.buildCardState.charId = defaultChar.id;
+    dom.buildCardCharSelect.value = defaultChar.id;
+  }
+  if (dom.buildCardDialog?.open && state.characters.length > 0) {
+    renderBuildCardCanvas();
   }
 }
 
@@ -324,308 +338,371 @@ function populateEnkaAvatarDropdown(selectedIndex = 0) {
  * 캐릭터 일러스트, 무기·8대 전투 스탯, 장착 성유물 5부위 요약 및 총 치명가치(CV)를 2x 해상도 캔버스에 그립니다.
  * 텍스트·레이아웃을 먼저 그린 뒤 CORS 가챠 일러스트를 비동기로 로드해 덮어 그립니다.
  */
-export async function renderBuildCardCanvas() {
-  if (!dom.buildCardCanvas) return;
+export function renderBuildCardCanvas({ skipImage = false } = {}) {
+  if (!dom.buildCardCanvas) return Promise.resolve();
   const renderToken = ++buildRenderSeq;
-  try {
-    if (document.fonts?.ready) {
-      await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 150))]);
+  const run = (async () => {
+    try {
+      if (document.fonts?.ready) {
+        await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 150))]);
+      }
+    } catch {
+      // 웹폰트 대기 실패 시 기본 폰트로 진행
     }
-  } catch {
-    // 웹폰트 대기 실패 시 기본 폰트로 진행
-  }
-  if (renderToken !== buildRenderSeq) return;
-
-  const canvas = dom.buildCardCanvas;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-
-  const bs = state.buildCardState;
-  const char = findCharacterByNameOrId(bs.charId) || state.characters[0] || null;
-  const isLight = bs.theme === "parchment";
-  const accent = ELEMENT_ACCENTS[char?.vision] || "#e5bf75";
-
-  const drawCard = (splashImg) => {
     if (renderToken !== buildRenderSeq) return;
-    const SCALE = 2;
-    const W = 1200;
-    const H = 630;
-    if (canvas.width !== W * SCALE) canvas.width = W * SCALE;
-    if (canvas.height !== H * SCALE) canvas.height = H * SCALE;
 
-    ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
+    const canvas = dom.buildCardCanvas;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
 
-    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-    if (isLight) {
-      bgGrad.addColorStop(0, "#f8f2e3");
-      bgGrad.addColorStop(1, "#e7dac0");
-    } else {
-      bgGrad.addColorStop(0, "#0b1428");
-      bgGrad.addColorStop(0.55, "#152544");
-      bgGrad.addColorStop(1, "#1e3456");
-    }
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, W, H);
+    const bs = state.buildCardState;
+    const char = findCharacterByNameOrId(bs.charId) || state.characters[0] || null;
+    const isLight = bs.theme === "parchment";
+    const accent = ELEMENT_ACCENTS[char?.vision] || "#e5bf75";
 
-    const aura = ctx.createRadialGradient(210, 290, 20, 210, 290, 320);
-    aura.addColorStop(0, isLight ? `${accent}36` : `${accent}44`);
-    aura.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = aura;
-    ctx.fillRect(0, 0, W, H);
+    const drawCard = (splashImg) => {
+      if (renderToken !== buildRenderSeq) return;
+      const SCALE = 2;
+      const W = 1200;
+      const H = 630;
+      if (canvas.width !== W * SCALE) canvas.width = W * SCALE;
+      if (canvas.height !== H * SCALE) canvas.height = H * SCALE;
 
-    ctx.strokeStyle = isLight ? "#7d5938" : "#c69d58";
-    ctx.lineWidth = 3;
-    drawRoundedRect(ctx, 18, 18, W - 36, H - 36, 16);
-    ctx.stroke();
+      ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
 
-    ctx.strokeStyle = isLight ? "rgba(198,155,75,0.55)" : "rgba(218,189,130,0.32)";
-    ctx.lineWidth = 1;
-    drawRoundedRect(ctx, 26, 26, W - 52, H - 52, 12);
-    ctx.stroke();
+      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+      if (isLight) {
+        bgGrad.addColorStop(0, "#f8f2e3");
+        bgGrad.addColorStop(1, "#e7dac0");
+      } else {
+        bgGrad.addColorStop(0, "#0b1428");
+        bgGrad.addColorStop(0.55, "#152544");
+        bgGrad.addColorStop(1, "#1e3456");
+      }
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
 
-    const cardBg = isLight ? "rgba(252, 248, 238, 0.9)" : "rgba(17, 30, 54, 0.78)";
-    const cardBorder = isLight ? "#d3be97" : "rgba(148, 180, 224, 0.32)";
-    const inkMain = isLight ? "#3e2f20" : "#f3f6fc";
-    const inkSub = isLight ? "#74634e" : "#a8bdd8";
+      const aura = ctx.createRadialGradient(210, 290, 20, 210, 290, 320);
+      aura.addColorStop(0, isLight ? `${accent}36` : `${accent}44`);
+      aura.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = aura;
+      ctx.fillRect(0, 0, W, H);
 
-    // 좌측 영역: 캐릭터 가챠 일러스트 / 원소·돌파·레벨 오버레이
-    drawRoundedRect(ctx, 42, 42, 340, 546, 14);
-    ctx.fillStyle = isLight ? "rgba(235, 224, 199, 0.55)" : "rgba(9, 17, 36, 0.52)";
-    ctx.fill();
-    ctx.strokeStyle = cardBorder;
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
+      ctx.strokeStyle = isLight ? "#7d5938" : "#c69d58";
+      ctx.lineWidth = 3;
+      drawRoundedRect(ctx, 18, 18, W - 36, H - 36, 16);
+      ctx.stroke();
 
-    ctx.save();
-    // 좌측 영역: 캐릭터 가챠 일러스트 / 원소·돌파·레벨 오버레이
-    drawRoundedRect(ctx, 42, 42, 340, 546, 14);
-    ctx.clip();
-    if (splashImg) {
-      const scale = Math.max(340 / splashImg.width, 546 / splashImg.height) * 1.12;
-      const dw = splashImg.width * scale;
-      const dh = splashImg.height * scale;
-      ctx.drawImage(splashImg, 42 + (340 - dw) / 2, 42 + (546 - dh) / 2 - 12, dw, dh);
-    } else {
-      ctx.fillStyle = accent;
-      ctx.font = '700 84px "Noto Serif KR", serif';
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("✦", 212, 295);
-    }
-    const bottomScrim = ctx.createLinearGradient(0, 410, 0, 588);
-    bottomScrim.addColorStop(0, "rgba(0,0,0,0)");
-    bottomScrim.addColorStop(1, isLight ? "rgba(56, 38, 20, 0.86)" : "rgba(6, 12, 28, 0.92)");
-    ctx.fillStyle = bottomScrim;
-    ctx.fillRect(42, 410, 340, 178);
-    ctx.restore();
+      ctx.strokeStyle = isLight ? "rgba(198,155,75,0.55)" : "rgba(218,189,130,0.32)";
+      ctx.lineWidth = 1;
+      drawRoundedRect(ctx, 26, 26, W - 52, H - 52, 12);
+      ctx.stroke();
 
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#ffe5a8";
-    ctx.font = '700 13px "Noto Sans KR", sans-serif';
-    ctx.fillText(`${char?.vision || "티바트"} · ${char?.weapon || "캐릭터"} · ${bs.constellation}돌파`, 62, 514);
+      const cardBg = isLight ? "rgba(252, 248, 238, 0.9)" : "rgba(17, 30, 54, 0.78)";
+      const cardBorder = isLight ? "#d3be97" : "rgba(148, 180, 224, 0.32)";
+      const inkMain = isLight ? "#3e2f20" : "#f3f6fc";
+      const inkSub = isLight ? "#74634e" : "#a8bdd8";
 
-    ctx.fillStyle = "#ffffff";
-    ctx.font = '700 32px "Noto Serif KR", "Noto Sans KR", sans-serif';
-    ctx.fillText(truncateCanvasText(ctx, char?.rawName || char?.name || "여행자 빌드", 250), 62, 550);
-
-    ctx.textAlign = "right";
-    ctx.fillStyle = "#f4d38c";
-    ctx.font = '700 18px "Noto Sans KR", sans-serif';
-    ctx.fillText(`Lv.${bs.level}`, 362, 550);
-    ctx.textAlign = "left";
-
-    // 중앙 영역: 장착 무기 및 8대 주요 스탯 테이블
-    drawRoundedRect(ctx, 400, 42, 346, 546, 14);
-    ctx.fillStyle = cardBg;
-    ctx.fill();
-    ctx.strokeStyle = cardBorder;
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    ctx.fillStyle = isLight ? "#9e742d" : "#ebbf6e";
-    ctx.font = '700 12px "Noto Sans KR", sans-serif';
-    ctx.fillText("WEAPON & ATTRIBUTES", 422, 68);
-
-    drawRoundedRect(ctx, 420, 86, 306, 66, 10);
-    ctx.fillStyle = isLight ? "#f1e7d2" : "rgba(29, 49, 84, 0.85)";
-    ctx.fill();
-    ctx.strokeStyle = cardBorder;
-    ctx.stroke();
-    ctx.fillStyle = inkMain;
-    ctx.font = '700 17px "Noto Sans KR", sans-serif';
-    ctx.fillText(truncateCanvasText(ctx, bs.weaponName || "장착 무기 미입력", 220), 436, 110);
-    ctx.fillStyle = inkSub;
-    ctx.font = '600 13px "Noto Sans KR", sans-serif';
-    ctx.fillText(`Lv.${bs.weaponLevel} · ${bs.weaponRefine}재련 · ${bs.artifactSet || "성유물"}`, 436, 134);
-
-    const statRows = [
-      ["HP (체력)", formatNumber(bs.hp)],
-      ["공격력 (ATK)", formatNumber(bs.atk)],
-      ["방어력 (DEF)", formatNumber(bs.def)],
-      ["원소 마스터리", formatNumber(bs.em)],
-      ["치명타 확률", `${Number(bs.cr).toFixed(1)}%`],
-      ["치명타 피해", `${Number(bs.cd).toFixed(1)}%`],
-      ["원소 충전 효율", `${Number(bs.er).toFixed(1)}%`],
-      ["원소/물리 피해", `${Number(bs.elemDmg).toFixed(1)}%`]
-    ];
-
-    statRows.forEach(([label, val], idx) => {
-      const sy = 172 + idx * 47;
-      drawRoundedRect(ctx, 420, sy, 306, 39, 8);
-      ctx.fillStyle = idx % 2 === 0
-        ? (isLight ? "#f7f1e2" : "rgba(25, 42, 74, 0.7)")
-        : (isLight ? "#efe6d1" : "rgba(20, 35, 62, 0.55)");
+      // 좌측 영역: 캐릭터 가챠 일러스트 / 원소·돌파·레벨 오버레이
+      drawRoundedRect(ctx, 42, 42, 340, 546, 14);
+      ctx.fillStyle = isLight ? "rgba(235, 224, 199, 0.55)" : "rgba(9, 17, 36, 0.52)";
       ctx.fill();
+      ctx.strokeStyle = cardBorder;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
 
-      ctx.fillStyle = inkSub;
-      ctx.font = '600 14px "Noto Sans KR", sans-serif';
-      ctx.fillText(label, 436, sy + 20);
+      ctx.save();
+      // 좌측 영역: 캐릭터 가챠 일러스트 / 원소·돌파·레벨 오버레이
+      drawRoundedRect(ctx, 42, 42, 340, 546, 14);
+      ctx.clip();
+      if (splashImg) {
+        const scale = Math.max(340 / splashImg.width, 546 / splashImg.height) * 1.12;
+        const dw = splashImg.width * scale;
+        const dh = splashImg.height * scale;
+        ctx.drawImage(splashImg, 42 + (340 - dw) / 2, 42 + (546 - dh) / 2 - 12, dw, dh);
+      } else {
+        ctx.fillStyle = accent;
+        ctx.font = '700 84px "Noto Serif KR", serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("✦", 212, 295);
+      }
+      const bottomScrim = ctx.createLinearGradient(0, 410, 0, 588);
+      bottomScrim.addColorStop(0, "rgba(0,0,0,0)");
+      bottomScrim.addColorStop(1, isLight ? "rgba(56, 38, 20, 0.86)" : "rgba(6, 12, 28, 0.92)");
+      ctx.fillStyle = bottomScrim;
+      ctx.fillRect(42, 410, 340, 178);
+      ctx.restore();
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffe5a8";
+      ctx.font = '700 13px "Noto Sans KR", sans-serif';
+      ctx.fillText(`${char?.vision || "티바트"} · ${char?.weapon || "캐릭터"} · ${bs.constellation}돌파`, 62, 514);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = '700 32px "Noto Serif KR", "Noto Sans KR", sans-serif';
+      ctx.fillText(truncateCanvasText(ctx, char?.rawName || char?.name || "여행자 빌드", 250), 62, 550);
 
       ctx.textAlign = "right";
-      ctx.fillStyle = idx === 4 || idx === 5 ? (isLight ? "#b57913" : "#f5c86b") : inkMain;
-      ctx.font = '700 16px "Noto Sans KR", sans-serif';
-      ctx.fillText(val, 710, sy + 20);
+      ctx.fillStyle = "#f4d38c";
+      ctx.font = '700 18px "Noto Sans KR", sans-serif';
+      ctx.fillText(`Lv.${bs.level}`, 362, 550);
       ctx.textAlign = "left";
-    });
 
-    // 우측 영역: 장착 성유물 5부위 요약 및 총 치명가치(CV) 배지
-    drawRoundedRect(ctx, 764, 42, 394, 546, 14);
-    ctx.fillStyle = cardBg;
-    ctx.fill();
-    ctx.strokeStyle = cardBorder;
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
+      // 중앙 영역: 장착 무기 및 8대 주요 스탯 테이블
+      drawRoundedRect(ctx, 400, 42, 346, 546, 14);
+      ctx.fillStyle = cardBg;
+      ctx.fill();
+      ctx.strokeStyle = cardBorder;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
 
-    const artifacts = Array.isArray(bs.artifacts) ? bs.artifacts.slice(0, 5) : [];
-    const totalCv = artifacts.reduce((sum, a) => sum + Number(a.cv || 0), 0);
-    const estStatCv = Number((bs.cr * 2 + bs.cd - 60).toFixed(1));
-    const shownCv = artifacts.length ? totalCv.toFixed(1) : Math.max(0, estStatCv).toFixed(1);
+      ctx.fillStyle = isLight ? "#9e742d" : "#ebbf6e";
+      ctx.font = '700 12px "Noto Sans KR", sans-serif';
+      ctx.fillText("WEAPON & ATTRIBUTES", 422, 68);
 
-    ctx.fillStyle = inkMain;
-    ctx.font = '700 18px "Noto Sans KR", sans-serif';
-    ctx.fillText("✦ 장착 성유물 요약", 784, 72);
+      drawRoundedRect(ctx, 420, 86, 306, 66, 10);
+      ctx.fillStyle = isLight ? "#f1e7d2" : "rgba(29, 49, 84, 0.85)";
+      ctx.fill();
+      ctx.strokeStyle = cardBorder;
+      ctx.stroke();
+      ctx.fillStyle = inkMain;
+      ctx.font = '700 17px "Noto Sans KR", sans-serif';
+      ctx.fillText(truncateCanvasText(ctx, bs.weaponName || "장착 무기 미입력", 220), 436, 110);
+      ctx.fillStyle = inkSub;
+      ctx.font = '600 13px "Noto Sans KR", sans-serif';
+      ctx.fillText(`Lv.${bs.weaponLevel} · ${bs.weaponRefine}재련 · ${bs.artifactSet || "성유물"}`, 436, 134);
 
-    drawRoundedRect(ctx, 998, 55, 142, 32, 999);
-    ctx.fillStyle = isLight ? "#534538" : "#ebbf6e";
-    ctx.fill();
-    ctx.textAlign = "center";
-    ctx.fillStyle = isLight ? "#faf0d7" : "#15233d";
-    ctx.font = '700 13px "Noto Sans KR", sans-serif';
-    ctx.fillText(`총 치명가치 ${shownCv}`, 1069, 71);
-    ctx.textAlign = "left";
+      const statRows = [
+        ["HP (체력)", formatNumber(bs.hp)],
+        ["공격력 (ATK)", formatNumber(bs.atk)],
+        ["방어력 (DEF)", formatNumber(bs.def)],
+        ["원소 마스터리", formatNumber(bs.em)],
+        ["치명타 확률", `${Number(bs.cr).toFixed(1)}%`],
+        ["치명타 피해", `${Number(bs.cd).toFixed(1)}%`],
+        ["원소 충전 효율", `${Number(bs.er).toFixed(1)}%`],
+        ["원소/물리 피해", `${Number(bs.elemDmg).toFixed(1)}%`]
+      ];
 
-    if (artifacts.length > 0) {
-      artifacts.forEach((art, idx) => {
-        const ay = 100 + idx * 90;
-        drawRoundedRect(ctx, 784, ay, 354, 80, 10);
-        ctx.fillStyle = isLight ? "#f4ecda" : "rgba(26, 44, 77, 0.8)";
+      statRows.forEach(([label, val], idx) => {
+        const sy = 172 + idx * 47;
+        drawRoundedRect(ctx, 420, sy, 306, 39, 8);
+        ctx.fillStyle = idx % 2 === 0
+          ? (isLight ? "#f7f1e2" : "rgba(25, 42, 74, 0.7)")
+          : (isLight ? "#efe6d1" : "rgba(20, 35, 62, 0.55)");
         ctx.fill();
-        ctx.strokeStyle = cardBorder;
-        ctx.stroke();
 
-        ctx.fillStyle = isLight ? "#9e742d" : "#ebbf6e";
-        ctx.font = '700 12.5px "Noto Sans KR", sans-serif';
-        ctx.fillText(`${art.slot} (+${art.level})`, 798, ay + 20);
-
-        ctx.fillStyle = inkMain;
-        ctx.font = '700 16px "Noto Sans KR", sans-serif';
-        ctx.fillText(`${art.mainLabel} ${art.mainValue}`, 798, ay + 46);
+        ctx.fillStyle = inkSub;
+        ctx.font = '600 14px "Noto Sans KR", sans-serif';
+        ctx.fillText(label, 436, sy + 20);
 
         ctx.textAlign = "right";
-        ctx.fillStyle = art.cv >= 35 ? "#52c7a4" : inkSub;
-        ctx.font = '700 12px "Noto Sans KR", sans-serif';
-        const gradeSuffix = art.grade ? ` · ${art.grade}` : "";
-        ctx.fillText(`CV ${art.cv.toFixed(1)}${gradeSuffix}`, 1124, ay + 20);
-
-        const subLine = art.subs.slice(0, 4).map((s) => `${s.label} ${s.valueText}`).join(" · ");
-        ctx.fillStyle = inkSub;
-        ctx.font = '500 11.5px "Noto Sans KR", sans-serif';
-        ctx.fillText(truncateCanvasText(ctx, subLine, 210), 1124, ay + 52);
+        ctx.fillStyle = idx === 4 || idx === 5 ? (isLight ? "#b57913" : "#f5c86b") : inkMain;
+        ctx.font = '700 16px "Noto Sans KR", sans-serif';
+        ctx.fillText(val, 710, sy + 20);
         ctx.textAlign = "left";
       });
-    } else {
-      drawRoundedRect(ctx, 784, 108, 354, 210, 12);
-      ctx.fillStyle = isLight ? "#f4ecda" : "rgba(26, 44, 77, 0.72)";
+
+      // 우측 영역: 장착 성유물 5부위 요약 및 총 치명가치(CV) 배지
+      drawRoundedRect(ctx, 764, 42, 394, 546, 14);
+      ctx.fillStyle = cardBg;
+      ctx.fill();
+      ctx.strokeStyle = cardBorder;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      const artifacts = Array.isArray(bs.artifacts) ? bs.artifacts.slice(0, 5) : [];
+      const totalCv = artifacts.reduce((sum, a) => sum + Number(a.cv || 0), 0);
+      const estStatCv = Number((bs.cr * 2 + bs.cd - 60).toFixed(1));
+      const shownCv = artifacts.length ? totalCv.toFixed(1) : Math.max(0, estStatCv).toFixed(1);
+
+      ctx.fillStyle = inkMain;
+      ctx.font = '700 18px "Noto Sans KR", sans-serif';
+      ctx.fillText("✦ 장착 성유물 요약", 784, 72);
+
+      drawRoundedRect(ctx, 998, 55, 142, 32, 999);
+      ctx.fillStyle = isLight ? "#534538" : "#ebbf6e";
       ctx.fill();
       ctx.textAlign = "center";
-      ctx.fillStyle = inkMain;
-      ctx.font = '700 16px "Noto Sans KR", sans-serif';
-      ctx.fillText("직접 입력 모드 / Enka 미연동", 961, 186);
-      ctx.fillStyle = inkSub;
-      ctx.font = '500 13px "Noto Sans KR", sans-serif';
-      ctx.fillText("상단에서 원신 UID를 불러오면 5부위 성유물과", 961, 218);
-      ctx.fillText("부옵션 점수(CV)가 자동으로 채워집니다.", 961, 240);
+      ctx.fillStyle = isLight ? "#faf0d7" : "#15233d";
+      ctx.font = '700 13px "Noto Sans KR", sans-serif';
+      ctx.fillText(`총 치명가치 ${shownCv}`, 1069, 71);
       ctx.textAlign = "left";
-    }
 
-    ctx.fillStyle = inkSub;
-    ctx.font = '600 12px "Noto Sans KR", sans-serif';
-    const nick = bs.nickname ? `${bs.nickname} · ` : "";
-    ctx.fillText(`${nick}TEYVAT STATION BUILD CARD`, 784, 566);
-  };
+      if (artifacts.length > 0) {
+        artifacts.forEach((art, idx) => {
+          const ay = 100 + idx * 90;
+          drawRoundedRect(ctx, 784, ay, 354, 80, 10);
+          ctx.fillStyle = isLight ? "#f4ecda" : "rgba(26, 44, 77, 0.8)";
+          ctx.fill();
+          ctx.strokeStyle = cardBorder;
+          ctx.stroke();
 
-  // 텍스트 레이아웃을 우선 렌더링한 뒤, 캐릭터 가챠 일러스트를 순차 로드해 반영
-  drawCard(null);
+          ctx.fillStyle = isLight ? "#9e742d" : "#ebbf6e";
+          ctx.font = '700 12.5px "Noto Sans KR", sans-serif';
+          ctx.fillText(`${art.slot} (+${art.level})`, 798, ay + 20);
 
-  if (char) {
-    const iconName = char.icon || "";
-    const slug = iconName.startsWith("UI_AvatarIcon_") ? iconName.slice("UI_AvatarIcon_".length) : "";
-    const candidates = [
-      slug ? `${YATTA_ASSET_BASE}/UI_Gacha_AvatarImg_${encodeURIComponent(slug)}.png` : "",
-      slug ? `${ENKA_ASSET_BASE}/UI_Gacha_AvatarImg_${encodeURIComponent(slug)}.png` : "",
-      char.smallIcon || char.image || ""
-    ].filter(Boolean);
-    for (const url of candidates) {
-      const splashImg = await loadCorsImage(url);
+          ctx.fillStyle = inkMain;
+          ctx.font = '700 16px "Noto Sans KR", sans-serif';
+          ctx.fillText(`${art.mainLabel} ${art.mainValue}`, 798, ay + 46);
+
+          ctx.textAlign = "right";
+          ctx.fillStyle = art.cv >= 35 ? "#52c7a4" : inkSub;
+          ctx.font = '700 12px "Noto Sans KR", sans-serif';
+          const gradeSuffix = art.grade ? ` · ${art.grade}` : "";
+          ctx.fillText(`CV ${art.cv.toFixed(1)}${gradeSuffix}`, 1124, ay + 20);
+
+          const subLine = art.subs.slice(0, 4).map((s) => `${s.label} ${s.valueText}`).join(" · ");
+          ctx.fillStyle = inkSub;
+          ctx.font = '500 11.5px "Noto Sans KR", sans-serif';
+          ctx.fillText(truncateCanvasText(ctx, subLine, 210), 1124, ay + 52);
+          ctx.textAlign = "left";
+        });
+      } else {
+        drawRoundedRect(ctx, 784, 108, 354, 210, 12);
+        ctx.fillStyle = isLight ? "#f4ecda" : "rgba(26, 44, 77, 0.72)";
+        ctx.fill();
+        ctx.textAlign = "center";
+        ctx.fillStyle = inkMain;
+        ctx.font = '700 16px "Noto Sans KR", sans-serif';
+        if (bs.mode === "enka") {
+          ctx.fillText("인게임 '캐릭터 상세 정보 공개' 꺼짐", 961, 186);
+          ctx.fillStyle = inkSub;
+          ctx.font = '500 13px "Noto Sans KR", sans-serif';
+          ctx.fillText("게임 내 진열장 상세 정보 공개가 꺼져 있어", 961, 218);
+          ctx.fillText("장착 성유물과 세부 스탯을 불러오지 못했습니다.", 961, 240);
+        } else {
+          ctx.fillText("직접 입력 모드 / Enka 미연동", 961, 186);
+          ctx.fillStyle = inkSub;
+          ctx.font = '500 13px "Noto Sans KR", sans-serif';
+          ctx.fillText("상단에서 원신 UID를 불러오면 5부위 성유물과", 961, 218);
+          ctx.fillText("부옵션 점수(CV)가 자동으로 채워집니다.", 961, 240);
+        }
+        ctx.textAlign = "left";
+      }
+
+      ctx.fillStyle = inkSub;
+      ctx.font = '600 12px "Noto Sans KR", sans-serif';
+      const nick = bs.nickname ? `${bs.nickname} · ` : "";
+      ctx.fillText(`${nick}TEYVAT STATION BUILD CARD`, 784, 566);
+    };
+
+    // 텍스트 레이아웃을 우선 렌더링한 뒤, 캐릭터 가챠 일러스트를 병렬 로드해 반영
+    drawCard(null);
+
+    if (char && !skipImage) {
+      const iconName = char.icon || "";
+      const slug = iconName.startsWith("UI_AvatarIcon_") ? iconName.slice("UI_AvatarIcon_".length) : "";
+      const gachaCandidates = [
+        slug ? `${YATTA_ASSET_BASE}/UI_Gacha_AvatarImg_${encodeURIComponent(slug)}.png` : "",
+        slug ? `${ENKA_ASSET_BASE}/UI_Gacha_AvatarImg_${encodeURIComponent(slug)}.png` : ""
+      ].filter(Boolean);
+      const fallbackUrl = char.smallIcon || char.image || "";
+
+      let splashImg = null;
+      if (gachaCandidates.length) {
+        try {
+          splashImg = await Promise.any(
+            gachaCandidates.map((u) =>
+              loadCorsImage(u).then((img) => {
+                if (!img) throw new Error("image load failed");
+                return img;
+              })
+            )
+          );
+        } catch {
+          splashImg = null;
+        }
+      }
+      if (!splashImg && fallbackUrl && renderToken === buildRenderSeq) {
+        splashImg = await loadCorsImage(fallbackUrl);
+      }
       if (renderToken !== buildRenderSeq) return;
       if (splashImg) {
         drawCard(splashImg);
-        break;
       }
     }
-  }
+  })();
+
+  activeRenderPromise = run;
+  return run;
 }
 
-// 빌드 카드 캔버스를 PNG Blob으로 변환
-function getBuildCardPngBlob() {
-  return new Promise((resolve, reject) => {
-    if (!dom.buildCardCanvas) {
-      reject(new Error("빌드 캔버스를 찾지 못했습니다."));
-      return;
-    }
-    dom.buildCardCanvas.toBlob((blob) => {
-      if (blob) resolve(blob);
-      else reject(new Error("PNG 이미지를 생성하지 못했습니다."));
-    }, "image/png");
+// 빌드 카드 내보내기 버튼 일시 잠금
+function setBuildExportBusy(busy) {
+  [dom.buildCardDownloadBtn, dom.buildCardCopyBtn, dom.buildCardShareBtn].forEach((btn) => {
+    if (btn) btn.disabled = busy;
   });
+}
+
+// 현재 캔버스 렌더 완료를 기다린 뒤 PNG Blob 생성 (외부 이미지 CORS 오염 시 안전한 폴백 재렌더)
+async function getBuildCardPngBlob() {
+  if (!dom.buildCardCanvas) {
+    throw new Error("빌드 캔버스를 찾지 못했습니다.");
+  }
+  if (activeRenderPromise) {
+    await activeRenderPromise.catch(() => {});
+  } else {
+    await renderBuildCardCanvas();
+  }
+
+  const canvasToBlob = () =>
+    new Promise((resolve, reject) => {
+      try {
+        dom.buildCardCanvas.toBlob((blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error("PNG 이미지를 생성하지 못했습니다."));
+        }, "image/png");
+      } catch (err) {
+        reject(err);
+      }
+    });
+
+  try {
+    return await canvasToBlob();
+  } catch (err) {
+    if (err?.name === "SecurityError" || String(err?.message || "").toLowerCase().includes("tainted")) {
+      await renderBuildCardCanvas({ skipImage: true });
+      return canvasToBlob();
+    }
+    throw err;
+  }
 }
 
 /** 현재 빌드 카드를 PNG 이미지 파일로 다운로드합니다. */
 export async function downloadBuildCardPng() {
+  setBuildExportBusy(true);
+  setCloudFeedback(dom.buildCardFeedback, "빌드 카드 PNG를 생성하는 중...", "");
   try {
-    await renderBuildCardCanvas();
     const blob = await getBuildCardPngBlob();
     const char = findCharacterByNameOrId(state.buildCardState.charId);
-    const fileName = `teyvat-build-${char?.rawName || char?.name || "character"}.png`;
+    const safeName = String(char?.rawName || char?.name || "character").replace(/[\\/:*?"<>|]+/g, "_");
+    const fileName = `teyvat-build-${safeName}.png`;
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
     link.download = fileName;
+    link.style.display = "none";
+    document.body.append(link);
     link.click();
-    URL.revokeObjectURL(url);
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2500);
     setCloudFeedback(dom.buildCardFeedback, `${fileName} 이미지를 저장했습니다!`, "success");
   } catch (err) {
     setCloudFeedback(dom.buildCardFeedback, err instanceof Error ? err.message : "이미지 저장 실패", "error");
+  } finally {
+    setBuildExportBusy(false);
   }
 }
 
 /** 현재 빌드 카드 PNG를 시스템 클립보드에 복사합니다. */
 export async function copyBuildCardPng() {
+  setBuildExportBusy(true);
+  setCloudFeedback(dom.buildCardFeedback, "빌드 카드 이미지를 복사하는 중...", "");
   try {
-    await renderBuildCardCanvas();
     const blob = await getBuildCardPngBlob();
     if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
       throw new Error("클립보드 이미지 복사를 지원하지 않는 환경입니다.");
@@ -634,13 +711,15 @@ export async function copyBuildCardPng() {
     setCloudFeedback(dom.buildCardFeedback, "빌드 카드를 클립보드에 복사했습니다!", "success");
   } catch (err) {
     setCloudFeedback(dom.buildCardFeedback, err instanceof Error ? err.message : "이미지 복사 실패", "error");
+  } finally {
+    setBuildExportBusy(false);
   }
 }
 
 /** Web Share API를 지원하는 환경에서 빌드 카드 PNG 파일을 기본 공유 시트로 공유합니다. */
 export async function nativeShareBuildCardPng() {
+  setBuildExportBusy(true);
   try {
-    await renderBuildCardCanvas();
     const blob = await getBuildCardPngBlob();
     const file = new File([blob], "teyvat-build-card.png", { type: "image/png" });
     if (typeof navigator.share !== "function" || !navigator.canShare?.({ files: [file] })) {
@@ -651,6 +730,8 @@ export async function nativeShareBuildCardPng() {
   } catch (err) {
     if (err?.name === "AbortError") return;
     setCloudFeedback(dom.buildCardFeedback, err instanceof Error ? err.message : "공유 실패", "error");
+  } finally {
+    setBuildExportBusy(false);
   }
 }
 
@@ -669,20 +750,24 @@ export function openBuildCardDialog({ enkaIndex = null, uid = "", updateHash = t
   if (state.enkaProfile?.avatars?.length) {
     const idx = Number.isInteger(enkaIndex) ? enkaIndex : 0;
     populateEnkaAvatarDropdown(idx);
-    if (Number.isInteger(enkaIndex)) {
+    if (Number.isInteger(enkaIndex) || state.buildCardState.mode !== "enka") {
       applyBuildToState(parseEnkaAvatarToBuild(state.enkaProfile.avatars[idx], state.enkaProfile.playerInfo));
+    } else {
+      syncBuildInputsFromState();
+      syncBuildDiagStrip();
+      renderBuildCardCanvas();
     }
   } else {
     populateEnkaAvatarDropdown(0);
     syncBuildInputsFromState();
+    syncBuildDiagStrip();
+    renderBuildCardCanvas();
   }
 
   if (dom.buildCardShareBtn) {
     dom.buildCardShareBtn.hidden = !(typeof navigator.share === "function" && typeof navigator.canShare === "function" && typeof File !== "undefined");
   }
-  syncBuildDiagStrip();
   setCloudFeedback(dom.buildCardFeedback, "", "");
-  renderBuildCardCanvas();
   if (dom.buildCardDialog && !dom.buildCardDialog.open) {
     dom.buildCardDialog.showModal();
   }
@@ -759,6 +844,7 @@ export function bindBuildCardEvents() {
     if (!el) return;
     el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => {
       if (el === dom.buildCardCharSelect) {
+        state.buildCardState.mode = "manual";
         state.buildCardState.artifacts = [];
         state.buildCardState.artifactDiag = null;
         syncBuildDiagStrip();
