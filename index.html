@@ -17,14 +17,14 @@
     <link rel="preconnect" href="https://gi.yatta.moe" />
     <link rel="preconnect" href="https://genshin-db-api.vercel.app" />
     <link rel="preconnect" href="https://enka.network" />
-    <link rel="stylesheet" href="styles.css?v=20261211-buildfix" />
-    <link rel="stylesheet" href="css/features.css?v=20261211-buildfix" />
-    <link rel="stylesheet" href="css/light-handbook.css?v=20261211-buildfix" />
-    <link rel="stylesheet" href="css/dark-theme.css?v=20261211-buildfix" />
-    <link rel="stylesheet" href="css/nation-themes.css?v=20261211-buildfix" />
+    <link rel="stylesheet" href="styles.css?v=20261211-buildtheme" />
+    <link rel="stylesheet" href="css/features.css?v=20261211-buildtheme" />
+    <link rel="stylesheet" href="css/light-handbook.css?v=20261211-buildtheme" />
+    <link rel="stylesheet" href="css/dark-theme.css?v=20261211-buildtheme" />
+    <link rel="stylesheet" href="css/nation-themes.css?v=20261211-buildtheme" />
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-auth-compat.js" defer></script>
-    <script type="module" src="app.js?v=20261211-buildfix"></script>
+    <script type="module" src="app.js?v=20261211-buildtheme"></script>
   </head>
   <body>
     <div class="page-shell">
@@ -1637,9 +1637,9 @@ service cloud.firestore {
               <select id="build-card-enka-select"></select>
             </label>
           </div>
-          <div class="share-theme-pills" role="group" aria-label="빌드 카드 스타일">
-            <button class="build-theme-pill" type="button" data-build-theme="starlight" aria-pressed="true">✦ 원소 별밤</button>
-            <button class="build-theme-pill" type="button" data-build-theme="parchment" aria-pressed="false">📜 클래식 양피지</button>
+          <div class="share-theme-pills" role="group" aria-label="빌드 카드 테마">
+            <button class="build-theme-pill" type="button" data-build-theme="user" aria-pressed="true">🎨 <span id="build-card-user-theme-label">현재 테마 적용</span></button>
+            <button class="build-theme-pill" type="button" data-build-theme="starlight" aria-pressed="false">✦ 원소 별밤</button>
           </div>
           <div id="build-card-diag-strip" class="build-diag-strip" hidden></div>
         </div>

@@ -11,7 +11,7 @@ import {
 } from "./constants.js";
 import { dom } from "./dom.js";
 import { syncNationEffect } from "./nation-effects.js";
-import { state } from "./state.js";
+import { hooks, state } from "./state.js";
 
 // 국가 순환 순서 및 시간대(자동 포함 5종 / 실제 이미지 4종) 상수
 const NATION_ORDER = Object.keys(NATION_THEMES);
@@ -308,6 +308,7 @@ export function applyThemePreference(pref, { persist = false, animate = persist 
       pill.setAttribute("aria-pressed", String(pill.dataset.themePref === state.themePreference));
     });
     updateScenicHud();
+    hooks.renderBuildCardCanvas?.();
   };
 
   if (animate && prevResolved && prevResolved !== resolved) {
@@ -348,6 +349,7 @@ export function applyNationPreference(nation, { persist = false, animate = persi
       scenic: document.documentElement.dataset.scenic === "true",
     });
     updateScenicHud();
+    hooks.renderBuildCardCanvas?.();
   };
 
   if (animate && document.documentElement.dataset.theme && prevNation !== valid) {

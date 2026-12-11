@@ -196,7 +196,7 @@ export const state = {
   luckCommunityCache: null,
   buildCardState: {
     mode: "manual",
-    theme: "starlight",
+    theme: "user",
     charId: "",
     enkaIndex: 0,
     nickname: "",

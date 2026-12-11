@@ -18,7 +18,8 @@ import { renderBirthdayWidget } from "./js/birthday-widget.js";
 import {
   bindBuildCardEvents,
   openBuildCardDialog,
-  refreshBuildCardCatalog
+  refreshBuildCardCatalog,
+  renderBuildCardCanvas
 } from "./js/build-card.js";
 import { bindCharacterEvents, loadCharacters, renderCharacters } from "./js/characters.js";
 import { initCustomSelects } from "./js/custom-select.js";
@@ -186,6 +187,7 @@ Object.assign(hooks, {
   renderBirthdayWidget,
   renderLuckComparison,
   renderRerunTracker,
+  renderBuildCardCanvas,
   openBuildCardDialog,
   openCalcDialog,
   refreshBuildCardCatalog

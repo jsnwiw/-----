@@ -3,7 +3,7 @@
  * - Enka.Network 쇼케이스 데이터(스탯, 무기, 5부위 성유물 및 치명가치 CV)를 파싱하거나 수동 입력을 받아
  *   1200x630(2x 레티나) 빌드 카드를 캔버스에 렌더링하고 PNG 저장/클립보드 복사/공유를 지원합니다.
  */
-import { ENKA_ASSET_BASE, YATTA_ASSET_BASE } from "./constants.js";
+import { ENKA_ASSET_BASE, NATION_THEMES, YATTA_ASSET_BASE } from "./constants.js";
 import { analyzeCharacterArtifacts } from "./artifact-analyzer.js";
 import { findCharacterByNameOrId } from "./characters.js";
 import { dom, setCloudFeedback } from "./dom.js";
@@ -52,6 +52,417 @@ const ELEMENT_ACCENTS = {
   "얼음": "#7ecfed",
   "바위": "#e3b34b"
 };
+
+// 사용자 활성 테마(라이트/다크 + 9종 국가 테마)별 빌드 카드 캔버스 팔레트
+const BUILD_CARD_DARK_PALETTES = {
+  default: {
+    bg: ["#0b1428", "#152544", "#1e3456"],
+    frame: "#c69d58",
+    innerFrame: "rgba(218, 189, 130, 0.32)",
+    cardBg: "rgba(17, 30, 54, 0.78)",
+    portraitBg: "rgba(9, 17, 36, 0.52)",
+    weaponBg: "rgba(29, 49, 84, 0.85)",
+    slotBg: "rgba(26, 44, 77, 0.80)",
+    rowEven: "rgba(25, 42, 74, 0.70)",
+    rowOdd: "rgba(20, 35, 62, 0.55)",
+    border: "rgba(148, 180, 224, 0.32)",
+    inkMain: "#f3f6fc",
+    inkSub: "#a8bdd8",
+    gold: "#ebbf6e",
+    crit: "#f5c86b",
+    badgeBg: "#ebbf6e",
+    badgeInk: "#15233d",
+    scrimEnd: "rgba(6, 12, 28, 0.92)",
+    highCv: "#52c7a4",
+    auraAlpha: "44"
+  },
+  mondstadt: {
+    bg: ["#041317", "#09252b", "#185156"],
+    frame: "#68e0b8",
+    innerFrame: "rgba(104, 224, 184, 0.32)",
+    cardBg: "rgba(14, 38, 43, 0.82)",
+    portraitBg: "rgba(7, 24, 28, 0.56)",
+    weaponBg: "rgba(21, 60, 67, 0.86)",
+    slotBg: "rgba(19, 51, 57, 0.82)",
+    rowEven: "rgba(21, 56, 62, 0.72)",
+    rowOdd: "rgba(15, 42, 47, 0.58)",
+    border: "rgba(100, 224, 184, 0.42)",
+    inkMain: "#eefcf7",
+    inkSub: "#9ed6c5",
+    gold: "#68e0b8",
+    crit: "#9af5d8",
+    badgeBg: "#68e0b8",
+    badgeInk: "#07241d",
+    scrimEnd: "rgba(4, 18, 21, 0.92)",
+    highCv: "#9ff7d6",
+    auraAlpha: "42"
+  },
+  liyue: {
+    bg: ["#120b05", "#24160a", "#4d3015"],
+    frame: "#f0ba5a",
+    innerFrame: "rgba(242, 188, 92, 0.34)",
+    cardBg: "rgba(34, 22, 12, 0.82)",
+    portraitBg: "rgba(20, 12, 6, 0.56)",
+    weaponBg: "rgba(54, 36, 20, 0.86)",
+    slotBg: "rgba(43, 28, 16, 0.82)",
+    rowEven: "rgba(49, 32, 18, 0.72)",
+    rowOdd: "rgba(38, 24, 13, 0.58)",
+    border: "rgba(242, 188, 92, 0.44)",
+    inkMain: "#fff8ec",
+    inkSub: "#d6b892",
+    gold: "#f0ba5a",
+    crit: "#ffd47d",
+    badgeBg: "#f0ba5a",
+    badgeInk: "#241405",
+    scrimEnd: "rgba(16, 9, 4, 0.92)",
+    highCv: "#7ae0a8",
+    auraAlpha: "42"
+  },
+  inazuma: {
+    bg: ["#0d061c", "#1c0f38", "#3f216e"],
+    frame: "#cf96ff",
+    innerFrame: "rgba(207, 150, 255, 0.34)",
+    cardBg: "rgba(27, 16, 51, 0.82)",
+    portraitBg: "rgba(15, 8, 31, 0.56)",
+    weaponBg: "rgba(44, 27, 79, 0.86)",
+    slotBg: "rgba(35, 21, 64, 0.82)",
+    rowEven: "rgba(40, 24, 72, 0.72)",
+    rowOdd: "rgba(30, 18, 56, 0.58)",
+    border: "rgba(204, 146, 255, 0.44)",
+    inkMain: "#f8f2ff",
+    inkSub: "#c5aee3",
+    gold: "#cf96ff",
+    crit: "#eabfff",
+    badgeBg: "#cf96ff",
+    badgeInk: "#1b0a33",
+    scrimEnd: "rgba(12, 5, 26, 0.92)",
+    highCv: "#78e0b8",
+    auraAlpha: "44"
+  },
+  sumeru: {
+    bg: ["#05140d", "#0b2619", "#1a5236"],
+    frame: "#8be072",
+    innerFrame: "rgba(139, 224, 114, 0.32)",
+    cardBg: "rgba(15, 38, 25, 0.82)",
+    portraitBg: "rgba(7, 22, 13, 0.56)",
+    weaponBg: "rgba(26, 63, 42, 0.86)",
+    slotBg: "rgba(21, 51, 34, 0.82)",
+    rowEven: "rgba(23, 56, 37, 0.72)",
+    rowOdd: "rgba(17, 42, 28, 0.58)",
+    border: "rgba(132, 224, 116, 0.42)",
+    inkMain: "#f2fbf0",
+    inkSub: "#a8cfa6",
+    gold: "#8be072",
+    crit: "#b7f598",
+    badgeBg: "#8be072",
+    badgeInk: "#08240e",
+    scrimEnd: "rgba(5, 18, 10, 0.92)",
+    highCv: "#a8f285",
+    auraAlpha: "42"
+  },
+  fontaine: {
+    bg: ["#040d1f", "#091d40", "#174685"],
+    frame: "#74c2ff",
+    innerFrame: "rgba(116, 194, 255, 0.34)",
+    cardBg: "rgba(14, 31, 61, 0.82)",
+    portraitBg: "rgba(6, 16, 36, 0.56)",
+    weaponBg: "rgba(24, 52, 99, 0.86)",
+    slotBg: "rgba(19, 41, 79, 0.82)",
+    rowEven: "rgba(21, 46, 88, 0.72)",
+    rowOdd: "rgba(16, 35, 68, 0.58)",
+    border: "rgba(108, 186, 255, 0.44)",
+    inkMain: "#f1f7ff",
+    inkSub: "#a4c4e6",
+    gold: "#74c2ff",
+    crit: "#a3d8ff",
+    badgeBg: "#74c2ff",
+    badgeInk: "#061b38",
+    scrimEnd: "rgba(4, 12, 30, 0.92)",
+    highCv: "#68e0b8",
+    auraAlpha: "44"
+  },
+  natlan: {
+    bg: ["#160605", "#2b0e0b", "#572017"],
+    frame: "#ff8b54",
+    innerFrame: "rgba(255, 139, 84, 0.34)",
+    cardBg: "rgba(36, 16, 13, 0.82)",
+    portraitBg: "rgba(22, 8, 6, 0.56)",
+    weaponBg: "rgba(59, 28, 23, 0.86)",
+    slotBg: "rgba(46, 21, 17, 0.82)",
+    rowEven: "rgba(52, 24, 19, 0.72)",
+    rowOdd: "rgba(40, 18, 15, 0.58)",
+    border: "rgba(255, 134, 82, 0.44)",
+    inkMain: "#fff4ee",
+    inkSub: "#deb0a0",
+    gold: "#ff8b54",
+    crit: "#ffb37c",
+    badgeBg: "#ff8b54",
+    badgeInk: "#2b0904",
+    scrimEnd: "rgba(20, 6, 5, 0.92)",
+    highCv: "#6ad8a8",
+    auraAlpha: "44"
+  },
+  snezhnaya: {
+    bg: ["#05111c", "#0b2236", "#1b4b70"],
+    frame: "#86e0ff",
+    innerFrame: "rgba(134, 224, 255, 0.34)",
+    cardBg: "rgba(15, 35, 54, 0.82)",
+    portraitBg: "rgba(6, 18, 30, 0.56)",
+    weaponBg: "rgba(25, 57, 84, 0.86)",
+    slotBg: "rgba(20, 46, 69, 0.82)",
+    rowEven: "rgba(23, 52, 77, 0.72)",
+    rowOdd: "rgba(17, 39, 59, 0.58)",
+    border: "rgba(134, 224, 255, 0.44)",
+    inkMain: "#f2faff",
+    inkSub: "#a8cce0",
+    gold: "#86e0ff",
+    crit: "#b5ecff",
+    badgeBg: "#86e0ff",
+    badgeInk: "#062133",
+    scrimEnd: "rgba(4, 15, 26, 0.92)",
+    highCv: "#72e8c0",
+    auraAlpha: "44"
+  },
+  nodkrai: {
+    bg: ["#050d1a", "#0a1b30", "#184261"],
+    frame: "#7ce6f5",
+    innerFrame: "rgba(124, 230, 245, 0.34)",
+    cardBg: "rgba(13, 30, 48, 0.82)",
+    portraitBg: "rgba(5, 15, 28, 0.56)",
+    weaponBg: "rgba(22, 50, 74, 0.86)",
+    slotBg: "rgba(18, 40, 62, 0.82)",
+    rowEven: "rgba(20, 46, 70, 0.72)",
+    rowOdd: "rgba(15, 34, 54, 0.58)",
+    border: "rgba(124, 230, 242, 0.44)",
+    inkMain: "#eefbfe",
+    inkSub: "#9ed0db",
+    gold: "#7ce6f5",
+    crit: "#a8f1fc",
+    badgeBg: "#7ce6f5",
+    badgeInk: "#052029",
+    scrimEnd: "rgba(4, 12, 24, 0.92)",
+    highCv: "#74e8be",
+    auraAlpha: "44"
+  }
+};
+
+const BUILD_CARD_LIGHT_PALETTES = {
+  default: {
+    bg: ["#dbeafd", "#ecf4fe", "#f8fbff"],
+    frame: "#3576bd",
+    innerFrame: "rgba(53, 118, 189, 0.30)",
+    cardBg: "rgba(255, 255, 255, 0.90)",
+    portraitBg: "rgba(224, 237, 252, 0.65)",
+    weaponBg: "#e7f1fc",
+    slotBg: "#edf4fc",
+    rowEven: "#f5f9ff",
+    rowOdd: "#e8f1fb",
+    border: "rgba(142, 183, 226, 0.78)",
+    inkMain: "#192b45",
+    inkSub: "#4e6787",
+    gold: "#2c6cb6",
+    crit: "#b56e12",
+    badgeBg: "#245086",
+    badgeInk: "#ffffff",
+    scrimEnd: "rgba(20, 40, 68, 0.86)",
+    highCv: "#1b8a64",
+    auraAlpha: "32"
+  },
+  mondstadt: {
+    bg: ["#cbeee2", "#e4f6f0", "#f3fbf8"],
+    frame: "#2c7a64",
+    innerFrame: "rgba(44, 122, 100, 0.28)",
+    cardBg: "rgba(250, 254, 252, 0.90)",
+    portraitBg: "rgba(210, 240, 229, 0.65)",
+    weaponBg: "#def2eb",
+    slotBg: "#e6f6f0",
+    rowEven: "#f2fbf7",
+    rowOdd: "#e2f3ec",
+    border: "rgba(144, 204, 184, 0.78)",
+    inkMain: "#1d3c34",
+    inkSub: "#476d62",
+    gold: "#1d8a69",
+    crit: "#13684e",
+    badgeBg: "#195d4a",
+    badgeInk: "#ffffff",
+    scrimEnd: "rgba(15, 48, 39, 0.86)",
+    highCv: "#117a59",
+    auraAlpha: "34"
+  },
+  liyue: {
+    bg: ["#f2dcb3", "#f8ebd2", "#fdf7eb"],
+    frame: "#9a5a1c",
+    innerFrame: "rgba(154, 90, 28, 0.28)",
+    cardBg: "rgba(255, 251, 242, 0.90)",
+    portraitBg: "rgba(242, 224, 188, 0.65)",
+    weaponBg: "#f2e0bc",
+    slotBg: "#f7ead0",
+    rowEven: "#fdf7ea",
+    rowOdd: "#f3e5c8",
+    border: "rgba(220, 184, 126, 0.78)",
+    inkMain: "#482c14",
+    inkSub: "#7a5837",
+    gold: "#c27816",
+    crit: "#995508",
+    badgeBg: "#5a2c10",
+    badgeInk: "#ffffff",
+    scrimEnd: "rgba(56, 32, 14, 0.86)",
+    highCv: "#1b855e",
+    auraAlpha: "34"
+  },
+  inazuma: {
+    bg: ["#e5d0f7", "#f1e4fc", "#f9f3fe"],
+    frame: "#6f3ea1",
+    innerFrame: "rgba(111, 62, 161, 0.28)",
+    cardBg: "rgba(252, 249, 255, 0.90)",
+    portraitBg: "rgba(228, 208, 246, 0.65)",
+    weaponBg: "#eadcf8",
+    slotBg: "#f1e6fb",
+    rowEven: "#f9f4fe",
+    rowOdd: "#ede0f9",
+    border: "rgba(204, 178, 232, 0.78)",
+    inkMain: "#34214d",
+    inkSub: "#675085",
+    gold: "#7e40bd",
+    crit: "#5d2994",
+    badgeBg: "#44246d",
+    badgeInk: "#ffffff",
+    scrimEnd: "rgba(38, 20, 62, 0.86)",
+    highCv: "#1b8a64",
+    auraAlpha: "34"
+  },
+  sumeru: {
+    bg: ["#cfeac2", "#e3f4da", "#f3faee"],
+    frame: "#3a7538",
+    innerFrame: "rgba(58, 117, 56, 0.28)",
+    cardBg: "rgba(249, 253, 245, 0.90)",
+    portraitBg: "rgba(214, 236, 202, 0.65)",
+    weaponBg: "#e0f0d6",
+    slotBg: "#e9f5e2",
+    rowEven: "#f4faf0",
+    rowOdd: "#e4f2dc",
+    border: "rgba(170, 210, 154, 0.78)",
+    inkMain: "#223d23",
+    inkSub: "#4d6e4c",
+    gold: "#2f853b",
+    crit: "#22632b",
+    badgeBg: "#1d5028",
+    badgeInk: "#ffffff",
+    scrimEnd: "rgba(20, 48, 24, 0.86)",
+    highCv: "#1d7a47",
+    auraAlpha: "34"
+  },
+  fontaine: {
+    bg: ["#cae3fa", "#e2f0fd", "#f2f8ff"],
+    frame: "#2865a8",
+    innerFrame: "rgba(40, 101, 168, 0.28)",
+    cardBg: "rgba(249, 252, 255, 0.90)",
+    portraitBg: "rgba(210, 230, 249, 0.65)",
+    weaponBg: "#dcecfa",
+    slotBg: "#e6f1fc",
+    rowEven: "#f3f9ff",
+    rowOdd: "#e2effc",
+    border: "rgba(168, 204, 238, 0.78)",
+    inkMain: "#1b3454",
+    inkSub: "#4a688a",
+    gold: "#1d6ec4",
+    crit: "#135196",
+    badgeBg: "#163f73",
+    badgeInk: "#ffffff",
+    scrimEnd: "rgba(16, 38, 68, 0.86)",
+    highCv: "#168565",
+    auraAlpha: "34"
+  },
+  natlan: {
+    bg: ["#f7d1bf", "#fae3d7", "#fdf3ed"],
+    frame: "#a63d20",
+    innerFrame: "rgba(166, 61, 32, 0.28)",
+    cardBg: "rgba(255, 250, 246, 0.90)",
+    portraitBg: "rgba(245, 212, 196, 0.65)",
+    weaponBg: "#f6dcd0",
+    slotBg: "#fae7de",
+    rowEven: "#fdf5f0",
+    rowOdd: "#f7e2d7",
+    border: "rgba(232, 178, 152, 0.78)",
+    inkMain: "#472116",
+    inkSub: "#7d4a3a",
+    gold: "#c94620",
+    crit: "#9c2f10",
+    badgeBg: "#752310",
+    badgeInk: "#ffffff",
+    scrimEnd: "rgba(58, 20, 12, 0.86)",
+    highCv: "#1b855e",
+    auraAlpha: "34"
+  },
+  snezhnaya: {
+    bg: ["#cde6f5", "#e2f1fa", "#f2f9fd"],
+    frame: "#3d799c",
+    innerFrame: "rgba(61, 121, 156, 0.28)",
+    cardBg: "rgba(248, 252, 255, 0.90)",
+    portraitBg: "rgba(212, 233, 245, 0.65)",
+    weaponBg: "#dfeef6",
+    slotBg: "#e8f3fa",
+    rowEven: "#f4fafd",
+    rowOdd: "#e4f0f8",
+    border: "rgba(176, 212, 232, 0.78)",
+    inkMain: "#1c3a4f",
+    inkSub: "#4e6e85",
+    gold: "#227ea6",
+    crit: "#175c7a",
+    badgeBg: "#1c4966",
+    badgeInk: "#ffffff",
+    scrimEnd: "rgba(18, 42, 60, 0.86)",
+    highCv: "#168565",
+    auraAlpha: "34"
+  },
+  nodkrai: {
+    bg: ["#c4e8f0", "#dcf2f7", "#eff9fb"],
+    frame: "#2c7a8f",
+    innerFrame: "rgba(44, 122, 143, 0.28)",
+    cardBg: "rgba(246, 252, 254, 0.90)",
+    portraitBg: "rgba(206, 235, 242, 0.65)",
+    weaponBg: "#daf0f6",
+    slotBg: "#e4f5f9",
+    rowEven: "#f2fbfd",
+    rowOdd: "#e0f2f6",
+    border: "rgba(154, 212, 224, 0.78)",
+    inkMain: "#173442",
+    inkSub: "#476c7a",
+    gold: "#1d8299",
+    crit: "#135c70",
+    badgeBg: "#164c5e",
+    badgeInk: "#ffffff",
+    scrimEnd: "rgba(12, 36, 48, 0.86)",
+    highCv: "#168565",
+    auraAlpha: "34"
+  }
+};
+
+// 현재 사용자가 사용 중인 앱 테마(라이트/다크 + 국가 테마) 또는 고정 '원소 별밤' 팔레트 반환
+function resolveBuildCardPalette() {
+  if (state.buildCardState.theme === "starlight") {
+    return BUILD_CARD_DARK_PALETTES.default;
+  }
+  const isDark = document.documentElement.dataset.theme === "dark";
+  const nation = document.documentElement.dataset.nation || state.nationPreference || "default";
+  const pool = isDark ? BUILD_CARD_DARK_PALETTES : BUILD_CARD_LIGHT_PALETTES;
+  return pool[nation] || pool.default;
+}
+
+// 빌드 카드 테마 버튼 라벨과 눌림 상태(aria-pressed)를 사용자 활성 테마에 맞춰 동기화
+function syncBuildThemePills() {
+  const isDark = document.documentElement.dataset.theme === "dark";
+  const nation = document.documentElement.dataset.nation || state.nationPreference || "default";
+  const nationMeta = NATION_THEMES[nation] || NATION_THEMES.default;
+  const userLabelEl = document.getElementById("build-card-user-theme-label");
+  if (userLabelEl) {
+    userLabelEl.textContent = `현재 테마 (${nationMeta.shortLabel} · ${isDark ? "다크" : "라이트"})`;
+  }
+  const activeMode = state.buildCardState.theme === "starlight" ? "starlight" : "user";
+  document.querySelectorAll(".build-theme-pill").forEach((pill) => {
+    pill.setAttribute("aria-pressed", String((pill.dataset.buildTheme || "user") === activeMode));
+  });
+}
 
 // CORS 이미지 Promise 캐시 및 최신 비동기 렌더 취소용 시퀀스 번호
 const buildImageCache = new Map();
@@ -339,6 +750,7 @@ function populateEnkaAvatarDropdown(selectedIndex = 0) {
  * 텍스트·레이아웃을 먼저 그린 뒤 CORS 가챠 일러스트를 비동기로 로드해 덮어 그립니다.
  */
 export function renderBuildCardCanvas({ skipImage = false } = {}) {
+  syncBuildThemePills();
   if (!dom.buildCardCanvas) return Promise.resolve();
   const renderToken = ++buildRenderSeq;
   const run = (async () => {
@@ -357,7 +769,7 @@ export function renderBuildCardCanvas({ skipImage = false } = {}) {
 
     const bs = state.buildCardState;
     const char = findCharacterByNameOrId(bs.charId) || state.characters[0] || null;
-    const isLight = bs.theme === "parchment";
+    const pal = resolveBuildCardPalette();
     const accent = ELEMENT_ACCENTS[char?.vision] || "#e5bf75";
 
     const drawCard = (splashImg) => {
@@ -373,48 +785,39 @@ export function renderBuildCardCanvas({ skipImage = false } = {}) {
       ctx.imageSmoothingQuality = "high";
 
       const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-      if (isLight) {
-        bgGrad.addColorStop(0, "#f8f2e3");
-        bgGrad.addColorStop(1, "#e7dac0");
-      } else {
-        bgGrad.addColorStop(0, "#0b1428");
-        bgGrad.addColorStop(0.55, "#152544");
-        bgGrad.addColorStop(1, "#1e3456");
-      }
+      bgGrad.addColorStop(0, pal.bg[0]);
+      bgGrad.addColorStop(0.55, pal.bg[1]);
+      bgGrad.addColorStop(1, pal.bg[2]);
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, W, H);
 
       const aura = ctx.createRadialGradient(210, 290, 20, 210, 290, 320);
-      aura.addColorStop(0, isLight ? `${accent}36` : `${accent}44`);
+      aura.addColorStop(0, `${accent}${pal.auraAlpha}`);
       aura.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = aura;
       ctx.fillRect(0, 0, W, H);
 
-      ctx.strokeStyle = isLight ? "#7d5938" : "#c69d58";
+      ctx.strokeStyle = pal.frame;
       ctx.lineWidth = 3;
       drawRoundedRect(ctx, 18, 18, W - 36, H - 36, 16);
       ctx.stroke();
 
-      ctx.strokeStyle = isLight ? "rgba(198,155,75,0.55)" : "rgba(218,189,130,0.32)";
+      ctx.strokeStyle = pal.innerFrame;
       ctx.lineWidth = 1;
       drawRoundedRect(ctx, 26, 26, W - 52, H - 52, 12);
       ctx.stroke();
 
-      const cardBg = isLight ? "rgba(252, 248, 238, 0.9)" : "rgba(17, 30, 54, 0.78)";
-      const cardBorder = isLight ? "#d3be97" : "rgba(148, 180, 224, 0.32)";
-      const inkMain = isLight ? "#3e2f20" : "#f3f6fc";
-      const inkSub = isLight ? "#74634e" : "#a8bdd8";
+      const { cardBg, border: cardBorder, inkMain, inkSub } = pal;
 
       // 좌측 영역: 캐릭터 가챠 일러스트 / 원소·돌파·레벨 오버레이
       drawRoundedRect(ctx, 42, 42, 340, 546, 14);
-      ctx.fillStyle = isLight ? "rgba(235, 224, 199, 0.55)" : "rgba(9, 17, 36, 0.52)";
+      ctx.fillStyle = pal.portraitBg;
       ctx.fill();
       ctx.strokeStyle = cardBorder;
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
       ctx.save();
-      // 좌측 영역: 캐릭터 가챠 일러스트 / 원소·돌파·레벨 오버레이
       drawRoundedRect(ctx, 42, 42, 340, 546, 14);
       ctx.clip();
       if (splashImg) {
@@ -431,7 +834,7 @@ export function renderBuildCardCanvas({ skipImage = false } = {}) {
       }
       const bottomScrim = ctx.createLinearGradient(0, 410, 0, 588);
       bottomScrim.addColorStop(0, "rgba(0,0,0,0)");
-      bottomScrim.addColorStop(1, isLight ? "rgba(56, 38, 20, 0.86)" : "rgba(6, 12, 28, 0.92)");
+      bottomScrim.addColorStop(1, pal.scrimEnd);
       ctx.fillStyle = bottomScrim;
       ctx.fillRect(42, 410, 340, 178);
       ctx.restore();
@@ -460,12 +863,12 @@ export function renderBuildCardCanvas({ skipImage = false } = {}) {
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
-      ctx.fillStyle = isLight ? "#9e742d" : "#ebbf6e";
+      ctx.fillStyle = pal.gold;
       ctx.font = '700 12px "Noto Sans KR", sans-serif';
       ctx.fillText("WEAPON & ATTRIBUTES", 422, 68);
 
       drawRoundedRect(ctx, 420, 86, 306, 66, 10);
-      ctx.fillStyle = isLight ? "#f1e7d2" : "rgba(29, 49, 84, 0.85)";
+      ctx.fillStyle = pal.weaponBg;
       ctx.fill();
       ctx.strokeStyle = cardBorder;
       ctx.stroke();
@@ -490,9 +893,7 @@ export function renderBuildCardCanvas({ skipImage = false } = {}) {
       statRows.forEach(([label, val], idx) => {
         const sy = 172 + idx * 47;
         drawRoundedRect(ctx, 420, sy, 306, 39, 8);
-        ctx.fillStyle = idx % 2 === 0
-          ? (isLight ? "#f7f1e2" : "rgba(25, 42, 74, 0.7)")
-          : (isLight ? "#efe6d1" : "rgba(20, 35, 62, 0.55)");
+        ctx.fillStyle = idx % 2 === 0 ? pal.rowEven : pal.rowOdd;
         ctx.fill();
 
         ctx.fillStyle = inkSub;
@@ -500,7 +901,7 @@ export function renderBuildCardCanvas({ skipImage = false } = {}) {
         ctx.fillText(label, 436, sy + 20);
 
         ctx.textAlign = "right";
-        ctx.fillStyle = idx === 4 || idx === 5 ? (isLight ? "#b57913" : "#f5c86b") : inkMain;
+        ctx.fillStyle = idx === 4 || idx === 5 ? pal.crit : inkMain;
         ctx.font = '700 16px "Noto Sans KR", sans-serif';
         ctx.fillText(val, 710, sy + 20);
         ctx.textAlign = "left";
@@ -524,10 +925,10 @@ export function renderBuildCardCanvas({ skipImage = false } = {}) {
       ctx.fillText("✦ 장착 성유물 요약", 784, 72);
 
       drawRoundedRect(ctx, 998, 55, 142, 32, 999);
-      ctx.fillStyle = isLight ? "#534538" : "#ebbf6e";
+      ctx.fillStyle = pal.badgeBg;
       ctx.fill();
       ctx.textAlign = "center";
-      ctx.fillStyle = isLight ? "#faf0d7" : "#15233d";
+      ctx.fillStyle = pal.badgeInk;
       ctx.font = '700 13px "Noto Sans KR", sans-serif';
       ctx.fillText(`총 치명가치 ${shownCv}`, 1069, 71);
       ctx.textAlign = "left";
@@ -536,12 +937,12 @@ export function renderBuildCardCanvas({ skipImage = false } = {}) {
         artifacts.forEach((art, idx) => {
           const ay = 100 + idx * 90;
           drawRoundedRect(ctx, 784, ay, 354, 80, 10);
-          ctx.fillStyle = isLight ? "#f4ecda" : "rgba(26, 44, 77, 0.8)";
+          ctx.fillStyle = pal.slotBg;
           ctx.fill();
           ctx.strokeStyle = cardBorder;
           ctx.stroke();
 
-          ctx.fillStyle = isLight ? "#9e742d" : "#ebbf6e";
+          ctx.fillStyle = pal.gold;
           ctx.font = '700 12.5px "Noto Sans KR", sans-serif';
           ctx.fillText(`${art.slot} (+${art.level})`, 798, ay + 20);
 
@@ -550,7 +951,7 @@ export function renderBuildCardCanvas({ skipImage = false } = {}) {
           ctx.fillText(`${art.mainLabel} ${art.mainValue}`, 798, ay + 46);
 
           ctx.textAlign = "right";
-          ctx.fillStyle = art.cv >= 35 ? "#52c7a4" : inkSub;
+          ctx.fillStyle = art.cv >= 35 ? pal.highCv : inkSub;
           ctx.font = '700 12px "Noto Sans KR", sans-serif';
           const gradeSuffix = art.grade ? ` · ${art.grade}` : "";
           ctx.fillText(`CV ${art.cv.toFixed(1)}${gradeSuffix}`, 1124, ay + 20);
@@ -563,7 +964,7 @@ export function renderBuildCardCanvas({ skipImage = false } = {}) {
         });
       } else {
         drawRoundedRect(ctx, 784, 108, 354, 210, 12);
-        ctx.fillStyle = isLight ? "#f4ecda" : "rgba(26, 44, 77, 0.72)";
+        ctx.fillStyle = pal.slotBg;
         ctx.fill();
         ctx.textAlign = "center";
         ctx.fillStyle = inkMain;
@@ -802,10 +1203,8 @@ export function bindBuildCardEvents() {
 
   document.querySelectorAll(".build-theme-pill").forEach((pill) => {
     pill.addEventListener("click", () => {
-      state.buildCardState.theme = pill.dataset.buildTheme === "parchment" ? "parchment" : "starlight";
-      document.querySelectorAll(".build-theme-pill").forEach((p) => {
-        p.setAttribute("aria-pressed", String(p === pill));
-      });
+      state.buildCardState.theme = pill.dataset.buildTheme === "starlight" ? "starlight" : "user";
+      syncBuildThemePills();
       renderBuildCardCanvas();
     });
   });
