@@ -127,6 +127,7 @@ $allowedHosts = @(
   'public-operation-hk4e.mihoyo.com',
   'gs.hoyoverse.com',
   'webstatic-sea.hoyoverse.com',
+  'webstatic-sea.mihoyo.com',
   'webstatic.hoyoverse.com',
   'webstatic.mihoyo.com'
 )
@@ -213,10 +214,13 @@ foreach ($gachaType in @('301', '302', '200', '500', '100')) {
       for ($attempt = 1; $attempt -le 8; $attempt++) {
         try {
           $resp = Invoke-WebRequest -Uri $apiUrl -Method Get -TimeoutSec 30 -MaximumRedirection 0 -UseBasicParsing -ErrorAction Stop
-          $resp.RawContentStream.Position = 0
-          $sr = New-Object System.IO.StreamReader($resp.RawContentStream, [Text.Encoding]::UTF8)
-          $rawJson = $sr.ReadToEnd()
-          $sr.Dispose()
+          if ($resp.RawContentStream) {
+            $resp.RawContentStream.Position = 0
+            $sr = New-Object System.IO.StreamReader($resp.RawContentStream, [Text.Encoding]::UTF8)
+            try { $rawJson = $sr.ReadToEnd() } finally { $sr.Dispose() }
+          } else {
+            $rawJson = [Text.Encoding]::UTF8.GetString([Text.Encoding]::GetEncoding(28591).GetBytes([string]$resp.Content))
+          }
           $result = $rawJson | ConvertFrom-Json
         } catch {
           if ($attempt -lt 8) {
@@ -474,7 +478,7 @@ async function fetchWishHistoryFromUrl(rawUrl, { onProgress, signal } = {}) {
                   : "외부 웹에서는 HoYoverse가 직접 URL 호출(CORS)을 차단합니다. Windows PC 탭의 1줄 PowerShell 명령어로 기록 데이터를 바로 복사해 붙여넣거나, 개인 CORS 프록시 / UIGF 파일을 이용해 주세요."
               );
             }
-            if (attempts < 8) {
+            if (attempts < (hasCustomProxy ? 2 : 8)) {
               await sleep(1200 * attempts, signal);
               continue;
             }
@@ -593,6 +597,7 @@ export async function startUrlImport(rawUrl, feedbackEl, clearInputEl) {
 
   state.activeImportAbortController = new AbortController();
   dom.importWishUrlButton.disabled = true;
+  if (dom.autoExtractImportBtn) dom.autoExtractImportBtn.disabled = true;
   dom.cancelWishUrlButton.hidden = false;
   dom.wishImportProgress.hidden = false;
   dom.wishProgressBar.style.width = "8%";
@@ -667,7 +672,8 @@ export async function checkLocalServerSupport() {
 /** 로컬 브리지(`/api/wish-url`)에서 기원 URL을 자동 추출한 뒤 즉시 가져오기를 시작합니다. */
 export async function autoExtractAndImport() {
   switchImportTab("pc");
-  dom.autoExtractImportBtn.disabled = true;
+  if (dom.autoExtractImportBtn) dom.autoExtractImportBtn.disabled = true;
+  if (dom.importWishUrlButton) dom.importWishUrlButton.disabled = true;
   dom.wishUrlFeedback.textContent = "원신 게임 로그와 캐시에서 기원 URL을 자동으로 찾는 중...";
   dom.wishUrlFeedback.className = "wish-feedback compact-feedback";
   try {
@@ -683,7 +689,8 @@ export async function autoExtractAndImport() {
   } catch (error) {
     dom.wishUrlFeedback.textContent = error instanceof Error ? error.message : "자동 URL 추출에 실패했습니다.";
     dom.wishUrlFeedback.className = "wish-feedback compact-feedback error";
-    dom.autoExtractImportBtn.disabled = false;
+    if (dom.autoExtractImportBtn) dom.autoExtractImportBtn.disabled = false;
+    if (dom.importWishUrlButton) dom.importWishUrlButton.disabled = false;
   }
 }
 

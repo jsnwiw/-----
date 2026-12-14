@@ -180,6 +180,7 @@ function updateSceneBackdrop(nation, { immediate = false, phase = getResolvedDay
   nextImg.onload = activate;
   nextImg.onerror = () => {
     if (sceneState.currentKey === sceneKey) {
+      sceneState.currentKey = "";
       sceneState.loaded = false;
       nextImg.classList.remove("is-active");
     }

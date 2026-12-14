@@ -562,8 +562,11 @@ function syncDialogScrollFades() {
   el.dataset.fadeBottom = String(el.scrollTop < maxScroll - 8);
 }
 
+let openCharacterSeq = 0;
+
 /** 캐릭터 상세 모달을 열고 Yatta 또는 폴백 API에서 특성·생일·프로필을 불러와 표시합니다. */
 export async function openCharacter(character) {
+  const reqSeq = ++openCharacterSeq;
   if (character.source === "genshin-db") {
     renderDetail(character, character.id);
     dom.dialog.showModal();
@@ -576,7 +579,7 @@ export async function openCharacter(character) {
   try {
     if (character.source === "yatta") {
       const payload = await fetchJson(`${YATTA_API_BASE}/avatar/${encodeURIComponent(character.id)}`);
-      if (!dom.dialog.open) return;
+      if (!dom.dialog.open || reqSeq !== openCharacterSeq) return;
       const d = payload?.data || {};
       const fetter = d.fetter || {};
       const bday = Array.isArray(d.birthday) && d.birthday.length === 2 && d.birthday[0] > 0
@@ -602,12 +605,12 @@ export async function openCharacter(character) {
     }
 
     const rawDetail = await fetchJson(`${FALLBACK_API_BASE}/characters/${encodeURIComponent(character.id)}?lang=${LANG}`);
-    if (!dom.dialog.open) return;
+    if (!dom.dialog.open || reqSeq !== openCharacterSeq) return;
     const [detail] = normalizeList([{ ...rawDetail, id: character.id }]);
     renderDetail(detail, character.id);
   } catch (error) {
     console.error(`캐릭터 상세 정보를 불러오지 못했습니다 (${character.id}).`, error);
-    if (!dom.dialog.open) return;
+    if (!dom.dialog.open || reqSeq !== openCharacterSeq) return;
     renderDetail(character, character.id);
   }
 }
@@ -621,9 +624,8 @@ export async function loadCharacters() {
   dom.resultsLabel.textContent = "캐릭터 데이터를 불러오고 있어요...";
   setStatus("API 연결 중", "");
   loadYattaWeapons();
-  try {
-    const payload = await fetchJson(`${YATTA_API_BASE}/avatar`);
-    state.characters = normalizeYattaAvatars(payload);
+
+  const applyLoadedCatalogHooks = () => {
     rebuildCharacterIconMap();
     refreshBannerArtCache();
     hooks.renderBirthdayWidget?.();
@@ -631,7 +633,6 @@ export async function loadCharacters() {
     hooks.refreshBuildCardCatalog?.();
     hooks.renderRerunTracker?.();
     document.querySelector("#total-count").textContent = state.characters.length;
-    setStatus("도감 연결됨", "online");
     populateFilters();
     renderCharacters();
     if (state.characters.length && state.wishStore.activeUid && state.wishStore.activeUid !== "sample") {
@@ -643,39 +644,28 @@ export async function loadCharacters() {
       hooks.renderPulledShowcase?.();
       hooks.renderWishHistoryTable?.();
     }
+  };
+
+  try {
+    const payload = await fetchJson(`${YATTA_API_BASE}/avatar`);
+    state.characters = normalizeYattaAvatars(payload);
+    setStatus("도감 연결됨", "online");
+    applyLoadedCatalogHooks();
   } catch (yattaError) {
     console.warn("Yatta API 연결 실패, genshin-db API를 시도합니다.", yattaError);
     try {
       const url = `${PRIMARY_API_BASE}/characters?query=names&matchCategories=true&verboseCategories=true&resultLanguage=korean`;
       const data = await fetchJson(url);
       state.characters = normalizeList(data).map((character) => ({ ...character, source: "genshin-db" }));
-      rebuildCharacterIconMap();
-      document.querySelector("#total-count").textContent = state.characters.length;
       setStatus("대체 데이터 연결됨", "online");
-      populateFilters();
-      renderCharacters();
-      hooks.renderOwnedRoster?.();
-      if (state.currentAnalysis) {
-        hooks.renderBannerCards?.();
-        hooks.renderPulledShowcase?.();
-        hooks.renderWishHistoryTable?.();
-      }
+      applyLoadedCatalogHooks();
     } catch (error) {
       console.warn("genshin-db API 연결 실패, genshin.dev API를 시도합니다.", error);
       try {
         const data = await fetchJson(`${FALLBACK_API_BASE}/characters/all?lang=${LANG}`);
         state.characters = normalizeList(data).map((character) => ({ ...character, source: "genshin.dev" }));
-        rebuildCharacterIconMap();
-        document.querySelector("#total-count").textContent = state.characters.length;
         setStatus("대체 데이터 연결됨", "online");
-        populateFilters();
-        renderCharacters();
-        hooks.renderOwnedRoster?.();
-        if (state.currentAnalysis) {
-          hooks.renderBannerCards?.();
-          hooks.renderPulledShowcase?.();
-          hooks.renderWishHistoryTable?.();
-        }
+        applyLoadedCatalogHooks();
       } catch (fallbackError) {
         console.error("모든 캐릭터 API 연결에 실패했습니다.", fallbackError);
         state.characters = [];

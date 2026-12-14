@@ -56,13 +56,18 @@ export function applyCloudBackupPayload(payload, { merge = true } = {}) {
     throw new Error("기원 기록, 보유 캐릭터 또는 명단 데이터가 없는 파일입니다.");
   }
 
+  const prevWishes = state.wishStore;
+  const prevOwned = state.ownedStore;
+  const prevFavorites = new Set(state.favorites);
+
   if (merge) {
     /* 기원 기록: UID별로 기존 내역과 합친 뒤 중복 제거 */
     const incomingAccounts = payload.wishes?.accounts || {};
     Object.entries(incomingAccounts).forEach(([uid, acc]) => {
       if (uid === "sample" || !Array.isArray(acc?.items)) return;
       const existing = state.wishStore.accounts[uid]?.items || [];
-      const merged = dedupeWishItems([...existing, ...acc.items]);
+      const sanitized = acc.items.map((it) => (it && typeof it === "object" ? { ...it, id: String(it.id || "") } : it));
+      const merged = dedupeWishItems([...existing, ...sanitized]);
       state.wishStore.accounts[uid] = {
         uid,
         updatedAt: acc.updatedAt || new Date().toISOString(),
@@ -97,9 +102,16 @@ export function applyCloudBackupPayload(payload, { merge = true } = {}) {
     state.favorites = new Set(Array.isArray(payload.favorites) ? payload.favorites.filter((id) => typeof id === "string") : []);
   }
 
-  localStorage.setItem(FAVORITES_KEY, JSON.stringify([...state.favorites]));
-  localStorage.setItem(WISHES_STORAGE_KEY, JSON.stringify(state.wishStore));
-  localStorage.setItem(OWNED_STORAGE_KEY, JSON.stringify(state.ownedStore));
+  try {
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify([...state.favorites]));
+    localStorage.setItem(WISHES_STORAGE_KEY, JSON.stringify(state.wishStore));
+    localStorage.setItem(OWNED_STORAGE_KEY, JSON.stringify(state.ownedStore));
+  } catch {
+    state.wishStore = prevWishes;
+    state.ownedStore = prevOwned;
+    state.favorites = prevFavorites;
+    throw new Error("브라우저 저장 공간이 부족해 백업을 저장하지 못했습니다.");
+  }
 
   hooks.renderActiveAccountWishes?.();
   hooks.renderOwnedRoster?.();
@@ -164,14 +176,29 @@ async function findExistingBackupGistId(token) {
   return match?.id || "";
 }
 
+let ghSyncBusy = false;
+let fbSyncBusy = false;
+
+async function safeParseJsonResponse(res) {
+  const raw = await res.text();
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
 /** 현재 로컬 데이터를 GitHub 비공개 Gist에 저장(기존 Gist 갱신, 404 또는 미지정 시 신규 생성) */
 export async function saveToGitHubGist({ silent = false } = {}) {
+  if (ghSyncBusy) return;
   const token = (dom.ghTokenInput.value || state.cloudSettings.ghToken || "").trim();
   if (!token) {
     if (!silent) setCloudFeedback(dom.ghFeedback, "먼저 GitHub Personal Access Token을 입력해 주세요.", "error");
     return;
   }
 
+  ghSyncBusy = true;
   state.cloudSettings.ghToken = token;
   state.cloudSettings.ghAutoSync = dom.ghAutoSync.checked;
   let gistId = (dom.ghGistIdInput.value || state.cloudSettings.ghGistId || "").trim();
@@ -235,6 +262,7 @@ export async function saveToGitHubGist({ silent = false } = {}) {
       setCloudFeedback(dom.ghFeedback, error instanceof Error ? error.message : "GitHub 클라우드 저장에 실패했습니다.", "error");
     }
   } finally {
+    ghSyncBusy = false;
     dom.ghSaveBtn.disabled = false;
     dom.ghLoadBtn.disabled = false;
   }
@@ -242,12 +270,14 @@ export async function saveToGitHubGist({ silent = false } = {}) {
 
 /** GitHub 비공개 Gist에서 백업 JSON을 불러와 로컬 상태에 복원 (truncated 시 raw_url 추가 요청) */
 export async function loadFromGitHubGist() {
+  if (ghSyncBusy) return;
   const token = dom.ghTokenInput.value.trim();
   if (!token) {
     setCloudFeedback(dom.ghFeedback, "먼저 GitHub Personal Access Token을 입력해 주세요.", "error");
     return;
   }
 
+  ghSyncBusy = true;
   state.cloudSettings.ghToken = token;
   let gistId = dom.ghGistIdInput.value.trim();
 
@@ -284,6 +314,7 @@ export async function loadFromGitHubGist() {
   } catch (error) {
     setCloudFeedback(dom.ghFeedback, error instanceof Error ? error.message : "GitHub 백업을 불러오지 못했습니다.", "error");
   } finally {
+    ghSyncBusy = false;
     dom.ghSaveBtn.disabled = false;
     dom.ghLoadBtn.disabled = false;
   }
@@ -296,8 +327,8 @@ export function scheduleAutoCloudSync() {
   if (!canGh && !canFb) return;
   clearTimeout(state.autoCloudSyncTimer);
   state.autoCloudSyncTimer = setTimeout(() => {
-    if (canGh) saveToGitHubGist({ silent: true });
-    if (canFb) saveToFirebaseCloud({ silent: true });
+    if (canGh && !ghSyncBusy) saveToGitHubGist({ silent: true });
+    if (canFb && !fbSyncBusy) saveToFirebaseCloud({ silent: true });
   }, 1500);
 }
 
@@ -315,11 +346,12 @@ export function isSiteWideFirebaseEnabled() {
   return false;
 }
 
-/** 우선순위(사이트 전역 설정 → 기본 설정 → 사용자 저장 설정)에 따라 유효한 Firebase 설정 반환 */
+/** 우선순위(사이트 전역 설정 → 사용자 지정 설정 → 기본 설정)에 따라 유효한 Firebase 설정 반환 */
 export function getActiveFirebaseConfig() {
   if (state.siteFirebaseConfig?.apiKey && state.siteFirebaseConfig?.projectId) return state.siteFirebaseConfig;
-  if (DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) return DEFAULT_FIREBASE_CONFIG;
   const cfg = state.firebaseState?.config;
+  if (cfg?.apiKey && cfg?.projectId && cfg.projectId !== DEFAULT_FIREBASE_CONFIG.projectId) return cfg;
+  if (DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) return DEFAULT_FIREBASE_CONFIG;
   if (cfg?.apiKey && cfg?.projectId) return cfg;
   return null;
 }
@@ -563,13 +595,6 @@ export function updateAuthUiState() {
   if (dom.authSignedInPanel) dom.authSignedInPanel.hidden = !loggedIn;
   if (dom.authLinkGoogleBtn) dom.authLinkGoogleBtn.hidden = !loggedIn || hasGoogleLinked;
 
-  if (dom.openAuthBtn) {
-    dom.openAuthBtn.classList.toggle("is-connected", loggedIn);
-    if (dom.authBtnLabel) {
-      dom.authBtnLabel.textContent = loggedIn ? (session.displayName || session.email.split("@")[0]) : "로그인";
-    }
-  }
-
   if (dom.authAccountBadge) {
     if (!loggedIn) {
       dom.authAccountBadge.hidden = true;
@@ -631,7 +656,7 @@ async function firebaseIdentityRequest(endpoint, body) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body)
   });
-  const data = await res.json();
+  const data = await safeParseJsonResponse(res);
   if (!res.ok) {
     throw new Error(mapFirebaseErrorMessage(data?.error?.message));
   }
@@ -674,7 +699,7 @@ export async function ensureFreshFirebaseIdToken() {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: body.toString()
   });
-  const data = await res.json();
+  const data = await safeParseJsonResponse(res);
   if (!res.ok || !data?.id_token) {
     state.firebaseState.session = null;
     saveFirebaseState();
@@ -898,10 +923,12 @@ export async function handleFirebaseAuthSubmit(mode) {
 
 /** Firestore REST API(PATCH)로 users/{uid} 문서에 로컬 백업 JSON 저장 및 403 권한 오류 안내 */
 export async function saveToFirebaseCloud({ silent = false } = {}) {
+  if (fbSyncBusy) return;
   const cfg = getActiveFirebaseConfig();
   const session = state.firebaseState?.session;
   if (!cfg || !session?.uid) return;
 
+  fbSyncBusy = true;
   if (dom.fbSaveBtn) dom.fbSaveBtn.disabled = true;
   if (dom.fbLoadBtn) dom.fbLoadBtn.disabled = true;
   if (!silent) setCloudFeedback(dom.fbSyncFeedback, "Firebase 클라우드에 저장하는 중...", "");
@@ -911,6 +938,9 @@ export async function saveToFirebaseCloud({ silent = false } = {}) {
     const uid = state.firebaseState.session.uid;
     const nowIso = new Date().toISOString();
     const payloadJson = JSON.stringify(buildCloudBackupPayload());
+    if (payloadJson.length > 945000) {
+      throw new Error("백업 크기가 Firestore 단일 문서 제한(약 950KB)을 초과했습니다. 클라우드 파일(.json) 백업을 이용해 주세요.");
+    }
     const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}/databases/(default)/documents/users/${encodeURIComponent(uid)}?updateMask.fieldPaths=payloadJson&updateMask.fieldPaths=updatedAt`;
     const res = await fetch(docUrl, {
       method: "PATCH",
@@ -925,7 +955,7 @@ export async function saveToFirebaseCloud({ silent = false } = {}) {
         }
       })
     });
-    const data = await res.json();
+    const data = await safeParseJsonResponse(res);
     if (!res.ok) {
       if (res.status === 403) {
         throw new Error("Firestore 권한 거부(403). Firebase 설정 아래의 '보안 규칙'을 Firestore에 게시해 주세요.");
@@ -943,6 +973,7 @@ export async function saveToFirebaseCloud({ silent = false } = {}) {
       setCloudFeedback(dom.fbSyncFeedback, error instanceof Error ? error.message : "Firebase 저장 실패", "error");
     }
   } finally {
+    fbSyncBusy = false;
     if (dom.fbSaveBtn) dom.fbSaveBtn.disabled = false;
     if (dom.fbLoadBtn) dom.fbLoadBtn.disabled = false;
   }
@@ -950,10 +981,12 @@ export async function saveToFirebaseCloud({ silent = false } = {}) {
 
 /** Firestore REST API(GET)로 users/{uid} 문서에서 백업 JSON 조회 및 로컬 반영 (404/403 처리) */
 export async function loadFromFirebaseCloud({ silent = false } = {}) {
+  if (fbSyncBusy) return;
   const cfg = getActiveFirebaseConfig();
   const session = state.firebaseState?.session;
   if (!cfg || !session?.uid) return;
 
+  fbSyncBusy = true;
   if (dom.fbSaveBtn) dom.fbSaveBtn.disabled = true;
   if (dom.fbLoadBtn) dom.fbLoadBtn.disabled = true;
   if (!silent) setCloudFeedback(dom.fbSyncFeedback, "Firebase 클라우드에서 기록을 불러오는 중...", "");
@@ -968,7 +1001,7 @@ export async function loadFromFirebaseCloud({ silent = false } = {}) {
     if (res.status === 404) {
       throw new Error("이 이메일 계정에 아직 저장된 클라우드 기록이 없습니다. 먼저 'Firebase에 저장'을 눌러 주세요.");
     }
-    const data = await res.json();
+    const data = await safeParseJsonResponse(res);
     if (!res.ok) {
       if (res.status === 403) {
         throw new Error("Firestore 권한 거부(403). Firebase 설정 아래의 '보안 규칙'을 Firestore에 게시해 주세요.");
@@ -992,6 +1025,7 @@ export async function loadFromFirebaseCloud({ silent = false } = {}) {
       setCloudFeedback(dom.fbSyncFeedback, error instanceof Error ? error.message : "Firebase 불러오기 실패", "error");
     }
   } finally {
+    fbSyncBusy = false;
     if (dom.fbSaveBtn) dom.fbSaveBtn.disabled = false;
     if (dom.fbLoadBtn) dom.fbLoadBtn.disabled = false;
   }
@@ -1011,7 +1045,7 @@ export function logoutFirebaseUser() {
 /* ---------------- 통합 파일 백업 & 클라우드 모달 ---------------- */
 
 /** 통합 백업 JSON을 파일 시스템 선택기(미지원 시 Blob 다운로드)로 로컬 저장 */
-export async function saveIntegratedBackupFile() {
+export async function saveIntegratedBackupFile({ feedbackEl = dom.cloudFileFeedback } = {}) {
   const payload = buildCloudBackupPayload();
   const jsonText = JSON.stringify(payload, null, 2);
 
@@ -1024,7 +1058,7 @@ export async function saveIntegratedBackupFile() {
       const writable = await handle.createWritable();
       await writable.write(jsonText);
       await writable.close();
-      setCloudFeedback(dom.cloudFileFeedback, "선택한 폴더(클라우드 드라이브 포함)에 통합 백업을 저장했습니다!", "success");
+      setCloudFeedback(feedbackEl, "선택한 폴더(클라우드 드라이브 포함)에 통합 백업을 저장했습니다!", "success");
       return;
     }
   } catch (err) {
@@ -1036,9 +1070,12 @@ export async function saveIntegratedBackupFile() {
   const link = document.createElement("a");
   link.href = url;
   link.download = CLOUD_BACKUP_FILENAME;
+  link.style.display = "none";
+  document.body.append(link);
   link.click();
-  URL.revokeObjectURL(url);
-  setCloudFeedback(dom.cloudFileFeedback, "통합 백업 파일(teyvat-station-backup.json)을 다운로드했습니다.", "success");
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2500);
+  setCloudFeedback(feedbackEl, "통합 백업 파일(teyvat-station-backup.json)을 다운로드했습니다.", "success");
 }
 
 /** 사용자가 선택한 통합 백업 JSON 파일을 파싱해 로컬 데이터 복원 */
@@ -1093,7 +1130,6 @@ export function closeCloudDialog() {
 
 /** 인증 모달, Firebase 설정/동기화, 클라우드 모달(Gist·파일 백업) 관련 DOM 이벤트 바인딩 */
 export function bindCloudFirebaseEvents() {
-  dom.openAuthBtn?.addEventListener("click", () => openAuthDialog());
   dom.authDialogClose?.addEventListener("click", closeAuthDialog);
   dom.authDialog?.addEventListener("click", (event) => {
     if (event.target === dom.authDialog) closeAuthDialog();
@@ -1185,6 +1221,7 @@ export function bindCloudFirebaseEvents() {
   dom.ghAutoSync.addEventListener("change", () => {
     state.cloudSettings.ghAutoSync = dom.ghAutoSync.checked;
     state.cloudSettings.ghToken = dom.ghTokenInput.value.trim();
+    if (dom.settingsGhAutoSync) dom.settingsGhAutoSync.checked = state.cloudSettings.ghAutoSync;
     saveCloudSettings();
   });
   dom.ghSaveBtn.addEventListener("click", () => saveToGitHubGist());
@@ -1196,9 +1233,10 @@ export function bindCloudFirebaseEvents() {
     dom.ghTokenInput.value = "";
     dom.ghGistIdInput.value = "";
     dom.ghAutoSync.checked = false;
+    if (dom.settingsGhAutoSync) dom.settingsGhAutoSync.checked = false;
     saveCloudSettings();
     setCloudFeedback(dom.ghFeedback, "저장된 GitHub 토큰과 Gist 연결 정보를 지웠습니다.", "");
   });
-  dom.cloudFileSaveBtn.addEventListener("click", saveIntegratedBackupFile);
+  dom.cloudFileSaveBtn.addEventListener("click", () => saveIntegratedBackupFile());
   dom.cloudFileLoadInput.addEventListener("change", () => loadIntegratedBackupFile(dom.cloudFileLoadInput.files[0]));
 }

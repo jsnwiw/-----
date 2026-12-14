@@ -751,6 +751,7 @@ h1, h2, h3, p { margin-top: 0; }
 
 .rarity-pills {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
 }

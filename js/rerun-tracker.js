@@ -6,7 +6,7 @@
  */
 
 import { computeBannerSchedule } from "./banner-countdown.js";
-import { findCharacterByNameOrId, toggleFavorite } from "./characters.js";
+import { attachImageWithFallback, findCharacterByNameOrId, toggleFavorite } from "./characters.js";
 import { YATTA_ASSET_BASE } from "./constants.js";
 import { dom } from "./dom.js";
 import { hooks, state } from "./state.js";
@@ -280,17 +280,16 @@ function createRerunCard(entry) {
 
   const head = detailElement("div", "rerun-card-head");
   const avatarWrap = detailElement("div", "pulled-avatar-wrap rerun-avatar");
-  const fallback = detailElement("span", "", "★");
-  avatarWrap.append(fallback);
+  avatarWrap.textContent = "★";
   if (entry.imageCandidates?.length) {
     const img = document.createElement("img");
-    img.src = entry.imageCandidates[0];
     img.alt = entry.name;
     img.loading = "lazy";
     img.referrerPolicy = "no-referrer";
-    img.addEventListener("load", () => fallback.remove(), { once: true });
-    img.addEventListener("error", () => img.remove(), { once: true });
-    avatarWrap.append(img);
+    attachImageWithFallback(img, entry.imageCandidates, () => {
+      avatarWrap.textContent = "★";
+    });
+    avatarWrap.replaceChildren(img);
   }
 
   const titleBox = detailElement("div", "rerun-title-box");
@@ -357,7 +356,8 @@ export function renderRerunTracker() {
   const emptyEl = document.getElementById("rerun-empty");
   if (!gridEl || !summaryEl || !countEl || !emptyEl) return;
 
-  const rawList = rerunState.mode === "weapon" ? buildWeaponRerunQueue() : buildCharacterRerunQueue();
+  const charQueue = buildCharacterRerunQueue();
+  const rawList = rerunState.mode === "weapon" ? buildWeaponRerunQueue() : charQueue;
   const favNames = new Set(
     [...state.favorites].map((fid) => findCharacterByNameOrId(fid)?.rawName || findCharacterByNameOrId(fid)?.name).filter(Boolean)
   );
@@ -366,7 +366,7 @@ export function renderRerunTracker() {
     if (rerunState.onlyFavorites && rerunState.mode === "char" && !state.favorites.has(item.id) && !favNames.has(item.name)) {
       return false;
     }
-    if (rerunState.element && item.vision !== rerunState.element) return false;
+    if (rerunState.mode === "char" && rerunState.element && item.vision !== rerunState.element) return false;
     if (rerunState.query) {
       const q = rerunState.query.toLocaleLowerCase("ko");
       if (!item.name.toLocaleLowerCase("ko").includes(q) && !String(item.ownerName || "").toLocaleLowerCase("ko").includes(q)) {
@@ -379,8 +379,8 @@ export function renderRerunTracker() {
   filtered.sort((a, b) => rerunState.sort === "recent" ? a.daysSince - b.daysSince : b.daysSince - a.daysSince);
 
   const sched = computeBannerSchedule();
-  const topWaitingChar = buildCharacterRerunQueue().sort((a, b) => b.daysSince - a.daysSince)[0];
-  const topFavChar = buildCharacterRerunQueue()
+  const topWaitingChar = charQueue.slice().sort((a, b) => b.daysSince - a.daysSince)[0];
+  const topFavChar = charQueue
     .filter((c) => state.favorites.has(c.id))
     .sort((a, b) => b.daysSince - a.daysSince)[0];
 
@@ -437,6 +437,8 @@ export function bindRerunTrackerEvents() {
       document.querySelectorAll(".rerun-mode-pill").forEach((p) => p.setAttribute("aria-pressed", String(p === pill)));
       const favBtn = document.getElementById("rerun-fav-only-btn");
       if (favBtn) favBtn.hidden = rerunState.mode === "weapon";
+      const elemWrap = document.getElementById("rerun-element-filter")?.closest("label");
+      if (elemWrap) elemWrap.hidden = rerunState.mode === "weapon";
       renderRerunTracker();
     });
   });

@@ -276,7 +276,10 @@ function resolvePhotoAtmosphere() {
     fxState.photoAtmo = atmo;
     return atmo;
   } catch {
-    return fxState.photoAtmo || fallback;
+    // file:// 환경 등에서 Canvas getImageData가 SecurityError를 내더라도 매 프레임 재시도하지 않도록 키 고정
+    fxState.sampledSrcKey = srcKey;
+    fxState.photoAtmo = fxState.photoAtmo || fallback;
+    return fxState.photoAtmo;
   }
 }
 
@@ -1386,6 +1389,9 @@ const RENDERERS = {
    ========================================================= */
 
 function ensureCanvas() {
+  if (fxState.canvas && fxState.canvas.isConnected && fxState.ctx) {
+    return fxState.canvas;
+  }
   const backdrop = document.getElementById("teyvat-scene-backdrop");
   if (!backdrop) return null;
   let canvas = document.getElementById(CANVAS_ID);
@@ -1409,13 +1415,17 @@ function resizeCanvas() {
   const h = Math.max(240, window.innerHeight || document.documentElement.clientHeight || 720);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   if (fxState.width === w && fxState.height === h && fxState.dpr === dpr) return;
+  const widthChanged = Math.abs(fxState.width - w) > 8;
+  const heightMajorChanged = Math.abs(fxState.height - h) > 140;
   fxState.width = w;
   fxState.height = h;
   fxState.dpr = dpr;
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  seedSceneActors();
+  if (widthChanged || heightMajorChanged || fxState.particles.length === 0) {
+    seedSceneActors();
+  }
 }
 
 function renderFrame(ts) {

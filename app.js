@@ -31,6 +31,7 @@ import {
   getActiveFirebaseConfig,
   isSiteWideFirebaseEnabled,
   loadSiteFirebaseConfig,
+  logoutFirebaseUser,
   openAuthDialog,
   openCloudDialog,
   saveIntegratedBackupFile,
@@ -178,6 +179,7 @@ Object.assign(hooks, {
   updateAuthUiState,
   getActiveFirebaseConfig,
   isSiteWideFirebaseEnabled,
+  logoutFirebaseUser,
   saveIntegratedBackupFile,
   applyCloudBackupPayload,
   syncSettingsUiFromState,
@@ -196,39 +198,6 @@ Object.assign(hooks, {
 // 상단 메인 뷰 탭 클릭 시 뷰 전환
 document.querySelectorAll(".view-tab").forEach((tab) => {
   tab.addEventListener("click", () => switchView(tab.dataset.view));
-});
-
-// 상단 로고/홈 버튼 클릭 시 열린 모달을 닫고 기원 대시보드 기본 상태로 복귀
-dom.topbarResetBtn?.addEventListener("click", () => {
-  if (dom.importDialog?.open) {
-    closeImportDialog();
-    return;
-  }
-  const openModal = [
-    dom.cloudDialog,
-    dom.mobileDialog,
-    dom.authDialog,
-    dom.settingsDialog,
-    dom.calcDialog,
-    dom.shareCardDialog,
-    dom.redeemDialog,
-    dom.dialog
-  ].find((dlg) => dlg?.open);
-
-  if (openModal) {
-    openModal.close();
-    if (window.location.hash && window.location.hash !== "#wishes" && window.location.hash !== "#characters" && window.location.hash !== "#account") {
-      history.replaceState(null, "", "#wishes");
-    }
-    return;
-  }
-
-  dom.wishPoolFilter.value = "";
-  switchView("wishes");
-  renderBannerCards();
-  renderPulledShowcase();
-  renderWishTimeline();
-  renderWishHistoryTable();
 });
 
 // 브라우저 해시 변경 감지 및 각 기능 모듈별 DOM 이벤트 바인딩

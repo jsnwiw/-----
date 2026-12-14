@@ -278,13 +278,26 @@ export function detectPreferredImportTab() {
   return "pc";
 }
 
-/** 캐시 비활성화(`no-cache`) 옵션으로 JSON 응답을 fetch합니다. */
+/** 캐시 비활성화(`no-cache`)와 타임아웃 옵션으로 JSON 응답을 fetch합니다. */
 export async function fetchJson(url, options = {}) {
-  const response = await fetch(url, { cache: "no-cache", ...options });
-  if (!response.ok) {
-    throw new Error(`API 요청 실패 (${response.status})`);
+  const { timeoutMs = 15000, signal: externalSignal, ...restOptions } = options;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort();
+    else externalSignal.addEventListener("abort", onExternalAbort, { once: true });
   }
-  return response.json();
+  try {
+    const response = await fetch(url, { cache: "no-cache", ...restOptions, signal: controller.signal });
+    if (!response.ok) {
+      throw new Error(`API 요청 실패 (${response.status})`);
+    }
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+    externalSignal?.removeEventListener("abort", onExternalAbort);
+  }
 }
 
 /** Enka.Network HTTP 상태 코드에 대응하는 사용자 안내 메시지를 반환합니다. */
@@ -318,7 +331,9 @@ async function fetchEnkaSource(src, timeoutMs = 15000) {
       const innerCode = Number(wrapper?.status?.http_code || 0);
       if (innerCode >= 400) {
         const apiErr = new Error(enkaHttpErrorMessage(innerCode));
-        apiErr.isEnkaApiStatus = true;
+        if (innerCode < 500 && innerCode !== 408 && innerCode !== 429) {
+          apiErr.isEnkaApiStatus = true;
+        }
         throw apiErr;
       }
       if (!wrapper?.contents) {
@@ -383,12 +398,16 @@ export async function fetchEnkaUidProfile(uid, { customProxyUrl = "", localServe
     try {
       return await fetchEnkaSource({ kind: "direct", url: `/api/enka-proxy?uid=${encodeURIComponent(cleanUid)}` }, 20000);
     } catch (err) {
-      if (err?.isEnkaApiStatus) throw err;
-      // If local bridge endpoint returned 502 or network timeout, surface friendly diagnostic
-      if (err instanceof TypeError || err?.name === "AbortError") {
-        throw new Error("로컬 앱 중계 서버에서 Enka.Network에 연결하지 못했습니다. 인터넷/방화벽 상태를 확인하거나 ⚙ 설정에서 개인 프록시를 등록해 주세요.");
+      // 정적 로컬 서버(브리지 미실행으로 /api/enka-proxy 404) 또는 로컬 502일 때는 기본 Cloudflare 워커로 폴백 시도
+      const hasBridge = localServerMode === "local-ps" || localServerMode === "desktop-app";
+      if (err?.isEnkaApiStatus && hasBridge) throw err;
+      if (!DEFAULT_ENKA_RELAY_URL) {
+        if (err?.isEnkaApiStatus) throw err;
+        if (err instanceof TypeError || err?.name === "AbortError") {
+          throw new Error("로컬 앱 중계 서버에서 Enka.Network에 연결하지 못했습니다. 인터넷/방화벽 상태를 확인하거나 ⚙ 설정에서 개인 프록시를 등록해 주세요.");
+        }
+        throw err;
       }
-      throw err;
     }
   }
 

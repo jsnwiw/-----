@@ -50,11 +50,20 @@ function buildCalcCurveSvg(cdf, hardCap, availablePulls) {
   const availY = toY(availProb);
   const midTick = Math.round(maxX / 2);
 
+  const isDark = document.documentElement.dataset.theme === "dark";
+  const gridStroke = isDark ? "rgba(154, 184, 224, 0.28)" : "rgba(116, 148, 186, 0.42)";
+  const axisStroke = isDark ? "rgba(154, 184, 224, 0.55)" : "rgba(92, 128, 170, 0.65)";
+  const tickFill = isDark ? "#b2c5df" : "#4b627f";
+  const curveColor = isDark ? "#7ab8f5" : "#2f5f94";
+  const markerColor = isDark ? "#f0c66c" : "#b87414";
+  const markerTextFill = isDark ? "#f6dc9b" : "#8b5a0b";
+  const markerDotStroke = isDark ? "#132032" : "#f8fbff";
+
   const yGrid = [0.5, 0.8, 1].map((g) => {
     const y = toY(g).toFixed(1);
     return `
-      <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#d8ccb3" stroke-dasharray="${g === 1 ? "none" : "4 4"}" stroke-width="1" />
-      <text x="${padL - 6}" y="${Number(y) + 3}" text-anchor="end" font-size="10" fill="#72746f">${Math.round(g * 100)}%</text>
+      <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="${gridStroke}" stroke-dasharray="${g === 1 ? "none" : "4 4"}" stroke-width="1" />
+      <text x="${padL - 6}" y="${Number(y) + 3}" text-anchor="end" font-size="10" fill="${tickFill}">${Math.round(g * 100)}%</text>
     `;
   }).join("");
 
@@ -62,20 +71,20 @@ function buildCalcCurveSvg(cdf, hardCap, availablePulls) {
     <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="투입 뽑기 횟수에 따른 목표 달성 누적 확률 곡선">
       <defs>
         <linearGradient id="calcCurveFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#3e6480" stop-opacity="0.32" />
-          <stop offset="100%" stop-color="#3e6480" stop-opacity="0.03" />
+          <stop offset="0%" stop-color="${curveColor}" stop-opacity="0.34" />
+          <stop offset="100%" stop-color="${curveColor}" stop-opacity="0.03" />
         </linearGradient>
       </defs>
       ${yGrid}
-      <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="#b6a78c" stroke-width="1" />
+      <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="${axisStroke}" stroke-width="1" />
       <path d="${areaD}" fill="url(#calcCurveFill)" />
-      <path d="${lineD}" fill="none" stroke="#3e6480" stroke-width="2.5" stroke-linejoin="round" />
-      <line x1="${availX.toFixed(1)}" y1="${padT}" x2="${availX.toFixed(1)}" y2="${padT + plotH}" stroke="#b6893c" stroke-width="2" stroke-dasharray="3 3" />
-      <circle cx="${availX.toFixed(1)}" cy="${availY.toFixed(1)}" r="4.5" fill="#b6893c" stroke="#f8f3e9" stroke-width="1.5" />
-      <text x="${Math.min(w - padR - 4, Math.max(padL + 4, availX)).toFixed(1)}" y="${padT + 10}" text-anchor="${availX > w - 120 ? "end" : "start"}" font-size="10.5" font-weight="700" fill="#8b5f19">보유 ${formatNumber(availablePulls)}회 (${(availProb * 100).toFixed(1)}%)</text>
-      <text x="${padL}" y="${h - 6}" font-size="10" fill="#72746f">0뽑</text>
-      <text x="${toX(midTick).toFixed(1)}" y="${h - 6}" text-anchor="middle" font-size="10" fill="#72746f">${formatNumber(midTick)}뽑</text>
-      <text x="${w - padR}" y="${h - 6}" text-anchor="end" font-size="10" fill="#72746f">${formatNumber(maxX)}뽑</text>
+      <path d="${lineD}" fill="none" stroke="${curveColor}" stroke-width="2.5" stroke-linejoin="round" />
+      <line x1="${availX.toFixed(1)}" y1="${padT}" x2="${availX.toFixed(1)}" y2="${padT + plotH}" stroke="${markerColor}" stroke-width="2" stroke-dasharray="3 3" />
+      <circle cx="${availX.toFixed(1)}" cy="${availY.toFixed(1)}" r="4.5" fill="${markerColor}" stroke="${markerDotStroke}" stroke-width="1.5" />
+      <text x="${Math.min(w - padR - 4, Math.max(padL + 4, availX)).toFixed(1)}" y="${padT + 10}" text-anchor="${availX > w - 120 ? "end" : "start"}" font-size="10.5" font-weight="700" fill="${markerTextFill}">보유 ${formatNumber(availablePulls)}회 (${(availProb * 100).toFixed(1)}%)</text>
+      <text x="${padL}" y="${h - 6}" font-size="10" fill="${tickFill}">0뽑</text>
+      <text x="${toX(midTick).toFixed(1)}" y="${h - 6}" text-anchor="middle" font-size="10" fill="${tickFill}">${formatNumber(midTick)}뽑</text>
+      <text x="${w - padR}" y="${h - 6}" text-anchor="end" font-size="10" fill="${tickFill}">${formatNumber(maxX)}뽑</text>
     </svg>
   `;
 }

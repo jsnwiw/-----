@@ -3,10 +3,16 @@
  * - 일반/계정·동기화/데이터 관리/정보 탭 전환, 런타임 환경 감지, 로컬 백업·초기화, PWA 설치 프롬프트 및 SW 업데이트를 처리합니다.
  */
 import {
+  BANNER_ART_CACHE_KEY,
+  CALC_STORAGE_KEY,
   CLOUD_STORAGE_KEY,
+  DAYPHASE_STORAGE_KEY,
   FAVORITES_KEY,
   FIREBASE_STORAGE_KEY,
+  NATION_STORAGE_KEY,
   OWNED_STORAGE_KEY,
+  REDEEM_STORAGE_KEY,
+  THEME_STORAGE_KEY,
   WISHES_STORAGE_KEY
 } from "./constants.js";
 /**
@@ -189,7 +195,7 @@ export function initPwaSupport() {
     const hadController = Boolean(navigator.serviceWorker.controller);
     let swReloaded = false;
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadController && !swReloaded) {
+      if (hadController && !swReloaded && !state.activeImportAbortController) {
         swReloaded = true;
         window.location.reload();
       }
@@ -316,7 +322,26 @@ export function bindSettingsMobileEvents() {
   });
   // Cloudflare Worker CORS 프록시 템플릿 코드 복사 (Enka.Network / HoYoverse API 전용)
   document.getElementById("copy-enka-worker-btn")?.addEventListener("click", async () => {
-    const workerCode = `export default {\n  async fetch(request) {\n    const u = new URL(request.url).searchParams.get("url");\n    if (!u || (!u.startsWith("https://enka.network/") && !u.startsWith("https://public-operation-hk4e"))) {\n      return new Response("Forbidden", { status: 403 });\n    }\n    const resp = await fetch(u, { headers: { "User-Agent": "TeyvatStation/2.0", "Accept": "application/json" } });\n    const headers = new Headers(resp.headers);\n    headers.set("Access-Control-Allow-Origin", "*");\n    return new Response(resp.body, { status: resp.status, headers });\n  }\n};`;
+    const workerCode = [
+      'export default {',
+      '  async fetch(request) {',
+      '    if (request.method === "OPTIONS") {',
+      '      return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" } });',
+      '    }',
+      '    const u = new URL(request.url).searchParams.get("url") || "";',
+      '    let target;',
+      '    try { target = new URL(u); } catch { return new Response("Bad Request", { status: 400 }); }',
+      '    const okHosts = ["enka.network", "public-operation-hk4e-sg.hoyoverse.com", "public-operation-hk4e.mihoyo.com", "hk4e-api-os.hoyoverse.com", "hk4e-api.mihoyo.com"];',
+      '    if (target.protocol !== "https:" || !okHosts.includes(target.hostname.toLowerCase())) {',
+      '      return new Response("Forbidden", { status: 403 });',
+      '    }',
+      '    const resp = await fetch(target.href, { headers: { "User-Agent": "TeyvatStation/2.0", "Accept": "application/json" } });',
+      '    const headers = new Headers(resp.headers);',
+      '    headers.set("Access-Control-Allow-Origin", "*");',
+      '    return new Response(resp.body, { status: resp.status, headers });',
+      '  }',
+      '};'
+    ].join("\n");
     try {
       await navigator.clipboard.writeText(workerCode);
       if (dom.settingsGeneralFeedback) {
@@ -357,7 +382,7 @@ export function bindSettingsMobileEvents() {
     saveCloudSettings();
     setCloudFeedback(dom.settingsAccountFeedback, "GitHub 자동 동기화 설정을 변경했습니다.", "success");
   });
-  dom.settingsExportBackupBtn?.addEventListener("click", () => hooks.saveIntegratedBackupFile?.());
+  dom.settingsExportBackupBtn?.addEventListener("click", () => hooks.saveIntegratedBackupFile?.({ feedbackEl: dom.settingsDataFeedback }));
   dom.settingsImportBackupInput?.addEventListener("change", async () => {
     const file = dom.settingsImportBackupInput.files[0];
     if (!file) return;
@@ -402,7 +427,19 @@ export function bindSettingsMobileEvents() {
   });
   dom.settingsResetAllBtn?.addEventListener("click", () => {
     if (!window.confirm("기원 기록, 보유 캐릭터, 명단, 클라우드/Firebase 연결 설정을 이 브라우저에서 모두 초기화할까요?")) return;
-    [WISHES_STORAGE_KEY, OWNED_STORAGE_KEY, CLOUD_STORAGE_KEY, FIREBASE_STORAGE_KEY, FAVORITES_KEY].forEach((k) => {
+    [
+      WISHES_STORAGE_KEY,
+      OWNED_STORAGE_KEY,
+      CLOUD_STORAGE_KEY,
+      FIREBASE_STORAGE_KEY,
+      FAVORITES_KEY,
+      CALC_STORAGE_KEY,
+      REDEEM_STORAGE_KEY,
+      BANNER_ART_CACHE_KEY,
+      THEME_STORAGE_KEY,
+      NATION_STORAGE_KEY,
+      DAYPHASE_STORAGE_KEY
+    ].forEach((k) => {
       localStorage.removeItem(k);
     });
     state.wishStore = { activeUid: "", accounts: {} };
@@ -411,10 +448,11 @@ export function bindSettingsMobileEvents() {
     state.cloudSettings = loadCloudSettings();
     state.firebaseState = loadFirebaseState();
     state.currentAnalysis = null;
-    hooks.updateAuthUiState?.();
+    hooks.logoutFirebaseUser?.();
     hooks.renderActiveAccountWishes?.();
     hooks.renderOwnedRoster?.();
     hooks.renderCharacters?.();
+    hooks.renderBirthdayWidget?.();
     syncSettingsUiFromState();
     setCloudFeedback(dom.settingsDataFeedback, "이 브라우저의 모든 앱 데이터를 초기화했습니다.", "success");
   });

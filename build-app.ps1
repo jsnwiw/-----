@@ -25,6 +25,8 @@ $resources = @(
   'firebase-config.json',
   'manifest.webmanifest',
   'sw.js',
+  'get-genshin-wish-url.ps1',
+  'get-genshin-wishes.ps1',
   'assets/icon-192.png',
   'assets/icon-512.png',
   'assets/apple-touch-icon.png',

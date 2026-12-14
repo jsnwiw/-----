@@ -62,9 +62,15 @@ export function renderBirthdayWidget() {
 
   if (targetList.length === 0) {
     dom.birthdayBadge.textContent = "🎂 캐릭터 생일 정보";
+    dom.birthdayBadge.className = "birthday-badge";
     dom.birthdayName.textContent = "도감 불러오는 중...";
     dom.birthdayMeta.textContent = "Yatta API에서 캐릭터 생일 정보를 가져옵니다";
+    dom.birthdayCard.classList.remove("is-clickable");
+    dom.birthdayCard.removeAttribute("tabindex");
+    dom.birthdayCard.removeAttribute("role");
+    dom.birthdayCard.removeAttribute("aria-label");
     dom.birthdayCard.onclick = null;
+    dom.birthdayCard.onkeydown = null;
     return;
   }
 
@@ -94,7 +100,9 @@ export function renderBirthdayWidget() {
       const img = document.createElement("img");
       img.alt = primary.rawName || primary.name;
       img.loading = "lazy";
-      attachImageWithFallback(img, candidates);
+      attachImageWithFallback(img, candidates, () => {
+        dom.birthdayAvatar.textContent = "✦";
+      });
       dom.birthdayAvatar.append(img);
     } else {
       dom.birthdayAvatar.textContent = "✦";

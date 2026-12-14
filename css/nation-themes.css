@@ -285,9 +285,12 @@ html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .head-st
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .head-star.gold,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .tracker-empty-icon,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .eyebrow,
-html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .teyvat-select-arrow,
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .teyvat-select-chevron,
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .teyvat-select-option-mark {
   color: var(--n-accent);
+}
+html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .teyvat-select-option[aria-selected="true"] .teyvat-select-option-mark {
+  color: #ffffff;
 }
 html:not([data-theme="dark"])[data-nation]:not([data-nation="default"]) .parchment-board {
   background-color: var(--n-board-bg);
@@ -857,7 +860,7 @@ html[data-theme="dark"][data-nation]:not([data-nation="default"]) .head-star,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .head-star.gold,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .tracker-empty-icon,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .eyebrow,
-html[data-theme="dark"][data-nation]:not([data-nation="default"]) .teyvat-select-arrow,
+html[data-theme="dark"][data-nation]:not([data-nation="default"]) .teyvat-select-chevron,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .teyvat-select-option-mark,
 html[data-theme="dark"][data-nation]:not([data-nation="default"]) .dist-legend-row strong {
   color: var(--nd-accent);

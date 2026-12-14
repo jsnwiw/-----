@@ -315,6 +315,7 @@ html[data-theme="dark"] .close-pill-btn:hover {
 }
 
 html[data-theme="dark"] .navy-pill-btn,
+html[data-theme="dark"] .cream-pill-btn[aria-pressed="true"],
 html[data-theme="dark"] .rarity-pill[aria-pressed="true"],
 html[data-theme="dark"] .pulled-mode-pill[aria-pressed="true"],
 html[data-theme="dark"] .owned-mode-pill[aria-pressed="true"],
@@ -503,4 +504,26 @@ html[data-theme="dark"] .detail-content h3 {
 }
 html[data-theme="dark"] .talent p {
   color: #c8d6e8;
+}
+
+/* ---------- 계산기 · 생일 · 타임라인 다크 보완 ---------- */
+html[data-theme="dark"] .calc-autofill-bar,
+html[data-theme="dark"] .calc-target-section {
+  background: rgba(20, 35, 62, 0.85);
+  border-color: #365074;
+  color: #e4ecf8;
+}
+html[data-theme="dark"] .calc-prob-track {
+  background: rgba(12, 22, 42, 0.9);
+  border-color: #365074;
+}
+html[data-theme="dark"] .birthday-badge {
+  background: rgba(34, 54, 88, 0.9);
+  border-color: rgba(216, 178, 104, 0.5);
+  color: #f3d699;
+}
+html[data-theme="dark"] .birthday-badge.is-today {
+  background: #d8b268;
+  border-color: #d8b268;
+  color: #132032;
 }

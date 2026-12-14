@@ -35,6 +35,7 @@ namespace TeyvatStationApp
             "public-operation-hk4e.mihoyo.com",
             "gs.hoyoverse.com",
             "webstatic-sea.hoyoverse.com",
+            "webstatic-sea.mihoyo.com",
             "webstatic.hoyoverse.com",
             "webstatic.mihoyo.com"
         };
@@ -416,6 +417,7 @@ namespace TeyvatStationApp
             }
             catch
             {
+                try { WriteJson(ctx, 500, "{\"ok\":false,\"error\":\"Internal server error\"}"); } catch { }
             }
             finally
             {
@@ -435,6 +437,10 @@ namespace TeyvatStationApp
             // 1순위: 실행 파일과 같은 폴더의 실제 디스크 파일 서빙
             string diskPath = Path.GetFullPath(Path.Combine(_baseDir, normalized));
             string rootFull = Path.GetFullPath(_baseDir);
+            if (!rootFull.EndsWith(Path.DirectorySeparatorChar.ToString()))
+            {
+                rootFull += Path.DirectorySeparatorChar;
+            }
             if (diskPath.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase) && File.Exists(diskPath))
             {
                 return File.ReadAllBytes(diskPath);

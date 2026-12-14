@@ -73,6 +73,7 @@ $allowedHosts = @(
   'public-operation-hk4e.mihoyo.com',
   'gs.hoyoverse.com',
   'webstatic-sea.hoyoverse.com',
+  'webstatic-sea.mihoyo.com',
   'webstatic.hoyoverse.com',
   'webstatic.mihoyo.com'
 )

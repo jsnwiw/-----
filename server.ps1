@@ -141,6 +141,25 @@ try {
           $ctx.Response.Headers['Cache-Control'] = 'no-store'
           $bytes = [Text.Encoding]::UTF8.GetBytes($rawJson)
           $ctx.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+        } catch [System.Net.WebException] {
+          $errResp = $_.Exception.Response
+          if ($errResp) {
+            try {
+              $statusCode = [int]$errResp.StatusCode
+              $sr = New-Object System.IO.StreamReader($errResp.GetResponseStream(), [Text.Encoding]::UTF8)
+              $errBody = $sr.ReadToEnd()
+              $sr.Dispose()
+              $ctx.Response.StatusCode = $statusCode
+              $ctx.Response.ContentType = 'application/json; charset=utf-8'
+              $ctx.Response.Headers['Cache-Control'] = 'no-store'
+              $errBytes = [Text.Encoding]::UTF8.GetBytes($(if ($errBody) { $errBody } else { '{"ok":false,"error":"HoYoverse API error"}' }))
+              $ctx.Response.OutputStream.Write($errBytes, 0, $errBytes.Length)
+            } catch {
+              Write-JsonResponse $ctx 502 @{ ok = $false; error = $_.Exception.Message }
+            }
+          } else {
+            Write-JsonResponse $ctx 502 @{ ok = $false; error = $_.Exception.Message }
+          }
         } catch {
           Write-JsonResponse $ctx 502 @{ ok = $false; error = $_.Exception.Message }
         }
@@ -206,6 +225,9 @@ try {
       $safeRel = $relPath -replace '/', '\'
       $fullPath = [IO.Path]::GetFullPath((Join-Path $rootDir $safeRel))
       $rootFull = [IO.Path]::GetFullPath($rootDir)
+      if (-not $rootFull.EndsWith([IO.Path]::DirectorySeparatorChar)) {
+        $rootFull += [IO.Path]::DirectorySeparatorChar
+      }
 
       # 디렉터리 탐색 공격(Path Traversal) 차단 및 파일 존재 여부 확인
       if (-not $fullPath.StartsWith($rootFull, [StringComparison]::OrdinalIgnoreCase) -or

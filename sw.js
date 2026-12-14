@@ -4,8 +4,11 @@
  */
 
 // 캐시 버전 식별자 및 초기 설치 시 프리캐싱할 정적 자산 목록
-const CACHE_NAME = "teyvat-station-v54";
+const CACHE_NAME = "teyvat-station-v55";
 const APP_SHELL = [
+  "./",
+  "./index.html",
+  "./app.js",
   "./manifest.webmanifest",
   "./assets/icon-192.png",
   "./assets/icon-512.png",

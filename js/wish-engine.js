@@ -466,9 +466,9 @@ export function dedupeWishItems(items) {
 export function analyzeWishRecords(rawItems) {
   // 시간 오름차순(동일 시각이면 ID 오름차순)으로 정렬해 과거부터 천장을 누적 계산
   const chronological = [...rawItems].sort((a, b) => {
-    const timeCmp = a.time.localeCompare(b.time);
+    const timeCmp = String(a.time || "").localeCompare(String(b.time || ""));
     if (timeCmp !== 0) return timeCmp;
-    return a.id.padStart(24, "0").localeCompare(b.id.padStart(24, "0"));
+    return String(a.id || "").padStart(24, "0").localeCompare(String(b.id || "").padStart(24, "0"));
   });
 
   const poolStateMap = new Map();

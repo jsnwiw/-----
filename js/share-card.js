@@ -449,8 +449,11 @@ export async function downloadWishShareCard() {
     const link = document.createElement("a");
     link.href = url;
     link.download = fileName;
+    link.style.display = "none";
+    document.body.append(link);
     link.click();
-    URL.revokeObjectURL(url);
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2500);
     setCloudFeedback(dom.shareCardFeedback, `${fileName} PNG 이미지를 저장했습니다!`, "success");
   } catch (err) {
     setCloudFeedback(dom.shareCardFeedback, err instanceof Error ? err.message : "이미지 저장에 실패했습니다.", "error");

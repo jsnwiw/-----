@@ -647,20 +647,27 @@ export function syncBuildInputsFromState() {
 /** 모달 내 입력 필드 값을 범위 제한과 함께 `state.buildCardState`로 읽어옵니다. */
 export function readBuildInputsToState() {
   const bs = state.buildCardState;
+  const clampNum = (raw, fallback, min = 0, max = Infinity) => {
+    const val = String(raw ?? "").trim();
+    if (!val) return fallback;
+    const n = Number(val);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  };
   if (dom.buildCardCharSelect?.value) bs.charId = dom.buildCardCharSelect.value;
-  bs.level = Math.min(90, Math.max(1, Number(dom.buildCardLevelInput?.value || 90)));
-  bs.constellation = Math.min(6, Math.max(0, Number(dom.buildCardConstSelect?.value || 0)));
+  bs.level = clampNum(dom.buildCardLevelInput?.value, bs.level || 90, 1, 90);
+  bs.constellation = clampNum(dom.buildCardConstSelect?.value, 0, 0, 6);
   bs.weaponName = (dom.buildCardWeaponInput?.value || "").trim();
-  bs.weaponLevel = Math.min(90, Math.max(1, Number(dom.buildCardWeaponLvInput?.value || 90)));
-  bs.weaponRefine = Math.min(5, Math.max(1, Number(dom.buildCardWeaponRefSelect?.value || 1)));
-  bs.hp = Math.max(0, Number(dom.buildCardHpInput?.value || 0));
-  bs.atk = Math.max(0, Number(dom.buildCardAtkInput?.value || 0));
-  bs.def = Math.max(0, Number(dom.buildCardDefInput?.value || 0));
-  bs.em = Math.max(0, Number(dom.buildCardEmInput?.value || 0));
-  bs.cr = Math.max(0, Number(dom.buildCardCrInput?.value || 0));
-  bs.cd = Math.max(0, Number(dom.buildCardCdInput?.value || 0));
-  bs.er = Math.max(0, Number(dom.buildCardErInput?.value || 0));
-  bs.elemDmg = Math.max(0, Number(dom.buildCardElemInput?.value || 0));
+  bs.weaponLevel = clampNum(dom.buildCardWeaponLvInput?.value, bs.weaponLevel || 90, 1, 90);
+  bs.weaponRefine = clampNum(dom.buildCardWeaponRefSelect?.value, 1, 1, 5);
+  bs.hp = clampNum(dom.buildCardHpInput?.value, 0, 0);
+  bs.atk = clampNum(dom.buildCardAtkInput?.value, 0, 0);
+  bs.def = clampNum(dom.buildCardDefInput?.value, 0, 0);
+  bs.em = clampNum(dom.buildCardEmInput?.value, 0, 0);
+  bs.cr = clampNum(dom.buildCardCrInput?.value, 0, 0, 300);
+  bs.cd = clampNum(dom.buildCardCdInput?.value, 0, 0, 500);
+  bs.er = clampNum(dom.buildCardErInput?.value, 0, 0, 400);
+  bs.elemDmg = clampNum(dom.buildCardElemInput?.value, 0, 0, 300);
   bs.artifactSet = (dom.buildCardSetInput?.value || "").trim();
   bs.nickname = (dom.buildCardNicknameInput?.value || "").trim();
 }
@@ -877,7 +884,7 @@ export function renderBuildCardCanvas({ skipImage = false } = {}) {
       ctx.fillText(truncateCanvasText(ctx, bs.weaponName || "장착 무기 미입력", 220), 436, 110);
       ctx.fillStyle = inkSub;
       ctx.font = '600 13px "Noto Sans KR", sans-serif';
-      ctx.fillText(`Lv.${bs.weaponLevel} · ${bs.weaponRefine}재련 · ${bs.artifactSet || "성유물"}`, 436, 134);
+      ctx.fillText(truncateCanvasText(ctx, `Lv.${bs.weaponLevel} · ${bs.weaponRefine}재련 · ${bs.artifactSet || "성유물"}`, 276), 436, 134);
 
       const statRows = [
         ["HP (체력)", formatNumber(bs.hp)],
@@ -988,7 +995,7 @@ export function renderBuildCardCanvas({ skipImage = false } = {}) {
       ctx.fillStyle = inkSub;
       ctx.font = '600 12px "Noto Sans KR", sans-serif';
       const nick = bs.nickname ? `${bs.nickname} · ` : "";
-      ctx.fillText(`${nick}TEYVAT STATION BUILD CARD`, 784, 566);
+      ctx.fillText(truncateCanvasText(ctx, `${nick}TEYVAT STATION BUILD CARD`, 354), 784, 566);
     };
 
     // 텍스트 레이아웃을 우선 렌더링한 뒤, 캐릭터 가챠 일러스트를 병렬 로드해 반영
@@ -1149,7 +1156,8 @@ export function openBuildCardDialog({ enkaIndex = null, uid = "", updateHash = t
   }
 
   if (state.enkaProfile?.avatars?.length) {
-    const idx = Number.isInteger(enkaIndex) ? enkaIndex : 0;
+    const rawIdx = Number.isInteger(enkaIndex) ? enkaIndex : 0;
+    const idx = Math.min(state.enkaProfile.avatars.length - 1, Math.max(0, rawIdx));
     populateEnkaAvatarDropdown(idx);
     if (Number.isInteger(enkaIndex) || state.buildCardState.mode !== "enka") {
       applyBuildToState(parseEnkaAvatarToBuild(state.enkaProfile.avatars[idx], state.enkaProfile.playerInfo));

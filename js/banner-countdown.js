@@ -10,7 +10,8 @@ import { state } from "./state.js";
 const V6_ANCHOR_MS = Date.parse("2025-09-10T03:00:00Z");
 const CYCLE_MS = 42 * 86400 * 1000;
 const HALF_MS = 21 * 86400 * 1000;
-const MAINT_GAP_MS = 5 * 3600 * 1000;
+const PHASE1_ASIA_OFFSET_FROM_HALF_MS = 17 * 3600 * 1000;
+const BANNER_SERVER_KEY = "teyvat-station-banner-server-v1";
 
 // 서버별 전반기 종료/후반기 시작 시간 보정치 (Asia 기준 0시간, EU +7시간, NA +13시간)
 const SERVER_OFFSETS = {
@@ -32,7 +33,8 @@ export function computeBannerSchedule(nowMs = Date.now(), serverKey = state.bann
 
   const cycleStart = V6_ANCHOR_MS + versionIndex * CYCLE_MS;
   const nextCycleStart = cycleStart + CYCLE_MS;
-  const phase1End = cycleStart + HALF_MS - MAINT_GAP_MS + offsetMs;
+  // 전반기 종료: Asia 화요일 18:00(UTC+8, 10:00Z = HALF_MS - 17시간) 기준 서버 시차 반영
+  const phase1End = cycleStart + HALF_MS - PHASE1_ASIA_OFFSET_FROM_HALF_MS + offsetMs;
 
   const isPhase1 = nowMs < phase1End;
   const phase = isPhase1 ? 1 : 2;
@@ -132,8 +134,22 @@ export function startBannerCountdown() {
  * 서버 선택 셀렉트 박스 변경 이벤트를 연결합니다.
  */
 export function bindBannerCountdownEvents() {
+  try {
+    const saved = localStorage.getItem(BANNER_SERVER_KEY);
+    if (saved && Object.prototype.hasOwnProperty.call(SERVER_OFFSETS, saved)) {
+      state.bannerCountdownServer = saved;
+      if (dom.countdownServerSelect) dom.countdownServerSelect.value = saved;
+    }
+  } catch {
+    // Ignore storage read failure
+  }
   dom.countdownServerSelect?.addEventListener("change", () => {
     state.bannerCountdownServer = dom.countdownServerSelect.value || "asia";
+    try {
+      localStorage.setItem(BANNER_SERVER_KEY, state.bannerCountdownServer);
+    } catch {
+      // Ignore storage write failure
+    }
     renderBannerCountdown();
   });
 }

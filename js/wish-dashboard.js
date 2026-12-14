@@ -577,6 +577,8 @@ export function renderActiveAccountWishes() {
   const account = state.wishStore.accounts[state.wishStore.activeUid];
   const items = account?.items || [];
   if (items.length === 0) {
+    state.currentAnalysis = null;
+    dom.wishProfileBar.hidden = true;
     dom.wishEmptyState.hidden = false;
     dom.wishContent.hidden = true;
     dom.exportUigfBtn.hidden = true;
@@ -667,10 +669,14 @@ export function renderActiveAccountWishes() {
  * @param {{ merge?: boolean, sourceLabel?: string }} [options]
  */
 export function saveAndDisplayWishGroups(groups, { merge = true, sourceLabel = "" } = {}) {
+  const validGroups = Array.isArray(groups) ? groups.filter((g) => Array.isArray(g?.list) && g.list.length > 0) : [];
+  if (validGroups.length === 0) {
+    throw new Error("가져올 수 있는 유효한 기원 기록이 없습니다.");
+  }
   let addedTotal = 0;
   let lastUid = state.wishStore.activeUid;
 
-  groups.forEach((group) => {
+  validGroups.forEach((group) => {
     const normalized = normalizeRawWishItems(group.list);
     let resolvedUid = (group.uid && group.uid !== "default" ? group.uid : normalized[0]?.uid) || "default";
 
@@ -837,8 +843,11 @@ export async function exportActiveUigf() {
   const link = document.createElement("a");
   link.href = url;
   link.download = fileName;
+  link.style.display = "none";
+  document.body.append(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2500);
   setWishFeedback("UIGF v4.1 JSON 파일로 내보냈습니다.", "success");
 }
 
@@ -851,6 +860,7 @@ export function clearActiveWishHistory() {
   state.wishStore.activeUid = remaining[0] || "";
   saveWishStore();
   renderActiveAccountWishes();
+  hooks.renderOwnedRoster?.();
   setWishFeedback("선택한 계정의 기원 기록을 브라우저에서 지웠습니다.", "");
 }
 

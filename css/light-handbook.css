@@ -294,6 +294,7 @@ html:not([data-theme="dark"]) .owned-rank-pill,
 html:not([data-theme="dark"]) .timeline-mode-pill,
 html:not([data-theme="dark"]) .calc-mode-pill,
 html:not([data-theme="dark"]) .share-theme-pill,
+html:not([data-theme="dark"]) .build-theme-pill,
 html:not([data-theme="dark"]) .settings-theme-pill,
 html:not([data-theme="dark"]) .settings-dayphase-pill,
 html:not([data-theme="dark"]) .char-subview-pill,
@@ -318,6 +319,7 @@ html:not([data-theme="dark"]) .owned-rank-pill[aria-pressed="true"],
 html:not([data-theme="dark"]) .timeline-mode-pill[aria-pressed="true"],
 html:not([data-theme="dark"]) .calc-mode-pill[aria-pressed="true"],
 html:not([data-theme="dark"]) .share-theme-pill[aria-pressed="true"],
+html:not([data-theme="dark"]) .build-theme-pill[aria-pressed="true"],
 html:not([data-theme="dark"]) .settings-theme-pill[aria-pressed="true"],
 html:not([data-theme="dark"]) .settings-dayphase-pill[aria-pressed="true"],
 html:not([data-theme="dark"]) .char-subview-pill[aria-pressed="true"],
@@ -511,4 +513,25 @@ html:not([data-theme="dark"])[data-dayphase="night"] .parchment-board {
     border: 1px solid rgba(176, 206, 242, 0.84);
     box-shadow: 0 12px 30px rgba(18, 42, 74, 0.22);
   }
+}
+
+/* ---------- 계산기 · 타임라인 · 리딤 라이트 글래스 일관화 ---------- */
+html:not([data-theme="dark"]) .calc-autofill-bar,
+html:not([data-theme="dark"]) .calc-target-section,
+html:not([data-theme="dark"]) .timeline-detail,
+html:not([data-theme="dark"]) .redeem-item {
+  background: rgba(240, 247, 255, 0.82);
+  border-color: rgba(148, 186, 228, 0.65);
+  color: #1f334d;
+}
+html:not([data-theme="dark"]) .timeline-five-chip,
+html:not([data-theme="dark"]) .banner-cr-badge {
+  background: rgba(232, 242, 253, 0.92);
+  border-color: rgba(146, 180, 218, 0.72);
+  color: #1f3d63;
+}
+html:not([data-theme="dark"]) .timeline-five-chip.cr-triggered {
+  background: rgba(45, 95, 153, 0.16);
+  border-color: rgba(53, 118, 189, 0.72);
+  color: #1a4b82;
 }

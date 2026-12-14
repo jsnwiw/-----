@@ -133,7 +133,7 @@ function parseWorksheetRows(xmlText, sharedStrings) {
   // 시간 열이 Excel 숫자 시리얼(예: 45123.625)로 저장된 경우 문자열 날짜로 보정
   if (rows.length >= 2) {
     const headers = rows[0].map((h) => String(h || "").trim().toLowerCase());
-    const timeIdx = headers.findIndex((h) => /^(time|date|datetime|시간|날짜|일시|획득)/.test(h));
+    const timeIdx = headers.findIndex((h) => /^(time|date|datetime|created_at|시간|날짜|일시|획득|时间|時間)/.test(h));
     if (timeIdx !== -1) {
       for (let r = 1; r < rows.length; r += 1) {
         const raw = rows[r][timeIdx] || "";
@@ -173,8 +173,9 @@ export async function parseWishXlsxBuffer(arrayBuffer) {
     const relsDoc = new DOMParser().parseFromString(relsXml, "application/xml");
     for (const rel of relsDoc.getElementsByTagName("Relationship")) {
       const id = rel.getAttribute("Id") || "";
-      const target = (rel.getAttribute("Target") || "").replace(/^\/+/, "");
-      const norm = target.startsWith("xl/") ? target : `xl/${target}`;
+      const rawTarget = (rel.getAttribute("Target") || "").replace(/\\/g, "/").replace(/^\/+/, "");
+      const cleaned = rawTarget.replace(/^\.\//, "");
+      const norm = cleaned.startsWith("xl/") ? cleaned : `xl/${cleaned}`;
       if (id) relTargetById.set(id, norm);
     }
   }

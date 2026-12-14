@@ -77,8 +77,6 @@ export const dom = {
   settingsResetAllBtn: q("#settings-reset-all-btn"),
   settingsDataFeedback: q("#settings-data-feedback"),
 
-  openAuthBtn: q("#open-auth-btn"),
-  authBtnLabel: q("#auth-btn-label"),
   authDialog: q("#auth-dialog"),
   authDialogClose: q("#auth-dialog-close"),
   authForm: q("#auth-form"),
@@ -142,7 +140,6 @@ export const dom = {
   // Wish Tracker & Import Modal
   importDialog: q("#import-dialog"),
   importDialogClose: q("#import-dialog-close"),
-  topbarResetBtn: q("#topbar-reset-btn"),
   openImportBtn: q("#open-import-btn"),
   emptyImportBtn: q("#empty-import-btn"),
   fileOriginNotice: q("#file-origin-notice"),

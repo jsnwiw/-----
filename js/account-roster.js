@@ -7,6 +7,7 @@ import {
   attachImageWithFallback,
   characterImages,
   findCharacterByNameOrId,
+  isCharacterWishRecord,
   openCharacter
 } from "./characters.js";
 import { renderArtifactAnalyzerSection, selectArtifactAnalyzerAvatar } from "./artifact-analyzer.js";
@@ -95,9 +96,8 @@ export function syncOwnedFromWishes({ silent = false, autoOnlyIfEmpty = false, t
 
   const pullCounts = new Map();
   items.forEach((item) => {
+    if (!isCharacterWishRecord(item)) return;
     const matched = findCharacterByNameOrId(item.name);
-    const isChar = item.itemType === "캐릭터" || (!item.itemType && matched) || matched;
-    if (!isChar || item.itemType === "무기") return;
     const key = matched ? (matched.baseId || matched.id) : item.name;
     const entry = pullCounts.get(key) || { name: matched?.rawName || item.name, count: 0 };
     entry.count += 1;
