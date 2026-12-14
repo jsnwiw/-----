@@ -1,4 +1,4 @@
-﻿# ==============================================================================
+# ==============================================================================
 # 원신 기원 기록 일괄 추출 및 UIGF v4.1 JSON 생성 스크립트
 # - 로컬 웹캐시에서 authkey URL을 찾은 뒤 HoYoverse API를 호출해 전체 기록을 수집하고
 #   바탕화면 JSON 저장 및 클립보드 복사를 수행함 (CORS 우회용)
@@ -285,7 +285,7 @@ if ($allItems.Count -eq 0) {
 }
 
 # 5단계: 수집한 기록을 UIGF v4.1 표준 JSON 포맷으로 직렬화해 바탕화면에 저장
-$uigf = [ordered]@{
+$ui..gf = [ordered]@{
   info = [ordered]@{
     export_timestamp = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
     export_app = 'Teyvat Station'
