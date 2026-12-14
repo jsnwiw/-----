@@ -7,6 +7,7 @@
 export const YATTA_API_BASE = "https://gi.yatta.moe/api/v2/kr";
 export const YATTA_ASSET_BASE = "https://gi.yatta.moe/assets/UI";
 export const ENKA_ASSET_BASE = "https://enka.network/ui";
+export const DEFAULT_ENKA_RELAY_URL = "https://enka-proxy.teyvat-station.workers.dev";
 export const PRIMARY_API_BASE = "https://genshin-db-api.vercel.app/api/v5";
 export const FALLBACK_API_BASE = "https://genshin.jmp.blue";
 export const LANG = "ko";

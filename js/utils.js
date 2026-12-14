@@ -5,6 +5,7 @@
  */
 
 import {
+  DEFAULT_ENKA_RELAY_URL,
   GENSHIN_VERSION_DATES,
   STANDARD_5STAR_NAMES,
   WISH_POOLS
@@ -391,7 +392,17 @@ export async function fetchEnkaUidProfile(uid, { customProxyUrl = "", localServe
     }
   }
 
-  // External HTTPS web / installed PWA: race public CORS relays concurrently to avoid sequential stalls
+  // External HTTPS web / installed PWA: try primary Cloudflare Enka relay first, then fall back to public CORS relays
+  if (DEFAULT_ENKA_RELAY_URL) {
+    try {
+      const primaryUrl = new URL(DEFAULT_ENKA_RELAY_URL);
+      primaryUrl.searchParams.set("url", enkaUrl);
+      return await fetchEnkaSource({ kind: "direct", url: primaryUrl.href }, 15000);
+    } catch (err) {
+      if (err?.isEnkaApiStatus) throw err;
+    }
+  }
+
   const relaySources = [
     { kind: "direct", url: `https://api.allorigins.win/raw?url=${encodeURIComponent(enkaUrl)}` },
     { kind: "allorigins-get", url: `https://api.allorigins.win/get?url=${encodeURIComponent(enkaUrl)}` }
@@ -403,7 +414,7 @@ export async function fetchEnkaUidProfile(uid, { customProxyUrl = "", localServe
     const errors = Array.isArray(aggErr?.errors) ? aggErr.errors : [];
     const apiErr = errors.find((e) => e?.isEnkaApiStatus);
     if (apiErr) throw apiErr;
-    throw new Error("공용 Enka.Network 중계 서버가 일시 응답 지연 상태입니다. PC에서는 티바트 스테이션.exe를 실행하거나, 웹·모바일에서는 ⚙ 설정의 개인 CORS 프록시(무료 Cloudflare Worker)를 등록해 주세요.");
+    throw new Error("Enka.Network 중계 서버에 일시적으로 연결하지 못했습니다. 잠시 후 다시 시도하거나 ⚙ 설정에서 개인 CORS 프록시를 등록해 주세요.");
   }
 }
 
